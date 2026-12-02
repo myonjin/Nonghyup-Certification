@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { FAMILIES, getCert } from "@/lib/catalog";
 import { defaultScheduleYear, formatKoreanDate, kstTodayIso, parseIso } from "@/lib/kst";
 import { MAX_LEVEL, MAX_POINTS, computeGain, computeStanding, formatPoints } from "@/lib/level";
-import { approvedScheduleQuery } from "@/lib/schedule";
+import { CALENDAR_CERT_IDS, approvedScheduleQuery } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { useCredentials, useProfile, useUserMutations, useWishlist } from "@/lib/user-data";
 
@@ -37,11 +37,11 @@ function MyLevelPage() {
   const withQuests = computeStanding([...ownedIds, ...questIds]);
   const remaining = MAX_POINTS - standing.points;
   const name = profile.data?.display_name;
-  const schedule = useQuery({ ...approvedScheduleQuery(defaultScheduleYear()), enabled: questIds.length > 0 });
+  const schedule = useQuery({ ...approvedScheduleQuery(defaultScheduleYear()), enabled: questIds.some((id) => CALENDAR_CERT_IDS.has(id)) });
   const today = kstTodayIso();
   const upcoming = new Map<string, { start: string | null; end: string | null; year: number; month: number }>();
   for (const row of schedule.data?.rows ?? []) {
-    if (!questIds.includes(row.cert_id) || getCert(row.cert_id)?.category === "어학") continue;
+    if (!questIds.includes(row.cert_id)) continue;
     const deadline = row.reg_end ?? row.reg_start;
     if (!deadline || deadline < today) continue;
     const nextDate = row.reg_start && row.reg_start >= today ? row.reg_start : deadline;

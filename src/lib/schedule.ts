@@ -1,6 +1,17 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
+import { CATALOG } from "./catalog";
 import { getSupabase } from "./supabase";
+
+export const CALENDAR_CERTS = CATALOG.filter(
+  (cert) =>
+    (cert.points === 1.5 || cert.points === 0.5) &&
+    cert.category !== "어학" &&
+    cert.category !== "전문자격" &&
+    cert.id !== "engineer" &&
+    cert.id !== "professional-engineer",
+);
+export const CALENDAR_CERT_IDS = new Set(CALENDAR_CERTS.map((cert) => cert.id));
 
 const dateOrNull = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
 
@@ -37,6 +48,7 @@ export function approvedScheduleQuery(year: number) {
         .from("schedule_revisions")
         .select(SCHEDULE_COLUMNS)
         .eq("status", "approved")
+        .in("cert_id", [...CALENDAR_CERT_IDS])
         .gte("year", year - 1)
         .lte("year", year + 1)
         .order("exam_start", { ascending: true, nullsFirst: false })

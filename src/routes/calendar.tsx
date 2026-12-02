@@ -5,10 +5,10 @@ import { useState } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { CATALOG, TIERS, getCert } from "@/lib/catalog";
+import { getCert } from "@/lib/catalog";
 import { daysInMonth, defaultScheduleYear, formatKoreanDate, formatKstDateTime, kstToday, toIso, weekdayOf } from "@/lib/kst";
 import { formatPoints } from "@/lib/level";
-import { approvedScheduleQuery, type ScheduleRow } from "@/lib/schedule";
+import { CALENDAR_CERTS, CALENDAR_CERT_IDS, approvedScheduleQuery, type ScheduleRow } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +57,7 @@ function CalendarError({ reset }: ErrorComponentProps) {
   );
 }
 
-const CALENDAR_CERTS = CATALOG.filter((cert) => cert.category !== "어학");
+const CALENDAR_TIERS = [...new Set(CALENDAR_CERTS.map((cert) => cert.points))];
 const REGISTRATION_DATES = [
   { key: "reg_start", label: "접수 시작", color: "bg-brand-green" },
   { key: "reg_end", label: "접수 마감", color: "bg-brand-gold" },
@@ -80,7 +80,7 @@ function CalendarPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { year, month } = resolveMonth(search.y, search.m);
-  const certId = CALENDAR_CERTS.some((cert) => cert.id === search.cert) ? search.cert : "";
+  const certId = CALENDAR_CERT_IDS.has(search.cert) ? search.cert : "";
   const { data } = useSuspenseQuery(approvedScheduleQuery(year));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
@@ -89,9 +89,7 @@ function CalendarPage() {
   const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
   const annual = search.m === 13;
   const activeDay = !annual && selectedDay?.startsWith(monthPrefix) ? selectedDay : null;
-  const registrationRows = data.rows.filter((row) =>
-    getCert(row.cert_id)?.category !== "어학" && (!certId || row.cert_id === certId),
-  );
+  const registrationRows = certId ? data.rows.filter((row) => row.cert_id === certId) : data.rows;
   const period = annual ? `${year}-` : monthPrefix;
   const listed = registrationRows
     .flatMap((row) => {
@@ -145,7 +143,7 @@ function CalendarPage() {
             className={cn(selectClass, "text-foreground")}
           >
             <option value="">전체 자격</option>
-            {TIERS.map((tier) => (
+            {CALENDAR_TIERS.map((tier) => (
               <optgroup key={tier} label={`${formatPoints(tier)}점`}>
                 {CALENDAR_CERTS.filter((c) => c.points === tier).map((c) => (
                   <option key={c.id} value={c.id}>
