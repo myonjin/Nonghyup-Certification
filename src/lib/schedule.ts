@@ -69,8 +69,10 @@ export function eventsOf(row: ScheduleRow): ScheduleEvent[] {
 // Events that touch the given month, optionally for one certification, in date order.
 export function eventsInMonth(rows: ScheduleRow[], year: number, month: number, certId?: string): ScheduleEvent[] {
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
-  const first = `${prefix}-01`;
-  const last = `${prefix}-31`;
+  return eventsInPeriod(rows, `${prefix}-01`, `${prefix}-31`, certId);
+}
+
+export function eventsInPeriod(rows: ScheduleRow[], first: string, last: string, certId?: string): ScheduleEvent[] {
   return rows
     .filter((row) => !certId || row.cert_id === certId)
     .flatMap(eventsOf)

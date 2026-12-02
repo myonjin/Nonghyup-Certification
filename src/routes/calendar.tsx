@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CATALOG, TIERS, getCert } from "@/lib/catalog";
 import { daysInMonth, formatKoreanDate, formatKstDateTime, kstToday, toIso, weekdayOf } from "@/lib/kst";
 import { formatPoints } from "@/lib/level";
-import { EVENT_LABEL, approvedScheduleQuery, eventCoversDay, eventsInMonth, type EventKind, type ScheduleEvent } from "@/lib/schedule";
+import { EVENT_LABEL, approvedScheduleQuery, eventCoversDay, eventsInMonth, eventsInPeriod, type EventKind, type ScheduleEvent } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -93,8 +93,9 @@ function CalendarPage() {
   const todayIso = toIso(today);
   const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
   const events = eventsInMonth(data.rows, year, month, certId || undefined);
-  const activeDay = selectedDay?.startsWith(monthPrefix) ? selectedDay : null;
-  const listed = activeDay ? events.filter((e) => eventCoversDay(e, activeDay)) : events;
+  const annual = search.m === 13;
+  const activeDay = !annual && selectedDay?.startsWith(monthPrefix) ? selectedDay : null;
+  const listed = annual ? eventsInPeriod(data.rows, `${year}-01-01`, `${year}-12-31`, certId || undefined) : activeDay ? events.filter((e) => eventCoversDay(e, activeDay)) : events;
 
   const go = (y: number, m: number) => {
     setSelectedDay(null);
@@ -136,7 +137,7 @@ function CalendarPage() {
         <div className="grid grid-cols-2 gap-3">
           <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
             연도
-            <select value={year} onChange={(e) => go(Number(e.target.value), month)} className={cn(selectClass, "text-foreground")}>
+            <select value={year} onChange={(e) => go(Number(e.target.value), annual ? 13 : month)} className={cn(selectClass, "text-foreground")}>
               {years.map((y) => (
                 <option key={y} value={y}>
                   {y}년
@@ -146,7 +147,8 @@ function CalendarPage() {
           </label>
           <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
             월
-            <select value={month} onChange={(e) => go(year, Number(e.target.value))} className={cn(selectClass, "text-foreground")}>
+            <select value={annual ? 13 : month} onChange={(e) => go(year, Number(e.target.value))} className={cn(selectClass, "text-foreground")}>
+              <option value={13}>연간 전체</option>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                 <option key={m} value={m}>
                   {m}월
@@ -157,7 +159,7 @@ function CalendarPage() {
         </div>
       </div>
 
-      <section aria-label={`${year}년 ${month}월 달력`} className="mx-5 mt-5 rounded-3xl border border-border p-3">
+      {!annual && <section aria-label={`${year}년 ${month}월 달력`} className="mx-5 mt-5 rounded-3xl border border-border p-3">
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="touch-icon" aria-label="이전 달" onClick={() => shift(-1)}>
             <ChevronLeft aria-hidden="true" />
@@ -215,12 +217,12 @@ function CalendarPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <section className="mt-6 px-5 pb-8" aria-labelledby="events-heading">
         <div className="flex items-center justify-between gap-3">
           <h2 id="events-heading" className="text-xl font-bold">
-            {activeDay ? formatKoreanDate(activeDay) : `${month}월`} 일정
+            {annual ? `${year}년 연간` : activeDay ? formatKoreanDate(activeDay) : `${month}월`} 일정
           </h2>
           {activeDay ? (
             <Button variant="ghost" className="h-10 text-base text-primary" onClick={() => setSelectedDay(null)}>
