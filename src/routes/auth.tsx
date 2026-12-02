@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Eye, EyeOff, MailCheck } from "lucide-react";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/auth")({
-  head: () => pageHead("로그인", "이메일로 로그인하고 내 자격과 퀘스트를 저장하세요."),
+  head: () => pageHead("로그인", "아이디로 로그인하고 내 자격과 퀘스트를 저장하세요."),
   component: AuthPage,
 });
 
@@ -31,7 +32,7 @@ function AuthPage() {
   const { user, ready, configured } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("signin");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [visiblePassword, setVisiblePassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,7 @@ function AuthPage() {
   if (ready && user) {
     return (
       <main>
-        <PageHeader title="로그인" description={user.email ?? ""} />
+        <PageHeader title="로그인" description={typeof user.app_metadata["username"] === "string" ? user.app_metadata["username"] : user.email ?? ""} />
         <div className="mx-5 rounded-2xl border bg-card p-5">
           <p className="text-base">이미 로그인되어 있습니다.</p>
           <Button asChild size="touch" className="mt-4 w-full">
@@ -73,21 +74,36 @@ function AuthPage() {
     setBusy(true);
     setError("");
     setNotice("");
-    const address = email.trim();
+    const address = identifier.trim();
     try {
-      if (mode === "signin") {
+      if (mode === "signin" && address.includes("@")) {
         const { error: failure } = await supabase.auth.signInWithPassword({ email: address, password });
         if (failure) setError(koreanAuthError(failure.message));
         else void navigate({ to: "/", replace: true });
-      } else if (mode === "signup") {
-        const { data, error: failure } = await supabase.auth.signUp({
-          email: address,
-          password,
-          options: { emailRedirectTo: window.location.origin },
+      } else if (mode !== "forgot") {
+        const username = address.toLowerCase();
+        if (!/^[a-z0-9_]{4,24}$/.test(username)) {
+          setError("아이디는 영문, 숫자, 밑줄로 4~24자 입력해 주세요.");
+          return;
+        }
+        const { data, error: failure } = await supabase.functions.invoke("username-auth", {
+          body: { action: mode, username, password },
         });
-        if (failure) setError(koreanAuthError(failure.message));
-        else if (data.session) void navigate({ to: "/", replace: true });
-        else setNotice(`${address}로 인증 메일을 보냈어요. 메일의 링크를 누르면 가입이 완료돼요.`);
+        if (failure || !data?.access_token || !data?.refresh_token) {
+          const response = failure instanceof FunctionsHttpError ? await failure.context.json().catch(() => null) : null;
+          const messages: Record<string, string> = {
+            username_exists: "이미 사용 중인 아이디예요.",
+            invalid_credentials: "아이디 또는 비밀번호가 올바르지 않아요.",
+            rate_limited: "요청이 많아요. 잠시 후 다시 시도해 주세요.",
+            invalid_input: "아이디와 비밀번호 형식을 확인해 주세요.",
+            account_created: "가입됐어요. 로그인 화면에서 다시 로그인해 주세요.",
+          };
+          setError(messages[response?.code] ?? "계정 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+          return;
+        }
+        const { error: sessionError } = await supabase.auth.setSession(data);
+        if (sessionError) setError("로그인 세션을 시작하지 못했어요. 다시 로그인해 주세요.");
+        else void navigate({ to: "/", replace: true });
       } else {
         const { error: failure } = await supabase.auth.resetPasswordForEmail(address, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -105,6 +121,7 @@ function AuthPage() {
   const selectMode = (value: Mode) => {
     if (busy || mode === value) return;
     setMode(value);
+    if (value === "signup" && identifier.includes("@")) setIdentifier("");
     setVisiblePassword(false);
     setError("");
     setNotice("");
@@ -130,8 +147,8 @@ function AuthPage() {
       <PageHeader
         title={mode === "forgot" ? "비밀번호 찾기" : mode === "signup" ? "회원가입" : "로그인"}
         description={mode === "forgot"
-          ? "가입한 이메일로 재설정 링크를 받아요."
-          : mode === "signup" ? "이메일을 인증하면 내 기록을 저장할 수 있어요." : "내 자격과 퀘스트를 이어서 관리하세요."}
+          ? "이메일로 가입한 계정의 재설정 링크를 받아요."
+          : mode === "signup" ? "아이디와 비밀번호로 가입하세요." : "내 자격과 퀘스트를 이어서 관리하세요."}
       />
       <div className="mx-5 mb-8 rounded-3xl border bg-card p-4">
         {mode !== "forgot" ? (
@@ -143,19 +160,20 @@ function AuthPage() {
 
         <form onSubmit={(e) => void submit(e)} aria-busy={busy} className={cn("grid gap-4", mode !== "forgot" && "mt-4")}>
           <label className="grid gap-1.5 text-base font-semibold">
-            이메일
+            {mode === "forgot" ? "이메일" : mode === "signup" ? "아이디" : "아이디 또는 이메일"}
             <input
-              type="email"
-              autoComplete="email"
+              type={mode === "forgot" ? "email" : "text"}
+              autoComplete={mode === "forgot" ? "email" : "username"}
               autoCapitalize="none"
               spellCheck={false}
-              inputMode="email"
+              inputMode={mode === "forgot" ? "email" : "text"}
               required
               readOnly={busy}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               className={fieldClass}
             />
+            {mode === "signup" ? <span className="text-sm text-muted-foreground">영문, 숫자, 밑줄 4~24자</span> : null}
           </label>
           {mode !== "forgot" ? (
             <div className="grid gap-1.5">

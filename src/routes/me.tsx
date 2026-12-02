@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Award, LogIn, LogOut, Pencil, Plus, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Award, LogIn, LogOut, Plus, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
@@ -18,14 +18,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { getCert } from "@/lib/catalog";
-import { formatKoreanFullDate } from "@/lib/kst";
 import { computeStanding, formatPoints } from "@/lib/level";
 import { pageHead } from "@/lib/seo";
 import { getSupabase } from "@/lib/supabase";
 import { useCredentials, useIsAdmin, useProfile, useUserMutations } from "@/lib/user-data";
 
 export const Route = createFileRoute("/me")({
-  head: () => pageHead("내정보", "취득한 자격과 취득일을 등록하고 관리하세요."),
+  head: () => pageHead("내정보", "취득한 자격을 등록하고 관리하세요."),
   component: MePage,
 });
 
@@ -38,7 +37,7 @@ function MePage() {
       {!ready ? (
         <p role="status" className="px-5 text-base text-muted-foreground">계정을 확인하고 있어요…</p>
       ) : user ? (
-        <SignedIn key={user.id} email={user.email} />
+        <SignedIn key={user.id} accountName={typeof user.app_metadata["username"] === "string" ? user.app_metadata["username"] : user.email} />
       ) : (
         <section className="mx-5 rounded-3xl border bg-card p-5">
           <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
@@ -64,7 +63,7 @@ function MePage() {
   );
 }
 
-function SignedIn({ email }: { email?: string | undefined }) {
+function SignedIn({ accountName }: { accountName?: string | undefined }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const credentials = useCredentials();
@@ -137,20 +136,11 @@ function SignedIn({ email }: { email?: string | undefined }) {
                 <li key={row.cert_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-[1.0625rem] leading-snug font-semibold">{cert.name}</p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">취득일 {formatKoreanFullDate(row.acquired_on)}</p>
                     <p className="mt-0.5 text-xs font-semibold text-brand-green-ink">
                       {countedIds.has(cert.id) ? `${formatPoints(cert.points)}점 반영` : "상위 등급 점수 반영 중"}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    <Button
-                      variant="ghost"
-                      size="touch-icon"
-                      aria-label={`${cert.name} 취득일 수정`}
-                      onClick={() => setDialog({ mode: "edit", certId: cert.id, acquiredOn: row.acquired_on })}
-                    >
-                      <Pencil aria-hidden="true" />
-                    </Button>
                     <Button
                       variant="ghost"
                       size="touch-icon"
@@ -170,7 +160,7 @@ function SignedIn({ email }: { email?: string | undefined }) {
 
       <section className="mx-5 mt-5 rounded-3xl border bg-card p-4" aria-labelledby="profile-heading">
         <h2 id="profile-heading" className="text-lg font-bold">프로필</h2>
-        {email ? <p className="mt-0.5 break-all text-sm text-muted-foreground">{email}</p> : null}
+        {accountName ? <p className="mt-0.5 break-all text-sm text-muted-foreground">{accountName}</p> : null}
         <form
           className="mt-3 grid gap-2"
           onSubmit={(e) => {
