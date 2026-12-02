@@ -21,8 +21,7 @@
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
  *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
+ * Use OKLCH for semantic colors and exact RGB for the three brand references.
  *
  * To add a new semantic color:
  * 1. Add the variable to :root (light value) and .dark (dark value)
@@ -82,7 +81,7 @@
 
 :root {
   --radius: 0.875rem;
-  --background: oklch(1.000 0 0); /* #FFFFFF */
+  --background: oklch(0.987 0.003 162); /* application surface */
   --foreground: oklch(0.238 0.027 246.9); /* #14202B */
   --card: oklch(1.000 0 0); /* #FFFFFF */
   --card-foreground: oklch(0.238 0.027 246.9); /* #14202B */
@@ -130,11 +129,17 @@
 
   body {
     background-color: var(--color-muted);
+    background-image: radial-gradient(ellipse at top, var(--color-secondary), transparent 65%);
+    background-repeat: no-repeat;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
     line-height: 1.55;
     word-break: keep-all;
+  }
+
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -145,4 +150,20 @@
 
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.navigation-progress {
+  transform: scaleX(0);
+  animation: navigation-progress 1.2s ease-out 250ms forwards;
+}
+
+@keyframes navigation-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress {
+    animation-timing-function: steps(1, jump-start);
+  }
 }

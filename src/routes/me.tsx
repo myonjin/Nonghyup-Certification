@@ -1,7 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { LogIn, LogOut, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Award, LogIn, LogOut, Pencil, Plus, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
 import { PageHeader } from "@/components/PageHeader";
@@ -34,18 +34,21 @@ function MePage() {
 
   return (
     <main>
-      <PageHeader title="내정보" description={user?.email ?? "취득 자격과 계정 관리"} />
+      <PageHeader title="내정보" />
       {!ready ? (
-        <p className="px-5 text-base text-muted-foreground">불러오는 중…</p>
+        <p role="status" className="px-5 text-base text-muted-foreground">계정을 확인하고 있어요…</p>
       ) : user ? (
-        <SignedIn />
+        <SignedIn key={user.id} email={user.email} />
       ) : (
-        <section className="mx-5 rounded-3xl border border-border p-5">
-          <h2 className="text-xl font-bold">{configured ? "로그인이 필요합니다" : "계정 서버가 연결되지 않았습니다"}</h2>
-          <p className="mt-2 text-base text-muted-foreground">
+        <section className="mx-5 rounded-3xl border bg-card p-5">
+          <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <UserRound className="size-5" aria-hidden="true" />
+          </div>
+          <h2 className="text-xl font-bold">{configured ? "내 자격을 한곳에" : "계정 서버 연결 대기 중"}</h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             {configured
-              ? "이메일로 로그인하면 취득한 자격과 퀘스트가 내 계정에 저장됩니다. 저장한 내용은 본인만 볼 수 있습니다."
-              : "지금은 레벨표와 일정 달력만 볼 수 있습니다. 계정 서버가 연결되면 로그인과 저장을 사용할 수 있습니다."}
+              ? "로그인하고 보유 자격을 등록하면 승진 점수를 바로 확인할 수 있어요."
+              : "레벨표와 접수 일정은 이용할 수 있어요."}
           </p>
           {configured ? (
             <Button asChild size="touch" className="mt-4 w-full">
@@ -61,7 +64,7 @@ function MePage() {
   );
 }
 
-function SignedIn() {
+function SignedIn({ email }: { email?: string | undefined }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const credentials = useCredentials();
@@ -70,11 +73,10 @@ function SignedIn() {
   const { deleteCredential, saveDisplayName } = useUserMutations();
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [name, setName] = useState("");
-
-  useEffect(() => {
-    setName(profile.data?.display_name ?? "");
-  }, [profile.data?.display_name]);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const savedName = profile.data?.display_name ?? "";
+  const name = nameDraft ?? savedName;
+  const nameChanged = name.trim() !== savedName;
 
   const rows = credentials.data ?? [];
   const ownedIds = rows.map((r) => r.cert_id);
@@ -82,76 +84,62 @@ function SignedIn() {
   const countedIds = new Set(standing.counted.map((c) => c.id));
   const deletingCert = deleting ? getCert(deleting) : undefined;
 
-  const signOut = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await getSupabase()?.auth.signOut();
-    void navigate({ to: "/", replace: true });
-  };
+  const signOut = useMutation({
+    mutationFn: async () => {
+      const { error } = (await getSupabase()?.auth.signOut()) ?? {};
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: ["me"] });
+      queryClient.removeQueries({ queryKey: ["me"] });
+      await navigate({ to: "/", replace: true });
+    },
+    onError: () => toast.error("로그아웃하지 못했어요. 다시 시도해 주세요."),
+  });
 
   return (
     <>
-      <section className="mx-5 rounded-3xl border border-border p-5" aria-labelledby="profile-heading">
-        <h2 id="profile-heading" className="text-xl font-bold">
-          프로필
-        </h2>
-        <form
-          className="mt-3 grid gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveDisplayName.mutate(name, {
-              onSuccess: () => toast.success("이름을 저장했습니다."),
-              onError: (error) => toast.error(`저장하지 못했습니다. ${error.message}`),
-            });
-          }}
-        >
-          <label className="grid gap-1.5 text-base font-semibold">
-            이름(별명)
-            <input
-              value={name}
-              maxLength={40}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="예: 김농협"
-              className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </label>
-          <Button type="submit" variant="outline" size="touch" disabled={saveDisplayName.isPending}>
-            이름 저장
-          </Button>
-        </form>
-        <p className="mt-4 text-base text-muted-foreground">
-          현재 <strong className="text-foreground">Lv {standing.level}</strong> · {formatPoints(standing.points)}점
-        </p>
-      </section>
-
-      <section className="mt-8 px-5" aria-labelledby="creds-heading">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="creds-heading" className="text-xl font-bold">
-            취득한 자격 <span className="text-muted-foreground tabular-nums">{rows.length}</span>
-          </h2>
-          <Button size="touch" className="h-11" onClick={() => setDialog({ mode: "add" })}>
-            <Plus aria-hidden="true" />
-            등록
-          </Button>
+      <section className="mx-5 overflow-hidden rounded-3xl border bg-card" aria-labelledby="creds-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-accent/65 px-4 py-4">
+          <div className="min-w-0">
+            <h2 id="creds-heading" className="text-xl font-bold">취득한 자격</h2>
+            {credentials.data ? (
+              <p className="mt-0.5 text-sm font-medium text-accent-foreground">
+                {rows.length}개 등록 · Lv.{standing.level} · {formatPoints(standing.points)}점
+              </p>
+            ) : null}
+          </div>
+          {credentials.data ? (
+            <Button size="touch" className="h-11" onClick={() => setDialog({ mode: "add" })}>
+              <Plus aria-hidden="true" />
+              자격 등록
+            </Button>
+          ) : null}
         </div>
-        {credentials.isError ? (
-          <p className="mt-3 rounded-2xl bg-muted p-4 text-base text-destructive">취득 자격을 불러오지 못했습니다.</p>
+        {credentials.isPending ? (
+          <p role="status" className="p-5 text-sm text-muted-foreground">취득 자격을 불러오는 중…</p>
+        ) : credentials.isError ? (
+          <div className="p-4">
+            <p role="status" className="text-sm text-destructive">취득 자격을 불러오지 못했어요.</p>
+            <Button variant="outline" size="touch" className="mt-2" onClick={() => void credentials.refetch()}>다시 시도</Button>
+          </div>
         ) : rows.length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed border-border p-5 text-base text-muted-foreground">
-            등록한 자격이 없습니다. 지금은 Lv 0이에요. 취득한 자격을 등록해 보세요.
-          </p>
+          <div className="flex items-start gap-3 px-4 py-5">
+            <Award className="mt-0.5 size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">취득한 자격을 등록하면 내 레벨에 점수가 반영돼요.</p>
+          </div>
         ) : (
-          <ul className="mt-3 grid gap-3">
+          <ul className="divide-y">
             {rows.map((row) => {
               const cert = getCert(row.cert_id);
               if (!cert) return null;
               return (
-                <li key={row.cert_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border p-4">
+                <li key={row.cert_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-[1.0625rem] leading-snug font-semibold">{cert.name}</p>
-                    <p className="mt-0.5 text-base text-muted-foreground">
-                      취득일 {formatKoreanFullDate(row.acquired_on)} ·{" "}
-                      {countedIds.has(cert.id) ? `${formatPoints(cert.points)}점 반영` : "미반영(상위 등급 보유)"}
+                    <p className="mt-0.5 text-sm text-muted-foreground">취득일 {formatKoreanFullDate(row.acquired_on)}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-brand-green-ink">
+                      {countedIds.has(cert.id) ? `${formatPoints(cert.points)}점 반영` : "상위 등급 점수 반영 중"}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1">
@@ -180,7 +168,45 @@ function SignedIn() {
         )}
       </section>
 
-      <section className="mt-8 grid gap-3 px-5 pb-8">
+      <section className="mx-5 mt-5 rounded-3xl border bg-card p-4" aria-labelledby="profile-heading">
+        <h2 id="profile-heading" className="text-lg font-bold">프로필</h2>
+        {email ? <p className="mt-0.5 break-all text-sm text-muted-foreground">{email}</p> : null}
+        <form
+          className="mt-3 grid gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!nameChanged || saveDisplayName.isPending || !profile.data) return;
+            saveDisplayName.mutate(name, {
+              onSuccess: () => {
+                setNameDraft(null);
+                toast.success("이름을 저장했어요.");
+              },
+              onError: () => toast.error("이름을 저장하지 못했어요. 다시 시도해 주세요."),
+            });
+          }}
+        >
+          <label className="grid gap-1.5 text-sm font-semibold">
+            표시 이름
+            <input
+              value={name}
+              maxLength={40}
+              disabled={!profile.data || saveDisplayName.isPending}
+              onChange={(e) => setNameDraft(e.target.value)}
+              placeholder="이름 또는 별명"
+              className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            />
+          </label>
+          {profile.isError ? (
+            <Button type="button" variant="outline" size="touch" onClick={() => void profile.refetch()}>프로필 다시 불러오기</Button>
+          ) : (
+            <Button type="submit" variant="outline" size="touch" disabled={!profile.data || !nameChanged || saveDisplayName.isPending}>
+              {saveDisplayName.isPending ? "저장 중…" : "이름 저장"}
+            </Button>
+          )}
+        </form>
+      </section>
+
+      <section className="mt-5 mb-8 grid gap-2 px-5" aria-label="계정 관리">
         {isAdmin ? (
           <Button asChild variant="secondary" size="touch">
             <Link to="/admin">
@@ -189,9 +215,9 @@ function SignedIn() {
             </Link>
           </Button>
         ) : null}
-        <Button variant="outline" size="touch" onClick={() => void signOut()}>
+        <Button variant="ghost" size="touch" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
           <LogOut aria-hidden="true" />
-          로그아웃
+          {signOut.isPending ? "로그아웃 중…" : "로그아웃"}
         </Button>
       </section>
 
