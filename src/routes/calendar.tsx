@@ -101,7 +101,6 @@ function CalendarPage() {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 
-
   const go = (y: number, m: number) => {
     setSelectedDay(null);
     void navigate({ to: ".", search: (prev) => ({ ...prev, y, m }) });
@@ -117,13 +116,13 @@ function CalendarPage() {
 
   return (
     <main>
-      <PageHeader title="일정 달력" />
-      <div className="mx-5 mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1" role="group" aria-label="일정 보기 방식">
+      <PageHeader title="일정 달력" description="원서접수 시작일과 마감일" />
+      <div className="mx-5 mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-brand-blue/8 p-1" role="group" aria-label="일정 보기 방식">
         <Button
           variant="ghost"
           aria-pressed={!annual}
           onClick={() => go(year, month)}
-          className={cn("h-11 rounded-xl", !annual && "bg-background text-primary shadow-xs")}
+          className={cn("h-11 rounded-xl", !annual && "bg-background font-bold text-primary shadow-xs")}
         >
           월간 달력
         </Button>
@@ -131,7 +130,7 @@ function CalendarPage() {
           variant="ghost"
           aria-pressed={annual}
           onClick={() => go(year, 13)}
-          className={cn("h-11 rounded-xl", annual && "bg-background text-primary shadow-xs")}
+          className={cn("h-11 rounded-xl", annual && "bg-background font-bold text-primary shadow-xs")}
         >
           연간 목록
         </Button>
@@ -157,7 +156,7 @@ function CalendarPage() {
             ))}
           </select>
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className={cn("grid gap-3", !annual && "grid-cols-2")}>
           <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
             연도
             <select value={year} onChange={(e) => go(Number(e.target.value), annual ? 13 : month)} className={cn(selectClass, "text-foreground")}>
@@ -168,33 +167,32 @@ function CalendarPage() {
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
+          {!annual ? <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
             월
-            <select disabled={annual} value={annual ? 13 : month} onChange={(e) => go(year, Number(e.target.value))} className={cn(selectClass, "text-foreground")}>
-              {annual && <option value={13}>연간 전체</option>}
+            <select value={month} onChange={(e) => go(year, Number(e.target.value))} className={cn(selectClass, "text-foreground")}>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                 <option key={m} value={m}>
                   {m}월
                 </option>
               ))}
             </select>
-          </label>
+          </label> : null}
         </div>
       </div>
 
-      {!annual && <section aria-label={`${year}년 ${month}월 달력`} className="mx-5 mt-5 overflow-hidden rounded-3xl border border-border bg-background shadow-xs">
-        <div className="flex items-center justify-between bg-accent px-2 py-2 text-accent-foreground">
-          <Button variant="ghost" size="touch-icon" aria-label="이전 달" onClick={() => shift(-1)}>
+      {!annual && <section aria-label={`${year}년 ${month}월 달력`} className="mx-4 mt-4 overflow-hidden rounded-3xl border border-brand-blue/20 bg-background shadow-sm sm:mx-5">
+        <div className="flex items-center justify-between bg-brand-blue px-2 py-2 text-white">
+          <Button variant="ghost" size="touch-icon" aria-label="이전 달" className="hover:bg-white/20 hover:text-white focus-visible:ring-white" onClick={() => shift(-1)}>
             <ChevronLeft aria-hidden="true" />
           </Button>
           <h2 className="text-xl font-bold tabular-nums" aria-live="polite">
             {year}년 {month}월
           </h2>
-          <Button variant="ghost" size="touch-icon" aria-label="다음 달" onClick={() => shift(1)}>
+          <Button variant="ghost" size="touch-icon" aria-label="다음 달" className="hover:bg-white/20 hover:text-white focus-visible:ring-white" onClick={() => shift(1)}>
             <ChevronRight aria-hidden="true" />
           </Button>
         </div>
-        <div className="grid grid-cols-7 border-b border-border bg-muted/50 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
+        <div className="grid grid-cols-7 border-b border-brand-blue/15 bg-brand-blue/5 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
           {WEEKDAYS.map((d, index) => (
             <span key={d} className={cn("py-2", index === 0 && "text-destructive", index === 6 && "text-secondary-foreground")}>
               {d}
@@ -222,9 +220,10 @@ function CalendarPage() {
                   "relative flex h-12 min-w-0 flex-col items-center justify-center gap-1 border-r border-b border-border/70 text-sm font-semibold tabular-nums outline-hidden transition-colors nth-[7n]:border-r-0 hover:bg-muted focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   weekday === 0 && "text-destructive",
                   weekday === 6 && "text-secondary-foreground",
-                  markers.length > 0 && "bg-accent/45",
+                  markers.some(({ key }) => key === "reg_start") && "bg-brand-green/15",
+                  markers.some(({ key }) => key === "reg_end") && "bg-brand-gold/25",
                   iso === todayIso && "font-extrabold text-primary ring-1 ring-primary ring-inset",
-                  selected && "bg-primary text-primary-foreground ring-0 hover:bg-primary",
+                  selected && "bg-brand-blue text-white ring-0 hover:bg-brand-blue",
                 )}
               >
                 {day}
@@ -242,7 +241,7 @@ function CalendarPage() {
         </div>
         <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 py-3 text-xs font-medium text-muted-foreground">
           {REGISTRATION_DATES.map(({ key, label, color }) => (
-            <li key={key} className="flex items-center gap-1.5">
+            <li key={key} className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1">
               <span className={cn("size-2.5 rounded-full", color)} aria-hidden="true" />
               {label}
             </li>
@@ -284,7 +283,7 @@ function CalendarPage() {
 function EventCard({ row }: { row: ScheduleRow }) {
   const cert = getCert(row.cert_id);
   return (
-    <li className="rounded-2xl border border-border p-4">
+    <li className="rounded-2xl border border-brand-blue/15 bg-card p-4 shadow-xs">
       <dl className="grid gap-1 text-sm">
         {REGISTRATION_DATES.map(({ key, label, color }) => {
           const date = row[key];

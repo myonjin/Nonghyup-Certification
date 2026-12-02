@@ -101,10 +101,10 @@
   --border: oklch(0.918 0.009 161.3); /* #DFE6E2 */
   --input: oklch(0.858 0.013 164.7); /* #C9D3CE */
   --ring: oklch(0.545 0.139 245.7); /* #0075BB */
-  --brand-green: oklch(0.678 0.167 149.4); /* #34B35B */
+  --brand-green: rgb(52 179 91);
   --brand-green-ink: oklch(0.511 0.130 149.4); /* #1B7A3A */
-  --brand-blue: oklch(0.545 0.139 245.7); /* #0075BB */
-  --brand-gold: oklch(0.844 0.171 84.8); /* #FFC10E */
+  --brand-blue: rgb(0 117 187);
+  --brand-gold: rgb(255 193 14);
   --brand-gold-soft: oklch(0.969 0.048 94.3); /* #FFF5D1 */
   --brand-gold-ink: oklch(0.443 0.091 83.8); /* #6B4E00 */
   --track: oklch(0.931 0.009 161.3); /* #E3EAE6 */
