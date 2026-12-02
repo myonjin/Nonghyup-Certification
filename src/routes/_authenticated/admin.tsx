@@ -17,7 +17,7 @@ import {
 } from "@/lib/admin-schedule";
 import { useAuth } from "@/lib/auth";
 import { CATALOG, TIERS, getCert } from "@/lib/catalog";
-import { formatKstDateTime, kstToday } from "@/lib/kst";
+import { defaultScheduleYear, formatKstDateTime } from "@/lib/kst";
 import { formatPoints } from "@/lib/level";
 import { pageHead } from "@/lib/seo";
 import { useIsAdmin } from "@/lib/user-data";
@@ -63,7 +63,9 @@ function AdminPage() {
 
 function ReviewQueue() {
   const queryClient = useQueryClient();
-  const queue = useQuery({ queryKey: ["admin", "review-queue"], queryFn: fetchReviewQueue });
+  const [year, setYear] = useState<number | null>(() => defaultScheduleYear());
+  const currentYear = defaultScheduleYear();
+  const queue = useQuery({ queryKey: ["admin", "review-queue", year], queryFn: () => fetchReviewQueue(year) });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin"] });
     void queryClient.invalidateQueries({ queryKey: ["schedule"] });
@@ -92,6 +94,13 @@ function ReviewQueue() {
       <h2 id="queue-heading" className="text-xl font-bold">
         검토 대기 <span className="text-muted-foreground tabular-nums">{items.length}</span>
       </h2>
+      <label className="mt-3 grid gap-1 text-sm font-semibold">
+        검토 연도
+        <select className={fieldClass} value={year ?? ""} onChange={e => setYear(e.target.value ? Number(e.target.value) : null)}>
+          {[currentYear - 1, currentYear, currentYear + 1].map(y => <option key={y} value={y}>{y}년</option>)}
+          <option value="">전체 연도</option>
+        </select>
+      </label>
       {queue.isPending ? (
         <p className="mt-3 text-base text-muted-foreground">불러오는 중…</p>
       ) : queue.isError ? (
@@ -189,7 +198,7 @@ function ReviewCard({
 
 const EMPTY_FORM = (): ManualScheduleInput => ({
   certId: "",
-  year: kstToday().year,
+  year: defaultScheduleYear(),
   roundLabel: "",
   regStart: "",
   regEnd: "",

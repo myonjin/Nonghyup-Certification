@@ -34,12 +34,14 @@ function client() {
 export type ReviewItem = { pending: Revision; current: Revision | null };
 
 // Waiting revisions, each paired with the approved schedule it would replace.
-export async function fetchReviewQueue(): Promise<ReviewItem[]> {
+export async function fetchReviewQueue(year: number | null): Promise<ReviewItem[]> {
   const supabase = client();
-  const { data, error } = await supabase
+  let request = supabase
     .from("schedule_revisions")
     .select(REVISION_COLUMNS)
-    .eq("status", "pending")
+    .eq("status", "pending");
+  if (year !== null) request = request.eq("year", year);
+  const { data, error } = await request
     .order("created_at", { ascending: true })
     .limit(500);
   if (error) throw new Error(error.message);

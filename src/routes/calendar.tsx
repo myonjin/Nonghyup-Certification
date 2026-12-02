@@ -6,7 +6,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { CATALOG, TIERS, getCert } from "@/lib/catalog";
-import { daysInMonth, formatKoreanDate, formatKstDateTime, kstToday, toIso, weekdayOf } from "@/lib/kst";
+import { daysInMonth, defaultScheduleYear, formatKoreanDate, formatKstDateTime, kstToday, toIso, weekdayOf } from "@/lib/kst";
 import { formatPoints } from "@/lib/level";
 import { EVENT_LABEL, approvedScheduleQuery, eventCoversDay, eventsInMonth, eventsInPeriod, type EventKind, type ScheduleEvent } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
@@ -21,7 +21,7 @@ const searchSchema = z.object({
 // 0 (or anything out of range) means "the current month in Seoul".
 function resolveMonth(y: number, m: number): { year: number; month: number } {
   const today = kstToday();
-  const year = y >= 2000 && y <= 2100 ? y : today.year;
+  const year = y >= 2000 && y <= 2100 ? y : defaultScheduleYear(today);
   const month = m >= 1 && m <= 12 ? m : year === today.year ? today.month : 1;
   return { year, month };
 }
@@ -93,7 +93,7 @@ function CalendarPage() {
   const todayIso = toIso(today);
   const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
   const events = eventsInMonth(data.rows, year, month, certId || undefined);
-  const annual = search.m === 13;
+  const annual = search.m === 13 || search.m === 0;
   const activeDay = !annual && selectedDay?.startsWith(monthPrefix) ? selectedDay : null;
   const listed = annual ? eventsInPeriod(data.rows, `${year}-01-01`, `${year}-12-31`, certId || undefined) : activeDay ? events.filter((e) => eventCoversDay(e, activeDay)) : events;
 
@@ -236,7 +236,7 @@ function CalendarPage() {
               ? "일정 서버가 아직 연결되지 않았습니다. 공식 출처에서 확인하고 승인한 일정이 등록되면 이곳에 표시됩니다."
               : data.failed
                 ? "일정을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요."
-                : "승인된 일정이 없습니다. 공식 출처에서 확인하고 승인한 일정만 표시하며, 날짜를 임의로 채우지 않습니다."}
+                : `${year}년 선택한 기간에 공개된 일정이 없습니다. 관리자가 승인한 일정이 여기에 표시됩니다.`}
           </p>
         ) : (
           <ul className="mt-3 grid gap-3">

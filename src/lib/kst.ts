@@ -15,6 +15,11 @@ export function kstToday(now: Date = new Date()): Ymd {
   return { year: get("year"), month: get("month"), day: get("day") };
 }
 
+// The 2027 edition opens on its planning year even before January in Seoul.
+export function defaultScheduleYear(today = kstToday()): number {
+  return Math.max(2027, today.year);
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function toIso({ year, month, day }: Ymd): string {
