@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CATALOG, TIERS, getCert } from "@/lib/catalog";
 import { daysInMonth, defaultScheduleYear, formatKoreanDate, formatKstDateTime, kstToday, toIso, weekdayOf } from "@/lib/kst";
 import { formatPoints } from "@/lib/level";
-import { EVENT_LABEL, approvedScheduleQuery, eventCoversDay, eventsInMonth, eventsInPeriod, type EventKind, type ScheduleEvent } from "@/lib/schedule";
+import { approvedScheduleQuery, type ScheduleRow } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/calendar")({
   loaderDeps: ({ search }) => ({ y: search.y, m: search.m }),
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(approvedScheduleQuery(resolveMonth(deps.y, deps.m).year)),
-  head: () => pageHead("일정 달력", "자격별 원서접수, 시험, 합격자 발표 일정을 공식 출처와 함께 월별로 확인하세요."),
+  head: () => pageHead("일정 달력", "자격별 원서접수 시작일과 마감일을 공식 출처와 함께 확인하세요."),
   component: CalendarPage,
   errorComponent: CalendarError,
   notFoundComponent: () => <p className="p-5 text-base">일정을 찾을 수 없습니다.</p>,
@@ -57,17 +57,12 @@ function CalendarError({ reset }: ErrorComponentProps) {
   );
 }
 
-const KIND_DOT: Record<EventKind, string> = {
-  registration: "bg-brand-green",
-  exam: "bg-brand-blue",
-  result: "bg-brand-gold",
-};
-const KIND_CHIP: Record<EventKind, string> = {
-  registration: "bg-accent text-accent-foreground",
-  exam: "bg-secondary text-secondary-foreground",
-  result: "bg-brand-gold-soft text-brand-gold-ink",
-};
-const KINDS: EventKind[] = ["registration", "exam", "result"];
+const CALENDAR_CERTS = CATALOG.filter((cert) => cert.category !== "어학");
+const REGISTRATION_DATES = [
+  { key: "reg_start", label: "접수 시작", color: "bg-brand-green" },
+  { key: "reg_end", label: "접수 마감", color: "bg-brand-gold" },
+] as const;
+
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 const selectClass =
@@ -85,17 +80,27 @@ function CalendarPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { year, month } = resolveMonth(search.y, search.m);
-  const certId = getCert(search.cert) ? search.cert : "";
+  const certId = CALENDAR_CERTS.some((cert) => cert.id === search.cert) ? search.cert : "";
   const { data } = useSuspenseQuery(approvedScheduleQuery(year));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const today = kstToday();
   const todayIso = toIso(today);
   const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
-  const events = eventsInMonth(data.rows, year, month, certId || undefined);
   const annual = search.m === 13;
   const activeDay = !annual && selectedDay?.startsWith(monthPrefix) ? selectedDay : null;
-  const listed = annual ? eventsInPeriod(data.rows, `${year}-01-01`, `${year}-12-31`, certId || undefined) : activeDay ? events.filter((e) => eventCoversDay(e, activeDay)) : events;
+  const registrationRows = data.rows.filter((row) =>
+    getCert(row.cert_id)?.category !== "어학" && (!certId || row.cert_id === certId),
+  );
+  const period = annual ? `${year}-` : monthPrefix;
+  const listed = registrationRows
+    .flatMap((row) => {
+      const matchingDates = REGISTRATION_DATES.map(({ key }) => row[key])
+        .filter((date): date is string => Boolean(date && (activeDay ? date === activeDay : date.startsWith(period))));
+      return matchingDates[0] ? [{ row, date: matchingDates[0] }] : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
 
   const go = (y: number, m: number) => {
     setSelectedDay(null);
@@ -143,7 +148,7 @@ function CalendarPage() {
             <option value="">전체 자격</option>
             {TIERS.map((tier) => (
               <optgroup key={tier} label={`${formatPoints(tier)}점`}>
-                {CATALOG.filter((c) => c.points === tier).map((c) => (
+                {CALENDAR_CERTS.filter((c) => c.points === tier).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
@@ -202,7 +207,7 @@ function CalendarPage() {
           ))}
           {days.map((day) => {
             const iso = toIso({ year, month, day });
-            const kinds = KINDS.filter((kind) => events.some((e) => e.kind === kind && eventCoversDay(e, iso)));
+            const markers = REGISTRATION_DATES.filter(({ key }) => registrationRows.some((row) => row[key] === iso));
             const selected = activeDay === iso;
             const weekday = (leading + day - 1) % 7;
             return (
@@ -211,21 +216,21 @@ function CalendarPage() {
                 type="button"
                 aria-pressed={selected}
                 aria-current={iso === todayIso ? "date" : undefined}
-                aria-label={`${month}월 ${day}일${kinds.length ? `, ${kinds.map((k) => EVENT_LABEL[k]).join(" ")} 일정 있음` : ""}`}
+                aria-label={`${month}월 ${day}일${markers.length ? `, ${markers.map(({ label }) => label).join(" ")} 일정 있음` : ""}`}
                 onClick={() => setSelectedDay(selected ? null : iso)}
                 className={cn(
                   "relative flex h-12 min-w-0 flex-col items-center justify-center gap-1 border-r border-b border-border/70 text-sm font-semibold tabular-nums outline-hidden transition-colors nth-[7n]:border-r-0 hover:bg-muted focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   weekday === 0 && "text-destructive",
                   weekday === 6 && "text-secondary-foreground",
-                  kinds.length > 0 && "bg-accent/45",
+                  markers.length > 0 && "bg-accent/45",
                   iso === todayIso && "font-extrabold text-primary ring-1 ring-primary ring-inset",
                   selected && "bg-primary text-primary-foreground ring-0 hover:bg-primary",
                 )}
               >
                 {day}
                 <span className="flex h-1.5 gap-0.5">
-                  {kinds.map((kind) => (
-                    <span key={kind} className={cn("size-1.5 rounded-full", KIND_DOT[kind], selected && "ring-1 ring-background")} />
+                  {markers.map(({ key, color }) => (
+                    <span key={key} className={cn("size-1.5 rounded-full", color, selected && "ring-1 ring-background")} />
                   ))}
                 </span>
               </button>
@@ -236,10 +241,10 @@ function CalendarPage() {
           ))}
         </div>
         <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 py-3 text-xs font-medium text-muted-foreground">
-          {KINDS.map((kind) => (
-            <li key={kind} className="flex items-center gap-1.5">
-              <span className={cn("size-2.5 rounded-full", KIND_DOT[kind])} aria-hidden="true" />
-              {EVENT_LABEL[kind]}
+          {REGISTRATION_DATES.map(({ key, label, color }) => (
+            <li key={key} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-full", color)} aria-hidden="true" />
+              {label}
             </li>
           ))}
         </ul>
@@ -248,7 +253,7 @@ function CalendarPage() {
       <section className="mt-6 px-5 pb-8" aria-labelledby="events-heading">
         <div className="flex items-center justify-between gap-3">
           <h2 id="events-heading" className="text-xl font-bold">
-            {annual ? `${year}년 연간` : activeDay ? formatKoreanDate(activeDay) : `${month}월`} 일정
+            {annual ? `${year}년 연간` : activeDay ? formatKoreanDate(activeDay) : `${month}월`} 접수 일정
           </h2>
           {activeDay ? (
             <Button variant="ghost" className="h-10 text-base text-primary" onClick={() => setSelectedDay(null)}>
@@ -266,8 +271,8 @@ function CalendarPage() {
           </p>
         ) : (
           <ul className="mt-3 grid gap-3">
-            {listed.map((event) => (
-              <EventCard key={`${event.row.id}-${event.kind}`} event={event} />
+            {listed.map(({ row }) => (
+              <EventCard key={row.id} row={row} />
             ))}
           </ul>
         )}
@@ -276,29 +281,35 @@ function CalendarPage() {
   );
 }
 
-function EventCard({ event }: { event: ScheduleEvent }) {
-  const cert = getCert(event.row.cert_id);
-  const range =
-    event.end === event.start ? formatKoreanDate(event.start) : `${formatKoreanDate(event.start)} ~ ${formatKoreanDate(event.end)}`;
+function EventCard({ row }: { row: ScheduleRow }) {
+  const cert = getCert(row.cert_id);
   return (
     <li className="rounded-2xl border border-border p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-full px-2.5 py-1 text-sm font-bold", KIND_CHIP[event.kind])}>{EVENT_LABEL[event.kind]}</span>
-        <span className="text-base font-bold tabular-nums">{range}</span>
-      </div>
-      <p className="mt-2 text-[1.0625rem] leading-snug font-semibold">{cert?.name ?? event.row.cert_id}</p>
-      {event.row.round_label ? <p className="text-base text-muted-foreground">{event.row.round_label}</p> : null}
+      <dl className="grid gap-1 text-sm">
+        {REGISTRATION_DATES.map(({ key, label, color }) => {
+          const date = row[key];
+          return date && (
+            <div key={key} className="flex items-center gap-2">
+              <span aria-hidden="true" className={cn("size-2 rounded-full", color)} />
+              <dt className="font-semibold text-muted-foreground">{label}</dt>
+              <dd className="font-bold tabular-nums">{formatKoreanDate(date)}</dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p className="mt-2 text-[1.0625rem] leading-snug font-semibold">{cert?.name ?? row.cert_id}</p>
+      {row.round_label ? <p className="text-base text-muted-foreground">{row.round_label}</p> : null}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         <a
-          href={event.row.source_url}
+          href={row.source_url}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2"
         >
-          출처 {sourceHost(event.row.source_url)}
+          출처 {sourceHost(row.source_url)}
           <ExternalLink className="size-3.5" aria-hidden="true" />
         </a>
-        <span>확인 {formatKstDateTime(event.row.source_checked_at)}</span>
+        <span>확인 {formatKstDateTime(row.source_checked_at)}</span>
       </p>
     </li>
   );
