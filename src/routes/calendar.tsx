@@ -1,0 +1,277 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { z } from "zod";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import { CATALOG, TIERS, getCert } from "@/lib/catalog";
+import { daysInMonth, formatKoreanDate, formatKstDateTime, kstToday, toIso, weekdayOf } from "@/lib/kst";
+import { formatPoints } from "@/lib/level";
+import { EVENT_LABEL, approvedScheduleQuery, eventCoversDay, eventsInMonth, type EventKind, type ScheduleEvent } from "@/lib/schedule";
+import { pageHead } from "@/lib/seo";
+import { cn } from "@/lib/utils";
+
+const searchSchema = z.object({
+  y: z.number().int().default(0).catch(0),
+  m: z.number().int().default(0).catch(0),
+  cert: z.string().default("").catch(""),
+});
+
+// 0 (or anything out of range) means "the current month in Seoul".
+function resolveMonth(y: number, m: number): { year: number; month: number } {
+  const today = kstToday();
+  const year = y >= 2000 && y <= 2100 ? y : today.year;
+  const month = m >= 1 && m <= 12 ? m : year === today.year ? today.month : 1;
+  return { year, month };
+}
+
+export const Route = createFileRoute("/calendar")({
+  validateSearch: searchSchema,
+  loaderDeps: ({ search }) => ({ y: search.y, m: search.m }),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(approvedScheduleQuery(resolveMonth(deps.y, deps.m).year)),
+  head: () => pageHead("일정 달력", "자격별 원서접수, 시험, 합격자 발표 일정을 공식 출처와 함께 월별로 확인하세요."),
+  component: CalendarPage,
+  errorComponent: CalendarError,
+  notFoundComponent: () => <p className="p-5 text-base">일정을 찾을 수 없습니다.</p>,
+});
+
+function CalendarError({ reset }: ErrorComponentProps) {
+  const router = useRouter();
+  return (
+    <main className="p-5">
+      <h1 className="text-xl font-bold">일정을 불러오지 못했습니다</h1>
+      <p className="mt-2 text-base text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
+      <Button
+        size="touch"
+        className="mt-4"
+        onClick={() => {
+          void router.invalidate();
+          reset();
+        }}
+      >
+        다시 시도
+      </Button>
+    </main>
+  );
+}
+
+const KIND_DOT: Record<EventKind, string> = {
+  registration: "bg-brand-green",
+  exam: "bg-brand-blue",
+  result: "bg-brand-gold",
+};
+const KIND_CHIP: Record<EventKind, string> = {
+  registration: "bg-accent text-accent-foreground",
+  exam: "bg-secondary text-secondary-foreground",
+  result: "bg-brand-gold-soft text-brand-gold-ink",
+};
+const KINDS: EventKind[] = ["registration", "exam", "result"];
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+const selectClass =
+  "h-12 w-full rounded-xl border border-input bg-background px-3 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
+function sourceHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "출처";
+  }
+}
+
+function CalendarPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { year, month } = resolveMonth(search.y, search.m);
+  const certId = getCert(search.cert) ? search.cert : "";
+  const { data } = useSuspenseQuery(approvedScheduleQuery(year));
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+
+  const today = kstToday();
+  const todayIso = toIso(today);
+  const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
+  const events = eventsInMonth(data.rows, year, month, certId || undefined);
+  const activeDay = selectedDay?.startsWith(monthPrefix) ? selectedDay : null;
+  const listed = activeDay ? events.filter((e) => eventCoversDay(e, activeDay)) : events;
+
+  const go = (y: number, m: number) => {
+    setSelectedDay(null);
+    void navigate({ to: ".", search: (prev) => ({ ...prev, y, m }) });
+  };
+  const shift = (delta: number) => {
+    const index = year * 12 + (month - 1) + delta;
+    go(Math.floor(index / 12), (index % 12) + 1);
+  };
+  const years = [...new Set([today.year - 1, today.year, today.year + 1, year])].sort();
+
+  const leading = weekdayOf(year, month, 1);
+  const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
+
+  return (
+    <main>
+      <PageHeader title="일정 달력" description="승인된 공식 일정만 표시합니다 (한국 시간)" />
+
+      <div className="grid gap-3 px-5">
+        <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
+          자격
+          <select
+            value={certId}
+            onChange={(e) => void navigate({ to: ".", search: (prev) => ({ ...prev, cert: e.target.value }) })}
+            className={cn(selectClass, "text-foreground")}
+          >
+            <option value="">전체 자격</option>
+            {TIERS.map((tier) => (
+              <optgroup key={tier} label={`${formatPoints(tier)}점`}>
+                {CATALOG.filter((c) => c.points === tier).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
+            연도
+            <select value={year} onChange={(e) => go(Number(e.target.value), month)} className={cn(selectClass, "text-foreground")}>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}년
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
+            월
+            <select value={month} onChange={(e) => go(year, Number(e.target.value))} className={cn(selectClass, "text-foreground")}>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>
+                  {m}월
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <section aria-label={`${year}년 ${month}월 달력`} className="mx-5 mt-5 rounded-3xl border border-border p-3">
+        <div className="flex items-center justify-between">
+          <Button variant="ghost" size="touch-icon" aria-label="이전 달" onClick={() => shift(-1)}>
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <h2 className="text-xl font-bold tabular-nums" aria-live="polite">
+            {year}년 {month}월
+          </h2>
+          <Button variant="ghost" size="touch-icon" aria-label="다음 달" onClick={() => shift(1)}>
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="mt-2 grid grid-cols-7 text-center text-sm font-semibold text-muted-foreground" aria-hidden="true">
+          {WEEKDAYS.map((d) => (
+            <span key={d} className="py-1">
+              {d}
+            </span>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-y-1">
+          {Array.from({ length: leading }, (_, i) => (
+            <span key={`blank-${i}`} />
+          ))}
+          {days.map((day) => {
+            const iso = toIso({ year, month, day });
+            const kinds = KINDS.filter((kind) => events.some((e) => e.kind === kind && eventCoversDay(e, iso)));
+            const selected = activeDay === iso;
+            return (
+              <button
+                key={day}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`${month}월 ${day}일${kinds.length ? `, ${kinds.map((k) => EVENT_LABEL[k]).join(" ")} 일정 있음` : ""}`}
+                onClick={() => setSelectedDay(selected ? null : iso)}
+                className={cn(
+                  "mx-auto flex h-12 w-full max-w-12 flex-col items-center justify-center gap-1 rounded-xl text-base font-medium tabular-nums outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  iso === todayIso && "font-extrabold text-primary ring-1 ring-primary ring-inset",
+                  selected && "bg-primary text-primary-foreground ring-0",
+                )}
+              >
+                {day}
+                <span className="flex h-1.5 gap-0.5">
+                  {kinds.map((kind) => (
+                    <span key={kind} className={cn("size-1.5 rounded-full", KIND_DOT[kind], selected && "ring-1 ring-background")} />
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          {KINDS.map((kind) => (
+            <li key={kind} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-full", KIND_DOT[kind])} aria-hidden="true" />
+              {EVENT_LABEL[kind]}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-6 px-5 pb-8" aria-labelledby="events-heading">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="events-heading" className="text-xl font-bold">
+            {activeDay ? formatKoreanDate(activeDay) : `${month}월`} 일정
+          </h2>
+          {activeDay ? (
+            <Button variant="ghost" className="h-10 text-base text-primary" onClick={() => setSelectedDay(null)}>
+              이번 달 전체
+            </Button>
+          ) : null}
+        </div>
+        {listed.length === 0 ? (
+          <p data-testid="calendar-empty" className="mt-3 rounded-2xl border border-dashed border-border p-5 text-base text-muted-foreground">
+            {!data.configured
+              ? "일정 서버가 아직 연결되지 않았습니다. 공식 출처에서 확인하고 승인한 일정이 등록되면 이곳에 표시됩니다."
+              : data.failed
+                ? "일정을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요."
+                : "승인된 일정이 없습니다. 공식 출처에서 확인하고 승인한 일정만 표시하며, 날짜를 임의로 채우지 않습니다."}
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-3">
+            {listed.map((event) => (
+              <EventCard key={`${event.row.id}-${event.kind}`} event={event} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function EventCard({ event }: { event: ScheduleEvent }) {
+  const cert = getCert(event.row.cert_id);
+  const range =
+    event.end === event.start ? formatKoreanDate(event.start) : `${formatKoreanDate(event.start)} ~ ${formatKoreanDate(event.end)}`;
+  return (
+    <li className="rounded-2xl border border-border p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn("rounded-full px-2.5 py-1 text-sm font-bold", KIND_CHIP[event.kind])}>{EVENT_LABEL[event.kind]}</span>
+        <span className="text-base font-bold tabular-nums">{range}</span>
+      </div>
+      <p className="mt-2 text-[1.0625rem] leading-snug font-semibold">{cert?.name ?? event.row.cert_id}</p>
+      {event.row.round_label ? <p className="text-base text-muted-foreground">{event.row.round_label}</p> : null}
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <a
+          href={event.row.source_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2"
+        >
+          출처 {sourceHost(event.row.source_url)}
+          <ExternalLink className="size-3.5" aria-hidden="true" />
+        </a>
+        <span>확인 {formatKstDateTime(event.row.source_checked_at)}</span>
+      </p>
+    </li>
+  );
+}

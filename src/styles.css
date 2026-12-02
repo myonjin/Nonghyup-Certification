@@ -1,0 +1,148 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand-green: var(--brand-green);
+  --color-brand-green-ink: var(--brand-green-ink);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-soft: var(--brand-gold-soft);
+  --color-brand-gold-ink: var(--brand-gold-ink);
+  --color-track: var(--track);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: oklch(1.000 0 0); /* #FFFFFF */
+  --foreground: oklch(0.238 0.027 246.9); /* #14202B */
+  --card: oklch(1.000 0 0); /* #FFFFFF */
+  --card-foreground: oklch(0.238 0.027 246.9); /* #14202B */
+  --popover: oklch(1.000 0 0); /* #FFFFFF */
+  --popover-foreground: oklch(0.238 0.027 246.9); /* #14202B */
+  --primary: oklch(0.545 0.139 245.7); /* #0075BB */
+  --primary-foreground: oklch(1.000 0 0); /* #FFFFFF */
+  --secondary: oklch(0.961 0.013 233.7); /* #EAF4FA */
+  --secondary-foreground: oklch(0.413 0.099 245.2); /* #0A4F7D */
+  --muted: oklch(0.967 0.004 157.2); /* #F2F5F3 */
+  --muted-foreground: oklch(0.463 0.025 241.8); /* #4D5B66 */
+  --accent: oklch(0.960 0.020 154.9); /* #E8F6EC */
+  --accent-foreground: oklch(0.432 0.107 150.4); /* #14602F */
+  --destructive: oklch(0.539 0.194 26.7); /* #C62828 */
+  --destructive-foreground: oklch(1.000 0 0); /* #FFFFFF */
+  --border: oklch(0.918 0.009 161.3); /* #DFE6E2 */
+  --input: oklch(0.858 0.013 164.7); /* #C9D3CE */
+  --ring: oklch(0.545 0.139 245.7); /* #0075BB */
+  --brand-green: oklch(0.678 0.167 149.4); /* #34B35B */
+  --brand-green-ink: oklch(0.511 0.130 149.4); /* #1B7A3A */
+  --brand-blue: oklch(0.545 0.139 245.7); /* #0075BB */
+  --brand-gold: oklch(0.844 0.171 84.8); /* #FFC10E */
+  --brand-gold-soft: oklch(0.969 0.048 94.3); /* #FFF5D1 */
+  --brand-gold-ink: oklch(0.443 0.091 83.8); /* #6B4E00 */
+  --track: oklch(0.931 0.009 161.3); /* #E3EAE6 */
+  --chart-1: oklch(0.678 0.167 149.4); /* #34B35B */
+  --chart-2: oklch(0.545 0.139 245.7); /* #0075BB */
+  --chart-3: oklch(0.844 0.171 84.8); /* #FFC10E */
+  --chart-4: oklch(0.511 0.130 149.4); /* #1B7A3A */
+  --chart-5: oklch(0.413 0.099 245.2); /* #0A4F7D */
+  --sidebar: oklch(1.000 0 0); /* #FFFFFF */
+  --sidebar-foreground: oklch(0.238 0.027 246.9); /* #14202B */
+  --sidebar-primary: oklch(0.545 0.139 245.7); /* #0075BB */
+  --sidebar-primary-foreground: oklch(1.000 0 0); /* #FFFFFF */
+  --sidebar-accent: oklch(0.960 0.020 154.9); /* #E8F6EC */
+  --sidebar-accent-foreground: oklch(0.432 0.107 150.4); /* #14602F */
+  --sidebar-border: oklch(0.918 0.009 161.3); /* #DFE6E2 */
+  --sidebar-ring: oklch(0.545 0.139 245.7); /* #0075BB */
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-muted);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    word-break: keep-all;
+  }
+}
+
+/* Height of the fixed bottom tab bar, including the device safe area. */
+@utility pb-tabbar {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
