@@ -6,9 +6,11 @@ import { toast } from "sonner";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
 import { GainBadge } from "@/components/GainBadge";
 import { LevelTrack } from "@/components/LevelTrack";
+import { NextCertifications } from "@/components/NextCertifications";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSignInGate } from "@/hooks/use-sign-in-gate";
 import { useAuth } from "@/lib/auth";
 import { FAMILIES, getCert } from "@/lib/catalog";
 import { defaultScheduleYear, formatKoreanDate, kstTodayIso, parseIso } from "@/lib/kst";
@@ -77,6 +79,7 @@ function MyLevelPage() {
   const wishlist = useWishlist();
   const profile = useProfile();
   const { setWishlisted } = useUserMutations();
+  const requireSignIn = useSignInGate();
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
 
   const ownedIds = (credentials.data ?? []).map((credential) => credential.cert_id);
@@ -173,6 +176,24 @@ function MyLevelPage() {
         </section>
 
         {nextRegistration ? <NextRegistration registration={nextRegistration} /> : null}
+
+        <NextCertifications
+          key={user?.id ?? "guest"}
+          ownedIds={ownedIds}
+          wishlistIds={questIds}
+          signedIn={!!user}
+          loading={credentialsLoading || questsLoading}
+          error={!!user && (credentials.isError || wishlist.isError)}
+          saving={setWishlisted.isPending}
+          onRetry={() => { void credentials.refetch(); void wishlist.refetch(); }}
+          onAdd={(certId) => {
+            if (!requireSignIn()) return;
+            setWishlisted.mutate({ certId, on: true }, {
+              onSuccess: () => toast.success("다음 도전 자격을 퀘스트에 담았어요."),
+              onError: () => toast.error("퀘스트에 담지 못했어요. 다시 시도해 주세요."),
+            });
+          }}
+        />
 
         <section aria-labelledby="quest-heading" className="rounded-3xl border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
