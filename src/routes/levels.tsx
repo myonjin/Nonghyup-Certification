@@ -23,6 +23,7 @@ const searchSchema = z.object({
   saved: z.boolean().default(false).catch(false),
 });
 type CatalogSearch = z.output<typeof searchSchema>;
+const LEVEL_TABLE_TIERS = [...TIERS].sort((a, b) => a - b);
 
 export const Route = createFileRoute("/levels")({
   validateSearch: searchSchema,
@@ -88,7 +89,7 @@ function CatalogFilters({
       </div>
 
       <div className="mt-2 grid grid-cols-6 gap-1 rounded-2xl bg-muted p-1" role="group" aria-label="점수별 보기">
-        {[0, ...TIERS].map((points) => (
+        {[0, ...LEVEL_TABLE_TIERS].map((points) => (
           <button
             key={points}
             type="button"
@@ -283,7 +284,7 @@ function LevelsPage() {
         </div>
       ) : (
         <div className="space-y-5 px-4 pb-8 sm:px-5">
-          {TIERS.map((points) => {
+          {LEVEL_TABLE_TIERS.map((points) => {
             const rows = results.filter((cert) => cert.points === points);
             if (rows.length === 0) return null;
             return (
