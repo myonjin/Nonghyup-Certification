@@ -4,6 +4,7 @@ import { Award, LogIn, LogOut, Plus, ShieldCheck, Trash2, UserRound } from "luci
 import { useState } from "react";
 import { toast } from "sonner";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
+import { LeaderboardDialog } from "@/components/LeaderboardDialog";
 import { PageHeader } from "@/components/PageHeader";
 import {
   AlertDialog,
@@ -33,7 +34,7 @@ function MePage() {
 
   return (
     <main>
-      <PageHeader title="내정보" />
+      <PageHeader title="내정보" action={<LeaderboardDialog />} />
       {!ready ? (
         <p role="status" className="px-5 text-base text-muted-foreground">계정을 확인하고 있어요…</p>
       ) : user ? (
