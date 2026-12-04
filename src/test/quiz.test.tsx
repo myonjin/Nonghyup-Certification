@@ -1,0 +1,62 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { QuizPlayer } from "@/components/QuizPlayer";
+import { quizQuestionSchema, quizResult, type QuizQuestion } from "@/lib/quiz";
+
+const questions: QuizQuestion[] = [
+  {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    question_no: 1,
+    prompt: "테스트 문제 A",
+    choices: ["선택 A", "선택 B"],
+    answer_index: 1,
+    explanation: "테스트 해설 A",
+  },
+  {
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    question_no: 2,
+    prompt: "테스트 문제 B",
+    choices: ["선택 C", "선택 D"],
+    answer_index: 0,
+    explanation: "테스트 해설 B",
+  },
+];
+describe("quiz foundation", () => {
+  it("rejects invalid answer indexes and blank choices before starting a session", () => {
+    expect(quizQuestionSchema.safeParse({ ...questions[0], answer_index: 2 }).success).toBe(false);
+    expect(quizQuestionSchema.safeParse({ ...questions[0], choices: [" ", "valid"] }).success).toBe(
+      false,
+    );
+  });
+  it("counts unanswered questions as wrong and preserves retry question order", () => {
+    expect(quizResult(questions, [])).toMatchObject({ correct: 0, total: 2, wrong: questions });
+    expect(quizResult(questions, [1, 1])).toMatchObject({
+      correct: 1,
+      total: 2,
+      wrong: [questions[1]],
+    });
+  });
+  it("requires a choice, locks submitted answers, shows explanations and retries only mistakes", () => {
+    render(<QuizPlayer questions={questions} onExit={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "정답 확인" })).toBeDisabled();
+    expect(screen.queryByText("테스트 해설 A")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("1. 선택 A"));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    expect(screen.getByLabelText("2. 선택 B")).toBeDisabled();
+    expect(screen.getByText("테스트 해설 A")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
+    expect(screen.getByRole("button", { name: "정답 확인" })).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("1. 선택 C"));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
+    expect(screen.getByText("1 / 2 정답")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "틀린 1문제 다시 풀기" }));
+    expect(screen.getByText("테스트 문제 A")).toBeVisible();
+    expect(screen.queryByText("테스트 문제 B")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("2. 선택 B"));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
+    expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /틀린.*다시/ })).not.toBeInTheDocument();
+  });
+});

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, Check, ChevronDown, Plus, RotateCcw, Search, Star, X } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronDown, Plus, RotateCcw, Search, Star, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -202,6 +202,7 @@ function CertificateRow({
 
       <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2">
         <GainBadge gain={gain} className="px-2 py-0.5 text-xs wrap-anywhere" />
+        <Link to="/quiz" search={{ cert: cert.id }} aria-label={`${cert.name} 퀴즈`} className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-xs font-bold text-brand-green-ink focus-visible:ring-2 focus-visible:ring-ring"><BookOpen className="size-4" aria-hidden="true" />퀴즈</Link>
         {hasCalendar ? (
           <Link
             to="/calendar"
