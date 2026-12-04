@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ListOrdered, Trophy, UserRound } from "lucide-react";
+import { BookOpen, CalendarDays, ListOrdered, Trophy, UserRound } from "lucide-react";
 
 const TABS = [
   { to: "/calendar", label: "일정 달력", icon: CalendarDays, exact: false },
   { to: "/levels", label: "레벨표", icon: ListOrdered, exact: false },
   { to: "/", label: "내 레벨", icon: Trophy, exact: true },
+  { to: "/training", label: "통신연수", icon: BookOpen, exact: false },
   { to: "/me", label: "내정보", icon: UserRound, exact: false },
 ] as const;
 
@@ -12,7 +13,7 @@ export function BottomNav() {
   return (
     <nav aria-label="주요 메뉴" className="fixed inset-x-0 bottom-0 z-40">
       <div className="mx-auto max-w-md border-t border-border bg-card/95 pb-safe shadow-[0_-6px_22px_-10px_color-mix(in_oklab,var(--foreground)_17%,transparent)] backdrop-blur">
-        <ul className="grid grid-cols-4 gap-1 px-2 py-1.5">
+        <ul className="grid grid-cols-5 gap-1 px-2 py-1.5">
           {TABS.map(({ to, label, icon: Icon, exact }) => (
             <li key={to}>
               <Link

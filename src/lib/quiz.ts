@@ -3,6 +3,7 @@ import { getSupabase } from "./supabase";
 
 export const quizQuestionSchema = z
   .object({
+    question_kind: z.enum(["multiple_choice", "ox"]).optional(),
     id: z.string().uuid(),
     question_no: z.number().int().positive(),
     prompt: z.string().trim().min(1),
@@ -10,6 +11,12 @@ export const quizQuestionSchema = z
     answer_index: z.number().int().nonnegative(),
     explanation: z.string(),
   })
+  .refine(
+    (q) =>
+      q.question_kind !== "ox" ||
+      (q.choices.length === 2 && q.choices[0] === "O" && q.choices[1] === "X"),
+    "OX 보기는 O, X 순서여야 해요.",
+  )
   .refine((q) => q.answer_index < q.choices.length, "정답 번호가 보기 범위를 벗어났어요.");
 export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
 export const quizSetSchema = z.object({
@@ -30,22 +37,41 @@ export async function loadQuizSets(certId: string): Promise<QuizSet[]> {
     .from("quiz_sets")
     .select("id,title,exam_year,source_label")
     .eq("cert_id", certId)
+    .eq("area", "certification")
     .eq("status", "published")
     .order("exam_year", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   if (error) throw error;
   return z.array(quizSetSchema).parse(data ?? []);
 }
-export async function loadQuizQuestions(setId: string): Promise<QuizQuestion[]> {
+export async function loadQuizQuestions(
+  setId: string,
+  mode: "all" | "ox" | "multiple_choice" = "all",
+): Promise<QuizQuestion[]> {
   const client = getSupabase();
   if (!client) throw new Error("서버 연결을 확인해 주세요.");
   // Bounded practice sessions; large source sets can be split into named parts.
-  const { data, error } = await client
+  let request = client
     .from("quiz_questions")
-    .select("id,question_no,prompt,choices,answer_index,explanation")
+    .select("id,question_no,prompt,choices,answer_index,explanation,question_kind")
     .eq("set_id", setId)
     .order("question_no")
     .limit(100);
+  if (mode !== "all") request = request.eq("question_kind", mode);
+  const { data, error } = await request;
   if (error) throw error;
   return z.array(quizQuestionSchema).parse(data ?? []);
+}
+
+export async function loadTrainingSets(): Promise<QuizSet[]> {
+  const client = getSupabase();
+  if (!client) throw new Error("서버에 연결하지 못했어요.");
+  const { data, error } = await client
+    .from("quiz_sets")
+    .select("id,title,exam_year,source_label")
+    .eq("area", "training")
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return z.array(quizSetSchema).parse(data ?? []);
 }

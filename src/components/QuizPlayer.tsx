@@ -68,12 +68,15 @@ export function QuizPlayer({
       >
         {question.prompt}
       </h2>
-      <fieldset disabled={checked} className="space-y-2">
+      <fieldset
+        disabled={checked}
+        className={question.question_kind === "ox" ? "grid grid-cols-2 gap-3" : "space-y-2"}
+      >
         <legend className="sr-only">정답 선택</legend>
         {question.choices.map((text, i) => (
           <label
             key={i}
-            className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 ${choice === i ? "border-primary bg-secondary" : "border-border"}`}
+            className={`${question.question_kind === "ox" ? "min-h-32 flex-col justify-center items-center" : "min-h-12 items-start"} flex cursor-pointer gap-3 rounded-xl border p-3 ${choice === i ? "border-primary bg-secondary" : "border-border"}`}
           >
             <input
               className="mt-1 size-4 shrink-0 accent-primary"
@@ -82,8 +85,14 @@ export function QuizPlayer({
               checked={choice === i}
               onChange={() => setChoice(i)}
             />
-            <span className="whitespace-pre-wrap text-sm leading-relaxed">
-              {i + 1}. {text}
+            <span
+              className={
+                question.question_kind === "ox"
+                  ? "text-4xl font-extrabold"
+                  : "whitespace-pre-wrap text-sm leading-relaxed"
+              }
+            >
+              {question.question_kind === "ox" ? text : `${i + 1}. ${text}`}
             </span>
           </label>
         ))}
@@ -94,7 +103,8 @@ export function QuizPlayer({
             {choice === question.answer_index ? "정답이에요!" : "다시 확인해 볼까요?"}
           </p>
           <p className="text-sm font-semibold">
-            정답: {question.answer_index + 1}번 · {question.choices[question.answer_index]}
+            정답: {question.question_kind === "ox" ? "" : `${question.answer_index + 1}번 · `}
+            {question.choices[question.answer_index]}
           </p>
           <p className="whitespace-pre-wrap text-sm leading-relaxed">
             {question.explanation || "해설이 아직 등록되지 않았어요."}

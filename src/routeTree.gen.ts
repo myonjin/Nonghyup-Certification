@@ -17,6 +17,7 @@ import { Route as LevelsRouteImport } from './routes/levels'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TrainingRouteImport } from './routes/training'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiPublicCronIngestRouteImport } from './routes/api/public/cron/ingest'
 
@@ -59,6 +60,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrainingRoute = TrainingRouteImport.update({
+  id: '/training',
+  path: '/training',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/training': typeof TrainingRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/cron/ingest': typeof ApiPublicCronIngestRoute
 }
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/training': typeof TrainingRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/cron/ingest': typeof ApiPublicCronIngestRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/training': typeof TrainingRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/public/cron/ingest': typeof ApiPublicCronIngestRoute
 }
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/quiz'
     | '/reset-password'
+    | '/training'
     | '/admin'
     | '/api/public/cron/ingest'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/quiz'
     | '/reset-password'
+    | '/training'
     | '/admin'
     | '/api/public/cron/ingest'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/quiz'
     | '/reset-password'
+    | '/training'
     | '/_authenticated/admin'
     | '/api/public/cron/ingest'
   fileRoutesById: FileRoutesById
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   QuizRoute: typeof QuizRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TrainingRoute: typeof TrainingRoute
   ApiPublicCronIngestRoute: typeof ApiPublicCronIngestRoute
 }
 
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/training': {
+      id: '/training'
+      path: '/training'
+      fullPath: '/training'
+      preLoaderRoute: typeof TrainingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -249,6 +269,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   QuizRoute: QuizRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TrainingRoute: TrainingRoute,
   ApiPublicCronIngestRoute: ApiPublicCronIngestRoute,
 }
 export const routeTree = rootRouteImport

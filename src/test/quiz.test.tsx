@@ -60,3 +60,32 @@ describe("quiz foundation", () => {
     expect(screen.queryByRole("button", { name: /틀린.*다시/ })).not.toBeInTheDocument();
   });
 });
+
+describe("OX practice", () => {
+  const ox: QuizQuestion = {
+    ...questions[0]!,
+    question_kind: "ox",
+    choices: ["O", "X"],
+    answer_index: 0,
+  };
+  it("validates canonical O/X ordering", () => {
+    expect(quizQuestionSchema.safeParse(ox).success).toBe(true);
+    expect(quizQuestionSchema.safeParse({ ...ox, choices: ["X", "O"] }).success).toBe(false);
+    expect(quizQuestionSchema.safeParse({ ...ox, choices: ["O", "X", "기타"] }).success).toBe(
+      false,
+    );
+  });
+  it("grades OX and allows correcting a wrong answer in retry", () => {
+    render(<QuizPlayer questions={[ox]} onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole("radio", { name: "X" }));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    expect(screen.getByText("정답: O")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
+    expect(screen.getByText("0 / 1 정답")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "틀린 1문제 다시 풀기" }));
+    fireEvent.click(screen.getByRole("radio", { name: "O" }));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
+    expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
+  });
+});

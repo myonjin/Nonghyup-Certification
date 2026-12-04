@@ -4,10 +4,10 @@ import { useState } from "react";
 import { z } from "zod";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { QuizPlayer } from "@/components/QuizPlayer";
+import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
-import { loadQuizSets, loadQuizQuestions, type QuizSet } from "@/lib/quiz";
+import { loadQuizSets, type QuizSet } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/quiz")({
@@ -91,38 +91,6 @@ function QuizLibrary({ certId }: { certId: string }) {
           </li>
         ))}
       </ul>
-    </>
-  );
-}
-function QuizSession({ set, onExit }: { set: QuizSet; onExit: () => void }) {
-  const query = useQuery({
-    queryKey: ["quiz-questions", set.id],
-    queryFn: () => loadQuizQuestions(set.id),
-  });
-  return (
-    <>
-      <p className="text-sm font-semibold">{set.title}</p>
-      <p className="text-xs text-muted-foreground">출처: {set.source_label}</p>
-      {query.isPending ? (
-        <p role="status">문제를 불러오는 중…</p>
-      ) : query.isError ? (
-        <div role="status">
-          <p>문제를 불러오지 못했어요.</p>
-          <Button onClick={() => void query.refetch()}>다시 시도</Button>
-          <Button variant="ghost" onClick={onExit}>
-            목록으로
-          </Button>
-        </div>
-      ) : !query.data.length ? (
-        <div>
-          <p>문제를 준비하고 있어요.</p>
-          <Button variant="ghost" onClick={onExit}>
-            목록으로
-          </Button>
-        </div>
-      ) : (
-        <QuizPlayer key={set.id} questions={query.data} onExit={onExit} />
-      )}
     </>
   );
 }
