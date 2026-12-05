@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { z } from "zod";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -8,16 +7,23 @@ import { LinuxStudyLibrary } from "@/components/LinuxStudyLibrary";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
-import { loadQuizSets, type QuizSet } from "@/lib/quiz";
+import { loadQuizSets } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/quiz")({
-  validateSearch: z.object({ cert: z.string().default("").catch("") }),
+  validateSearch: z.object({
+    cert: z.string().default("").catch(""),
+    set: z.string().default("").catch(""),
+  }),
   head: () => pageHead("자격증 학습", "자격증별 문제를 풀고 해설을 확인하세요."),
   component: QuizPage,
 });
 function QuizPage() {
-  const { cert: certId } = Route.useSearch();
+  const { cert: certId, set: selectedId } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const selectSet = (id: string) => {
+    void navigate({ search: (previous) => ({ ...previous, set: id }), resetScroll: true });
+  };
   const cert = getCert(certId);
   return (
     <main>
@@ -32,9 +38,14 @@ function QuizPage() {
           학습 목록으로
         </Link>
         {cert?.id === "linux-2" ? (
-          <LinuxStudyLibrary />
+          <LinuxStudyLibrary selectedId={selectedId} onSelect={selectSet} />
         ) : cert ? (
-          <QuizLibrary key={cert.id} certId={cert.id} />
+          <QuizLibrary
+            key={cert.id}
+            certId={cert.id}
+            selectedId={selectedId}
+            onSelect={selectSet}
+          />
         ) : (
           <p className="rounded-2xl border p-5">레벨표에서 공부할 자격증을 선택해 주세요.</p>
         )}
@@ -42,10 +53,18 @@ function QuizPage() {
     </main>
   );
 }
-function QuizLibrary({ certId }: { certId: string }) {
-  const [selected, setSelected] = useState<QuizSet | null>(null);
+function QuizLibrary({
+  certId,
+  selectedId,
+  onSelect,
+}: {
+  certId: string;
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
   const query = useQuery({ queryKey: ["quiz-sets", certId], queryFn: () => loadQuizSets(certId) });
-  if (selected) return <QuizSession set={selected} onExit={() => setSelected(null)} />;
+  const selected = query.data?.find((set) => set.id === selectedId);
+  if (selected) return <QuizSession key={selected.id} set={selected} onExit={() => onSelect("")} />;
   if (query.isPending) return <p role="status">문제집을 불러오는 중…</p>;
   if (query.isError)
     return (
@@ -82,14 +101,14 @@ function QuizLibrary({ certId }: { certId: string }) {
             <button
               type="button"
               className="w-full rounded-2xl border bg-card p-4 text-left focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => setSelected(set)}
+              onClick={() => onSelect(set.id)}
             >
               <span className="block font-bold">{set.title}</span>
               <span className="mt-1 block text-xs text-muted-foreground">
                 {set.exam_year ? `${set.exam_year}년 · ` : ""}
                 {set.source_label}
               </span>
-              <span className="mt-3 block text-sm font-bold text-primary">문제 풀기 →</span>
+              <span className="mt-3 block text-sm font-bold text-primary">학습 관리</span>
             </button>
           </li>
         ))}

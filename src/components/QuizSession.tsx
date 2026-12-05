@@ -1,3 +1,4 @@
+import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { QuizPlayer } from "./QuizPlayer";
 import { Button } from "./ui/button";
@@ -11,6 +12,8 @@ export function QuizSession({
   onExit: () => void;
   mode?: "all" | "ox" | "multiple_choice";
 }) {
+  const { user, ready } = useAuth();
+  const storageKey = `pq-study-v1:${user?.id ?? "guest"}:${set.id}:${mode}`;
   const query = useQuery({
     queryKey: ["quiz-questions", set.id, mode],
     queryFn: () => loadQuizQuestions(set.id, mode),
@@ -19,7 +22,7 @@ export function QuizSession({
     <>
       <p className="text-sm font-semibold">{set.title}</p>
       <p className="text-xs text-muted-foreground">출처: {set.source_label}</p>
-      {query.isPending ? (
+      {query.isPending || !ready ? (
         <p role="status">문제를 불러오는 중…</p>
       ) : query.isError ? (
         <div role="status">
@@ -37,7 +40,12 @@ export function QuizSession({
           </Button>
         </div>
       ) : (
-        <QuizPlayer key={set.id} questions={query.data} onExit={onExit} />
+        <QuizPlayer
+          key={storageKey}
+          storageKey={storageKey}
+          questions={query.data}
+          onExit={onExit}
+        />
       )}
     </>
   );

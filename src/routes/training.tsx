@@ -7,25 +7,39 @@ import { PageHeader } from "@/components/PageHeader";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { availableStudyQuery, type QuizSet } from "@/lib/quiz";
+import { availableStudyQuery } from "@/lib/quiz";
 import { getCert } from "@/lib/catalog";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/training")({
   validateSearch: z.object({
     area: z.enum(["certification", "training"]).default("certification").catch("certification"),
+    set: z.string().default("").catch(""),
+    mode: z.enum(["all", "ox", "multiple_choice"]).default("all").catch("all"),
   }),
   head: () => pageHead("학습", "준비된 자격증·통신연수 문제를 한곳에서 공부하세요."),
   component: StudyPage,
 });
 function StudyPage() {
-  const { area } = Route.useSearch();
+  const { area, set: selectedId, mode } = Route.useSearch();
   const navigate = Route.useNavigate();
   const query = useQuery(availableStudyQuery);
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<QuizSet | null>(null);
-  const [mode, setMode] = useState<"all" | "ox" | "multiple_choice">("all");
+  const selectSet = (id: string) => {
+    void navigate({ search: (previous) => ({ ...previous, set: id }), resetScroll: true });
+  };
+  const setMode = (value: "all" | "ox" | "multiple_choice") => {
+    void navigate({
+      search: (previous) => ({ ...previous, mode: value }),
+      replace: true,
+      resetScroll: false,
+    });
+  };
   const sets = query.data ?? [];
+  const selected =
+    area === "training"
+      ? sets.find((set) => set.area === "training" && set.id === selectedId)
+      : undefined;
   const certIds = [
     ...new Set(
       sets
@@ -57,10 +71,9 @@ function StudyPage() {
         <Tabs
           value={area}
           onValueChange={(value) => {
-            setSelected(null);
             setSearch("");
             void navigate({
-              search: { area: value as "certification" | "training" },
+              search: { area: value as "certification" | "training", set: "", mode },
               replace: true,
             });
           }}
@@ -71,14 +84,14 @@ function StudyPage() {
           </TabsList>
           {selected ? (
             <div className="mt-5 space-y-4">
-              <Button variant="ghost" onClick={() => setSelected(null)}>
+              <Button variant="ghost" onClick={() => selectSet("")}>
                 자료 목록으로
               </Button>
               <QuizSession
                 key={selected.id + mode}
                 set={selected}
                 mode={mode}
-                onExit={() => setSelected(null)}
+                onExit={() => selectSet("")}
               />
             </div>
           ) : (
@@ -164,7 +177,7 @@ function StudyPage() {
                           <button
                             key={set.id}
                             type="button"
-                            onClick={() => setSelected(set)}
+                            onClick={() => selectSet(set.id)}
                             className="block w-full rounded-2xl border bg-card p-5 text-left focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <span className="block font-bold">{set.title}</span>
@@ -172,7 +185,7 @@ function StudyPage() {
                               {set.quiz_questions[0]?.count}문항 · {set.source_label}
                             </span>
                             <span className="mt-3 block text-sm font-bold text-primary">
-                              공부하기
+                              학습 관리
                             </span>
                           </button>
                         ))}

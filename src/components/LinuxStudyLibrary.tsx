@@ -3,11 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, Search } from "lucide-react";
 import { QuizSession } from "./QuizSession";
 import { Button } from "./ui/button";
-import { loadQuizSets, type QuizSet } from "@/lib/quiz";
+import { loadQuizSets } from "@/lib/quiz";
 import manifest from "@/lib/linux-study-sets.json";
 
-export function LinuxStudyLibrary() {
-  const [selected, setSelected] = useState<QuizSet | null>(null);
+export function LinuxStudyLibrary({
+  selectedId,
+  onSelect,
+}: {
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
   const [mode, setMode] = useState("all");
   const [search, setSearch] = useState("");
   const query = useQuery({
@@ -28,13 +33,14 @@ export function LinuxStudyLibrary() {
       s.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
     );
   });
+  const selected = sets.find((set) => set.id === selectedId);
   if (selected)
     return (
       <div className="space-y-4">
-        <Button variant="ghost" onClick={() => setSelected(null)}>
+        <Button variant="ghost" onClick={() => onSelect("")}>
           학습실로 돌아가기
         </Button>
-        <QuizSession key={selected.id} set={selected} onExit={() => setSelected(null)} />
+        <QuizSession key={selected.id} set={selected} onExit={() => onSelect("")} />
       </div>
     );
   return (
@@ -117,7 +123,7 @@ export function LinuxStudyLibrary() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSelected(set);
+                    onSelect(set.id);
                     window.scrollTo({ top: 0, behavior: "instant" });
                   }}
                   className="flex w-full items-start gap-3 rounded-2xl border bg-card p-4 text-left focus-visible:ring-2 focus-visible:ring-ring"
@@ -131,7 +137,7 @@ export function LinuxStudyLibrary() {
                     <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
                       {set.source_label}
                     </span>
-                    <span className="mt-3 block text-sm font-bold text-primary">학습 시작</span>
+                    <span className="mt-3 block text-sm font-bold text-primary">학습 관리</span>
                   </span>
                 </button>
               </li>
@@ -153,7 +159,8 @@ export function LinuxStudyLibrary() {
           보존했습니다. 공식 최신 기출이나 합격 판정을 제공하는 모의시험은 아니에요.
         </p>
         <p className="mt-2">
-          풀이 기록은 현재 학습 중에만 유지됩니다. 문제집을 나가거나 새로고침하면 초기화돼요.
+          풀이 기록은 이 브라우저에 계정별로 자동 저장돼요. 다른 기기와 동기화되지 않으며, 브라우저
+          데이터를 지우면 삭제됩니다. 새로 풀어도 누적 기록은 유지돼요.
         </p>
       </aside>
     </div>

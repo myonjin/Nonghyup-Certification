@@ -1,136 +1,524 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Bookmark, Check, RotateCcw, Play, ListChecks, Search } from "lucide-react";
 import { Button } from "./ui/button";
 import { quizResult, type QuizQuestion } from "@/lib/quiz";
+import { useStudyProgress, type StudyRound } from "@/lib/study-progress";
+import { cn } from "@/lib/utils";
 
 export function QuizPlayer({
   questions,
   onExit,
+  storageKey,
 }: {
   questions: QuizQuestion[];
   onExit: () => void;
+  storageKey: string;
 }) {
-  const [round, setRound] = useState(questions);
-  const [answers, setAnswers] = useState<number[]>([]);
-  const [choice, setChoice] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
+  const { state, update, loaded, saveError } = useStudyProgress(storageKey, questions);
+  const [active, setActive] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState("wrong");
+  const [search, setSearch] = useState("");
+  const [shuffle, setShuffle] = useState(false);
+  const [limit, setLimit] = useState("all");
   const heading = useRef<HTMLHeadingElement>(null);
-  const index = checked ? answers.length - 1 : answers.length;
-  const finished = !checked && answers.length === round.length;
-  const question = round[index];
-  const result = quizResult(round, answers);
-  function retry(next: QuizQuestion[]) {
-    setRound(next);
-    setAnswers([]);
-    setChoice(null);
-    setChecked(false);
+  const round = state.round;
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  const roundQuestions = round?.ids.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : [])) ?? [];
+  const unanswered = questions.filter((q) => !state.records[q.id]?.attempts);
+  const wrong = questions.filter((q) => state.records[q.id]?.correct === false);
+  const bookmarked = questions.filter((q) => state.records[q.id]?.bookmarked);
+  const solved = questions.length - unanswered.length;
+  const recovered = questions.filter(
+    (q) => state.records[q.id]?.correct === true && (state.records[q.id]?.wrongAttempts ?? 0) > 0,
+  ).length;
+  const completed = !!round && !round.checked && round.answers.length === round.ids.length;
+  const index = round ? round.answers.length - (round.checked ? 1 : 0) : 0;
+  const question = roundQuestions[index];
+  const result = quizResult(roundQuestions, round?.answers ?? []);
+  useEffect(() => {
+    if (active) heading.current?.focus();
+  }, [active, index, completed]);
+
+  function begin(pool: QuizQuestion[], label: string) {
+    const ids = pool.map((q) => q.id);
+    if (shuffle)
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+      }
+    const selected = limit === "10" ? ids.slice(0, 10) : ids;
+    if (!selected.length) return;
+    update((s) => ({
+      ...s,
+      round: { ids: selected, answers: [], choice: null, checked: false, label },
+    }));
+    setActive(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
-  if (finished)
-    return (
-      <section className="space-y-4 rounded-3xl border bg-card p-5" aria-label="퀴즈 결과">
-        <h2 className="text-xl font-bold">학습 완료!</h2>
-        <p className="text-3xl font-extrabold text-brand-green-ink">
-          {result.correct} / {result.total} 정답
-        </p>
-        <p className="text-sm text-muted-foreground">
-          이번 학습 결과예요. 승진 점수에는 반영되지 않아요.
-        </p>
-        {result.wrong.length ? (
-          <Button size="touch" className="w-full" onClick={() => retry(result.wrong)}>
-            틀린 {result.wrong.length}문제 다시 풀기
-          </Button>
-        ) : (
-          <p className="font-semibold text-brand-green-ink">모두 맞혔어요!</p>
-        )}
-        <Button variant="outline" size="touch" className="w-full" onClick={() => retry(questions)}>
-          전체 다시 풀기
-        </Button>
-        <Button variant="ghost" size="touch" className="w-full" onClick={onExit}>
-          문제집 목록으로
-        </Button>
-      </section>
-    );
-  if (!question) return <p role="status">문제를 준비하고 있어요.</p>;
-  return (
-    <section className="space-y-4 rounded-3xl border bg-card p-4 sm:p-5" aria-label="퀴즈 풀기">
-      <p className="text-sm font-semibold text-brand-green-ink">
-        {index + 1} / {round.length} 문제
-      </p>
-      <progress
-        className="h-2 w-full accent-primary"
-        value={index}
-        max={round.length}
-        aria-label="풀이 진행도"
-      />
-      <h2
-        ref={heading}
-        tabIndex={-1}
-        className="whitespace-pre-wrap text-lg font-bold outline-none"
-      >
-        {question.prompt}
-      </h2>
-      <fieldset
-        disabled={checked}
-        className={question.question_kind === "ox" ? "grid grid-cols-2 gap-3" : "space-y-2"}
-      >
-        <legend className="sr-only">정답 선택</legend>
-        {question.choices.map((text, i) => (
-          <label
-            key={i}
-            className={`${question.question_kind === "ox" ? "min-h-32 flex-col justify-center items-center" : "min-h-12 items-start"} flex cursor-pointer gap-3 rounded-xl border p-3 ${choice === i ? "border-primary bg-secondary" : "border-border"}`}
-          >
-            <input
-              className="mt-1 size-4 shrink-0 accent-primary"
-              type="radio"
-              name={`question-${question.id}`}
-              checked={choice === i}
-              onChange={() => setChoice(i)}
-            />
-            <span
-              className={
-                question.question_kind === "ox"
-                  ? "text-4xl font-extrabold"
-                  : "whitespace-pre-wrap text-sm leading-relaxed"
-              }
-            >
-              {question.question_kind === "ox" ? text : `${i + 1}. ${text}`}
+  function changeRound(change: (r: StudyRound) => StudyRound) {
+    update((s) => (s.round ? { ...s, round: change(s.round) } : s));
+  }
+  function bookmark(id: string) {
+    update((s) => {
+      const previous = s.records[id];
+      return {
+        ...s,
+        records: {
+          ...s.records,
+          [id]: {
+            choice: previous?.choice ?? null,
+            correct: previous?.correct ?? null,
+            attempts: previous?.attempts ?? 0,
+            wrongAttempts: previous?.wrongAttempts ?? 0,
+            bookmarked: !previous?.bookmarked,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+  }
+  function checkAnswer() {
+    update((s) => {
+      const r = s.round;
+      if (!r || r.checked || r.choice === null) return s;
+      const q = byId.get(r.ids[r.answers.length] ?? "");
+      if (!q) return s;
+      const previous = s.records[q.id];
+      const correct = r.choice === q.answer_index;
+      return {
+        ...s,
+        round: { ...r, answers: [...r.answers, r.choice], checked: true },
+        records: {
+          ...s.records,
+          [q.id]: {
+            choice: r.choice,
+            correct,
+            attempts: (previous?.attempts ?? 0) + 1,
+            wrongAttempts: (previous?.wrongAttempts ?? 0) + Number(!correct),
+            bookmarked: previous?.bookmarked ?? false,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+  }
+  const savingNote = (
+    <p
+      role={saveError ? "alert" : undefined}
+      className={cn(
+        "text-xs leading-relaxed",
+        saveError ? "rounded-xl bg-destructive/10 p-3 text-destructive" : "text-muted-foreground",
+      )}
+    >
+      {saveError
+        ? "브라우저에 기록을 저장하지 못했어요. 현재 화면에서는 풀 수 있지만, 새로고침하면 기록이 사라질 수 있어요."
+        : "이 브라우저에 자동 저장돼요. 다른 기기와 동기화되지 않으며 브라우저 데이터 삭제 시 사라집니다. 로그인 계정과 비회원 기록은 별도로 관리해요."}
+    </p>
+  );
+  if (!loaded) return <p role="status">학습 기록을 불러오는 중…</p>;
+  if (active && round) {
+    if (completed)
+      return (
+        <div className="space-y-4">
+          <section aria-label="퀴즈 결과" className="space-y-4 rounded-3xl border bg-card p-5">
+            <span className="inline-flex rounded-full bg-accent px-3 py-1 text-sm font-bold text-brand-green-ink">
+              이번 회차 완료
             </span>
-          </label>
-        ))}
-      </fieldset>
-      {checked ? (
-        <div role="status" className="space-y-2 rounded-2xl bg-accent p-4">
-          <p className="font-bold text-accent-foreground">
-            {choice === question.answer_index ? "정답이에요!" : "다시 확인해 볼까요?"}
-          </p>
-          <p className="text-sm font-semibold">
-            정답: {question.question_kind === "ox" ? "" : `${question.answer_index + 1}번 · `}
-            {question.choices[question.answer_index]}
-          </p>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">
-            {question.explanation || "해설이 아직 등록되지 않았어요."}
-          </p>
+            <h2 ref={heading} tabIndex={-1} className="text-2xl font-extrabold outline-none">
+              한 걸음 더 익혔어요!
+            </h2>
+            <p className="text-4xl font-extrabold text-brand-green-ink">
+              {result.correct} / {result.total} 정답
+            </p>
+            <p className="text-sm text-muted-foreground">
+              이번 회차 결과예요. 승진 점수·통신연수 통과 기록에는 반영되지 않아요.
+            </p>
+            {result.wrong.length ? (
+              <Button
+                size="touch"
+                className="w-full"
+                onClick={() => begin(result.wrong, "이번 회차 오답 복습")}
+              >
+                틀린 {result.wrong.length}문제 다시 풀기
+              </Button>
+            ) : (
+              <p className="font-bold text-brand-green-ink">모두 맞혔어요!</p>
+            )}
+            <Button
+              variant="outline"
+              size="touch"
+              className="w-full"
+              onClick={() => begin(questions, "전체 새로 풀기")}
+            >
+              전체 다시 풀기
+            </Button>
+            <Button
+              size="touch"
+              variant="secondary"
+              className="w-full"
+              onClick={() => setActive(false)}
+            >
+              학습 관리로
+            </Button>
+            <Button size="touch" variant="ghost" className="w-full" onClick={onExit}>
+              문제집 목록으로
+            </Button>
+          </section>
+          {savingNote}
         </div>
-      ) : null}
-      <Button
-        size="touch"
-        className="w-full"
-        disabled={choice === null}
-        onClick={() => {
-          if (!checked && choice !== null) {
-            setAnswers((previous) => [...previous, choice]);
-            setChecked(true);
-          } else {
-            setChecked(false);
-            setChoice(null);
-            heading.current?.focus();
-          }
-        }}
+      );
+    if (!question) return <Button onClick={() => setActive(false)}>학습 관리로</Button>;
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="ghost" onClick={() => setActive(false)}>
+            잠시 멈추기
+          </Button>
+          <span className="text-sm font-semibold text-brand-green-ink">{round.label}</span>
+        </div>
+        <section className="space-y-5 rounded-3xl border bg-card p-4 sm:p-5" aria-label="퀴즈 풀기">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-bold text-brand-green-ink">
+              {index + 1} / {round.ids.length} 문제
+            </p>
+            <Button
+              variant="ghost"
+              className="min-h-11"
+              aria-pressed={!!state.records[question.id]?.bookmarked}
+              onClick={() => bookmark(question.id)}
+            >
+              <Bookmark
+                className={cn("size-4", state.records[question.id]?.bookmarked && "fill-current")}
+                aria-hidden="true"
+              />
+              북마크
+            </Button>
+          </div>
+          <progress
+            className="h-2 w-full accent-primary"
+            value={round.answers.length}
+            max={round.ids.length}
+            aria-label="풀이 진행도"
+          />
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="whitespace-pre-wrap break-words text-lg font-bold outline-none"
+          >
+            {question.prompt}
+          </h2>
+          <fieldset
+            disabled={round.checked}
+            className={question.question_kind === "ox" ? "grid grid-cols-2 gap-3" : "space-y-3"}
+          >
+            <legend className="sr-only">정답 선택</legend>
+            {question.choices.map((text, i) => (
+              <label
+                key={i}
+                className={cn(
+                  "flex cursor-pointer gap-3 rounded-2xl border-2 p-4 transition-colors",
+                  question.question_kind === "ox"
+                    ? "min-h-28 flex-col items-center justify-center"
+                    : "min-h-14 items-start",
+                  round.checked && i === question.answer_index
+                    ? "border-brand-green bg-accent"
+                    : round.checked && round.choice === i
+                      ? "border-destructive/60 bg-destructive/5"
+                      : round.choice === i
+                        ? "border-primary bg-secondary"
+                        : "border-border",
+                )}
+              >
+                <input
+                  className="mt-1 size-4 shrink-0 accent-primary"
+                  type="radio"
+                  name={question.id}
+                  checked={round.choice === i}
+                  onChange={() => changeRound((r) => ({ ...r, choice: i }))}
+                />
+                <span
+                  className={
+                    question.question_kind === "ox"
+                      ? "text-4xl font-extrabold"
+                      : "min-w-0 whitespace-pre-wrap break-words text-base leading-relaxed"
+                  }
+                >
+                  {question.question_kind === "ox" ? text : `${i + 1}. ${text}`}
+                </span>
+                {round.checked && i === question.answer_index ? (
+                  <Check className="size-5 shrink-0 text-brand-green-ink" aria-label="정답" />
+                ) : null}
+              </label>
+            ))}
+          </fieldset>
+          {round.checked ? (
+            <div role="status" className="space-y-2 rounded-2xl bg-accent p-4">
+              <p className="font-bold text-accent-foreground">
+                {round.choice === question.answer_index
+                  ? "정답이에요!"
+                  : "오답 노트에 담았어요. 해설을 확인해 보세요."}
+              </p>
+              <p className="text-sm font-semibold">
+                정답: {question.question_kind === "ox" ? "" : `${question.answer_index + 1}번 · `}
+                {question.choices[question.answer_index]}
+              </p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                {question.explanation || "해설이 아직 등록되지 않았어요."}
+              </p>
+            </div>
+          ) : null}
+          <Button
+            size="touch"
+            className="w-full"
+            disabled={round.choice === null}
+            onClick={() =>
+              round.checked
+                ? changeRound((r) => ({ ...r, checked: false, choice: null }))
+                : checkAnswer()
+            }
+          >
+            {round.checked
+              ? round.answers.length === round.ids.length
+                ? "결과 보기"
+                : "다음 문제"
+              : "정답 확인"}
+          </Button>
+        </section>
+        {savingNote}
+      </div>
+    );
+  }
+  const reviews = questions.filter((q) => {
+    const r = state.records[q.id];
+    const matches =
+      reviewFilter === "wrong"
+        ? r?.correct === false
+        : reviewFilter === "bookmarked"
+          ? r?.bookmarked
+          : reviewFilter === "recovered"
+            ? r?.correct === true && r.wrongAttempts > 0
+            : (r?.attempts ?? 0) > 0;
+    return matches && q.prompt.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
+  });
+  return (
+    <div className="space-y-5">
+      <section className="rounded-3xl bg-[#087548] p-5 text-white">
+        <p className="text-sm font-semibold text-white/85">내 학습 현황</p>
+        <h2 className="mt-2 text-2xl font-extrabold">
+          {solved ? "익숙한 문제를 늘려가요" : "한 문제부터 시작해 볼까요?"}
+        </h2>
+        <p className="mt-3 text-sm">
+          {questions.length}문제 중 {solved}문제 학습 · 최근 정답 {solved - wrong.length}문제
+        </p>
+        <progress
+          aria-label="전체 학습 진도"
+          value={solved}
+          max={questions.length}
+          className="mt-3 h-2 w-full accent-[#FFC10E]"
+        />
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          {[
+            ["안 푼 문제", unanswered.length],
+            ["남은 오답", wrong.length],
+            ["복습 완료", recovered],
+          ].map(([label, count]) => (
+            <div key={label} className="rounded-xl bg-white/10 p-2">
+              <strong className="block text-xl">{count}</strong>
+              <span className="text-xs">{label}</span>
+            </div>
+          ))}
+        </div>
+        {round && !completed ? (
+          <Button
+            size="touch"
+            className="mt-4 w-full bg-[#FFC10E] text-[#3f3500] hover:bg-[#ffd24b]"
+            onClick={() => setActive(true)}
+          >
+            <Play aria-hidden="true" />
+            이어서 풀기 · {index + 1}/{round.ids.length}
+          </Button>
+        ) : null}
+        {completed ? (
+          <Button
+            size="touch"
+            variant="secondary"
+            className="mt-4 w-full"
+            onClick={() => setActive(true)}
+          >
+            지난 회차 결과 보기
+          </Button>
+        ) : null}
+      </section>
+      <section aria-labelledby="practice-heading" className="space-y-3">
+        <h2 id="practice-heading" className="text-lg font-extrabold">
+          어떻게 공부할까요?
+        </h2>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted p-3 text-sm">
+          <label className="flex min-h-11 items-center gap-2">
+            <span>한 번에</span>
+            <select
+              aria-label="한 번에 풀 문제 수"
+              value={limit}
+              onChange={(e) => setLimit(e.target.value)}
+              className="rounded-lg border bg-card px-2 py-2"
+            >
+              <option value="all">전체</option>
+              <option value="10">최대 10문제</option>
+            </select>
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={shuffle}
+              onChange={(e) => setShuffle(e.target.checked)}
+              className="size-4 accent-primary"
+            />
+            순서 섞기
+          </label>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { label: "안 푼 문제", pool: unanswered, Icon: Play, desc: "새 개념부터 차근차근" },
+            { label: "오답 풀기", pool: wrong, Icon: RotateCcw, desc: "다시 맞히면 복습 완료" },
+            {
+              label: "북마크 풀기",
+              pool: bookmarked,
+              Icon: Bookmark,
+              desc: "기억하고 싶은 문제만",
+            },
+            {
+              label: "전체 새로 풀기",
+              pool: questions,
+              Icon: ListChecks,
+              desc: "기록은 유지하고 새 회차",
+            },
+          ].map(({ label, pool, Icon, desc }) => (
+            <button
+              type="button"
+              key={label}
+              disabled={!pool.length}
+              onClick={() => begin(pool, label)}
+              className="rounded-2xl border bg-card p-4 text-left transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Icon className="mb-3 size-6 text-primary" aria-hidden="true" />
+              <span className="block font-bold">{label}</span>
+              <span className="mt-1 block text-sm text-primary">{pool.length}문제</span>
+              <span className="mt-2 block text-xs text-muted-foreground">{desc}</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          새 회차를 시작하면 기존 회차의 이어풀기는 대체돼요. 누적 풀이·오답·북마크는 그대로
+          남습니다.
+        </p>
+      </section>
+      <section
+        aria-labelledby="review-heading"
+        className="space-y-3 rounded-3xl border bg-card p-4"
       >
-        {checked ? (answers.length === round.length ? "결과 보기" : "다음 문제") : "정답 확인"}
+        <h2 id="review-heading" className="text-lg font-extrabold">
+          나의 복습 노트
+        </h2>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="복습 기록 분류">
+          {[
+            ["wrong", "남은 오답"],
+            ["bookmarked", "북마크"],
+            ["recovered", "복습 완료"],
+            ["all", "풀이 기록"],
+          ].map(([value, label]) => (
+            <Button
+              key={value}
+              variant={reviewFilter === value ? "default" : "outline"}
+              aria-pressed={reviewFilter === value}
+              onClick={() => setReviewFilter(value!)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+        <label className="relative block">
+          <span className="sr-only">복습 문제 검색</span>
+          <Search
+            className="absolute left-3 top-3.5 size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="문제 내용으로 찾기"
+            className="h-11 w-full rounded-xl border bg-background pl-9 pr-3 text-base"
+          />
+        </label>
+        {reviews.length ? (
+          <ul className="divide-y">
+            {reviews.map((q) => {
+              const r = state.records[q.id]!;
+              return (
+                <li key={q.id} className="space-y-2 py-4">
+                  <p className="break-words text-sm font-semibold">{q.prompt}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {r.attempts}회 풀이 · 누적 오답 {r.wrongAttempts}회
+                    {r.correct === true
+                      ? " · 최근 정답"
+                      : r.correct === false
+                        ? " · 복습 필요"
+                        : ""}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      onClick={() => begin([q], "한 문제 복습")}
+                    >
+                      다시 풀기
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="min-h-11"
+                      aria-label={`문제 ${q.question_no} 북마크`}
+                      aria-pressed={r.bookmarked}
+                      onClick={() => bookmark(q.id)}
+                    >
+                      <Bookmark
+                        className={cn("size-4", r.bookmarked && "fill-current")}
+                        aria-hidden="true"
+                      />
+                      {r.bookmarked ? "북마크 해제" : "북마크"}
+                    </Button>
+                  </div>
+                  {r.attempts > 0 ? (
+                    <details className="rounded-xl bg-muted p-3 text-sm">
+                      <summary className="cursor-pointer font-semibold">정답·해설 보기</summary>
+                      <p className="mt-2 font-semibold">정답: {q.choices[q.answer_index]}</p>
+                      <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">
+                        {q.explanation}
+                      </p>
+                    </details>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="py-5 text-center text-sm leading-relaxed text-muted-foreground">
+            {search.trim()
+              ? "검색 결과가 없어요."
+              : reviewFilter === "wrong"
+                ? "남은 오답이 없어요. 틀린 문제는 여기에 모아드릴게요."
+                : reviewFilter === "bookmarked"
+                  ? "풀다가 북마크를 누르면 여기에 모여요."
+                  : reviewFilter === "recovered"
+                    ? "오답을 다시 맞히면 복습 완료에 표시돼요."
+                    : "문제를 풀면 학습 기록이 쌓여요."}
+          </p>
+        )}
+      </section>
+      {savingNote}
+      <Button variant="ghost" className="w-full" onClick={onExit}>
+        문제집 목록으로
       </Button>
-      <p className="text-xs text-muted-foreground">
-        새로고침하거나 다른 화면으로 이동하면 풀이가 초기화돼요.
-      </p>
-    </section>
+    </div>
   );
 }

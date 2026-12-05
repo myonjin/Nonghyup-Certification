@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizPlayer } from "@/components/QuizPlayer";
 import { quizQuestionSchema, quizResult, type QuizQuestion } from "@/lib/quiz";
+
+beforeEach(() => localStorage.clear());
 
 const questions: QuizQuestion[] = [
   {
@@ -37,7 +39,8 @@ describe("quiz foundation", () => {
     });
   });
   it("requires a choice, locks submitted answers, shows explanations and retries only mistakes", () => {
-    render(<QuizPlayer questions={questions} onExit={vi.fn()} />);
+    render(<QuizPlayer storageKey="test-study" questions={questions} onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
     expect(screen.getByRole("button", { name: "정답 확인" })).toBeDisabled();
     expect(screen.queryByText("테스트 해설 A")).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("1. 선택 A"));
@@ -76,7 +79,8 @@ describe("OX practice", () => {
     );
   });
   it("grades OX and allows correcting a wrong answer in retry", () => {
-    render(<QuizPlayer questions={[ox]} onExit={vi.fn()} />);
+    render(<QuizPlayer storageKey="test-study" questions={[ox]} onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
     fireEvent.click(screen.getByRole("radio", { name: "X" }));
     fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
     expect(screen.getByText("정답: O")).toBeVisible();
@@ -87,5 +91,36 @@ describe("OX practice", () => {
     fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
+  });
+});
+
+describe("study management", () => {
+  it("resumes checked answers after remount and retains bookmarks and history on new rounds", () => {
+    const view = render(
+      <QuizPlayer storageKey="resume-study" questions={questions} onExit={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "북마크" }));
+    fireEvent.click(screen.getByLabelText("1. 선택 A"));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    view.unmount();
+    render(<QuizPlayer storageKey="resume-study" questions={questions} onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /이어서 풀기/ }));
+    expect(screen.getByLabelText("1. 선택 A")).toBeChecked();
+    expect(screen.getByLabelText("2. 선택 B")).toBeDisabled();
+    expect(screen.getByText("테스트 해설 A")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "잠시 멈추기" }));
+    fireEvent.click(screen.getByRole("button", { name: /오답 풀기/ }));
+    fireEvent.click(screen.getByLabelText("2. 선택 B"));
+    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "학습 관리로" }));
+    expect(screen.getByRole("button", { name: /오답 풀기/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "복습 완료" }));
+    expect(screen.getByText("2회 풀이 · 누적 오답 1회 · 최근 정답")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
+    expect(screen.getByRole("button", { name: "북마크" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "잠시 멈추기" }));
+    expect(screen.getByText("2회 풀이 · 누적 오답 1회 · 최근 정답")).toBeVisible();
   });
 });

@@ -1,0 +1,221 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import type { QuizQuestion } from "./quiz";
+
+export type StudyRecord = {
+  choice: number | null;
+  correct: boolean | null;
+  attempts: number;
+  wrongAttempts: number;
+  bookmarked: boolean;
+  updatedAt: string;
+};
+export type StudyRound = {
+  ids: string[];
+  answers: number[];
+  choice: number | null;
+  checked: boolean;
+  label: string;
+};
+export type StudyState = { records: Record<string, StudyRecord>; round: StudyRound | null };
+
+export function emptyStudyState(): StudyState {
+  return { records: {}, round: null };
+}
+
+export function questionFingerprint(question: QuizQuestion): string {
+  return JSON.stringify([
+    question.prompt,
+    question.choices,
+    question.answer_index,
+    question.question_kind ?? "multiple_choice",
+  ]);
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function integer(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+function validChoice(value: unknown, question: QuizQuestion): value is number {
+  return integer(value) && value < question.choices.length;
+}
+
+/** Recover only records whose question content still matches the saved version. */
+export function parseStudyState(
+  raw: string | null,
+  questions: readonly QuizQuestion[],
+): StudyState {
+  if (!raw) return emptyStudyState();
+  let saved: unknown;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
+    return emptyStudyState();
+  }
+  if (
+    !object(saved) ||
+    saved["version"] !== 1 ||
+    !object(saved["fingerprints"]) ||
+    !object(saved["state"]) ||
+    !object(saved["state"]["records"])
+  )
+    return emptyStudyState();
+
+  const fingerprints = saved["fingerprints"];
+  const savedRecords = saved["state"]["records"];
+  const known = new Map(questions.map((q) => [q.id, q]));
+  const current = new Set(
+    questions.filter((q) => fingerprints[q.id] === questionFingerprint(q)).map((q) => q.id),
+  );
+  const records: Record<string, StudyRecord> = {};
+  for (const q of questions) {
+    const row = savedRecords[q.id];
+    if (
+      !current.has(q.id) ||
+      !object(row) ||
+      !integer(row["attempts"]) ||
+      !integer(row["wrongAttempts"]) ||
+      row["wrongAttempts"] > row["attempts"] ||
+      typeof row["bookmarked"] !== "boolean" ||
+      typeof row["updatedAt"] !== "string" ||
+      !Number.isFinite(Date.parse(row["updatedAt"]))
+    )
+      continue;
+    if (row["attempts"] === 0) {
+      if (row["choice"] !== null || row["correct"] !== null || row["wrongAttempts"] !== 0) continue;
+      records[q.id] = {
+        choice: null,
+        correct: null,
+        attempts: 0,
+        wrongAttempts: 0,
+        bookmarked: row["bookmarked"],
+        updatedAt: row["updatedAt"],
+      };
+    } else if (validChoice(row["choice"], q) && typeof row["correct"] === "boolean") {
+      const correct = row["choice"] === q.answer_index;
+      if (row["correct"] !== correct || (!correct && row["wrongAttempts"] === 0)) continue;
+      records[q.id] = {
+        choice: row["choice"],
+        correct,
+        attempts: row["attempts"],
+        wrongAttempts: row["wrongAttempts"],
+        bookmarked: row["bookmarked"],
+        updatedAt: row["updatedAt"],
+      };
+    }
+  }
+
+  const round = saved["state"]["round"];
+  const result: StudyState = { records, round: null };
+  if (
+    !object(round) ||
+    !Array.isArray(round["ids"]) ||
+    !Array.isArray(round["answers"]) ||
+    round["ids"].length === 0 ||
+    round["ids"].length > questions.length ||
+    round["answers"].length > round["ids"].length ||
+    typeof round["checked"] !== "boolean" ||
+    typeof round["label"] !== "string" ||
+    !round["label"].trim() ||
+    round["label"].length > 100 ||
+    !round["ids"].every((id): id is string => typeof id === "string" && current.has(id)) ||
+    new Set(round["ids"]).size !== round["ids"].length
+  )
+    return result;
+  const ids = round["ids"];
+  const answers = round["answers"];
+  if (
+    !answers.every((answer, index) => {
+      const q = known.get(ids[index]!);
+      return !!q && validChoice(answer, q);
+    })
+  )
+    return result;
+  if (round["checked"]) {
+    if (!answers.length || round["choice"] !== answers[answers.length - 1]) return result;
+  } else if (round["choice"] !== null) {
+    const q = known.get(ids[answers.length]!);
+    if (!q || !validChoice(round["choice"], q)) return result;
+  }
+  result.round = {
+    ids,
+    answers: answers as number[],
+    choice: round["choice"] as number | null,
+    checked: round["checked"],
+    label: round["label"],
+  };
+  return result;
+}
+
+export function serializeStudyState(state: StudyState, questions: readonly QuizQuestion[]): string {
+  return JSON.stringify({
+    version: 1,
+    fingerprints: Object.fromEntries(questions.map((q) => [q.id, questionFingerprint(q)])),
+    state,
+  });
+}
+
+/** Browser-local records are scoped by the caller's account, set, and selected mode. */
+export function useStudyProgress(storageKey: string, questions: QuizQuestion[]) {
+  const signature = JSON.stringify(questions.map((q) => [q.id, questionFingerprint(q)]));
+  const stableQuestions = useMemo(() => questions, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [snapshot, setSnapshot] = useState<{
+    key: string;
+    signature: string;
+    state: StudyState;
+    dirty: boolean;
+  } | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const loaded = snapshot?.key === storageKey && snapshot.signature === signature;
+  const state = loaded ? snapshot.state : emptyStudyState();
+
+  useEffect(() => {
+    let next = emptyStudyState();
+    let failed = false;
+    try {
+      next = parseStudyState(window.localStorage.getItem(storageKey), stableQuestions);
+    } catch {
+      failed = true;
+    }
+    setSaveError(failed);
+    setSnapshot({ key: storageKey, signature, state: next, dirty: false });
+  }, [storageKey, signature, stableQuestions]);
+
+  useEffect(() => {
+    if (
+      !snapshot ||
+      !snapshot.dirty ||
+      snapshot.key !== storageKey ||
+      snapshot.signature !== signature
+    )
+      return;
+    try {
+      window.localStorage.setItem(storageKey, serializeStudyState(snapshot.state, stableQuestions));
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    }
+  }, [snapshot, storageKey, signature, stableQuestions]);
+
+  const update: Dispatch<SetStateAction<StudyState>> = useCallback(
+    (next) => {
+      setSnapshot((previous) => {
+        if (!previous || previous.key !== storageKey || previous.signature !== signature)
+          return previous;
+        const state = typeof next === "function" ? next(previous.state) : next;
+        return { ...previous, state, dirty: true };
+      });
+    },
+    [storageKey, signature],
+  );
+
+  return { state, update, loaded, saveError };
+}
