@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { LinuxStudyLibrary } from "@/components/LinuxStudyLibrary";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
@@ -30,7 +31,9 @@ function QuizPage() {
           <ChevronLeft className="size-4" />
           레벨표로
         </Link>
-        {cert ? (
+        {cert?.id === "linux-2" ? (
+          <LinuxStudyLibrary />
+        ) : cert ? (
           <QuizLibrary key={cert.id} certId={cert.id} />
         ) : (
           <p className="rounded-2xl border p-5">레벨표에서 공부할 자격증을 선택해 주세요.</p>

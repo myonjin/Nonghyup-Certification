@@ -1,0 +1,3167 @@
+[
+  {
+    "id": "5d4c2704-13d3-57ab-9e40-7900373d6225",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "개념 1 · 리눅스 이해 · 10문제",
+    "exam_year": null,
+    "source_label": "리눅스 스터디 · 요약 PDF 기반 창작 개념 문제 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "4f31d1cb-4dcb-5d0a-a4bf-c3053cdcba5e",
+        "question_no": 1,
+        "prompt": "메모리 배분과 프로세스 실행을 관리하는 운영체제의 핵심은?",
+        "choices": [
+          "커널",
+          "텍스트 편집기",
+          "터미널 글꼴",
+          "문서 뷰어"
+        ],
+        "answer_index": 0,
+        "explanation": "커널은 CPU·메모리·장치 등 자원을 관리합니다. 편집기와 뷰어는 커널 위에서 실행되는 응용 프로그램입니다.\n\n원본: 세트 S · 1번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-001"
+      },
+      {
+        "id": "9e11d93b-9d6a-56bb-a115-93458a59291b",
+        "question_no": 2,
+        "prompt": "여러 사용자가 같은 시스템을 함께 이용하는 특성을 무엇이라 하는가?",
+        "choices": [
+          "단일 부팅",
+          "다중 사용자",
+          "단일 작업",
+          "정적 연결"
+        ],
+        "answer_index": 1,
+        "explanation": "다중 사용자는 여러 계정이 시스템을 함께 사용하는 성질입니다. 여러 작업을 번갈아 실행하는 다중 작업과 구분합니다.\n\n원본: 세트 S · 2번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-002"
+      },
+      {
+        "id": "b5559498-072f-5b80-a455-cdd4998f7e4b",
+        "question_no": 3,
+        "prompt": "CPU 사용권을 운영체제가 회수해 다른 작업에 배분할 수 있는 방식은?",
+        "choices": [
+          "비선점형 단일 실행",
+          "파일 압축",
+          "선점형 멀티태스킹",
+          "수동 파티션"
+        ],
+        "answer_index": 2,
+        "explanation": "선점형 스케줄링에서는 운영체제가 실행 중인 작업의 CPU 사용을 중단하고 다른 작업에 배분할 수 있습니다.\n\n원본: 세트 S · 3번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-003"
+      },
+      {
+        "id": "d5059301-22b5-5076-b0b4-27cce8694afa",
+        "question_no": 4,
+        "prompt": "Linux 커널을 처음 개발한 인물과 알맞게 연결된 것은?",
+        "choices": [
+          "리처드 스톨만 — MINIX",
+          "앤드류 타넨바움 — GNU",
+          "켄 톰슨 — Ubuntu",
+          "리누스 토르발스 — Linux"
+        ],
+        "answer_index": 3,
+        "explanation": "Linux 커널은 리누스 토르발스가 시작했습니다. MINIX는 앤드류 타넨바움, GNU 프로젝트는 리처드 스톨만과 연결합니다.\n\n원본: 세트 S · 4번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-004"
+      },
+      {
+        "id": "816c2413-51b3-5654-95e5-96ec1a5abea0",
+        "question_no": 5,
+        "prompt": "자유 소프트웨어의 자유를 올바르게 설명한 것은?",
+        "choices": [
+          "실행·연구·수정·재배포의 자유",
+          "반드시 가격이 0원이어야 함",
+          "상업적 사용을 금지함",
+          "소스 코드를 볼 수 없어야 함"
+        ],
+        "answer_index": 0,
+        "explanation": "자유는 가격보다 사용자의 권리를 뜻합니다. 자유 소프트웨어도 판매할 수 있으며, 연구와 수정을 위해 소스 접근이 중요합니다.\n\n원본: 세트 S · 5번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-005"
+      },
+      {
+        "id": "6672a0fb-cd5b-518d-b44e-65464ecda59d",
+        "question_no": 6,
+        "prompt": "Ubuntu의 기반 계열로 알맞은 것은?",
+        "choices": [
+          "DOS",
+          "Debian",
+          "Slackware",
+          "독점 UNIX 전용 계열"
+        ],
+        "answer_index": 1,
+        "explanation": "Ubuntu는 Debian 기반 배포판입니다. 배포판은 커널에 응용 프로그램과 관리 도구 등을 묶어 제공합니다.\n\n원본: 세트 S · 6번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-006"
+      },
+      {
+        "id": "a0f4ea6e-9861-5e40-83ea-c508af703035",
+        "question_no": 7,
+        "prompt": "시스템 설정 파일인 passwd와 fstab을 찾을 디렉터리는?",
+        "choices": [
+          "/tmp",
+          "/proc",
+          "/etc",
+          "/dev"
+        ],
+        "answer_index": 2,
+        "explanation": "/etc는 호스트별 시스템 설정 파일을 두는 위치입니다. /dev는 장치 파일, /tmp는 임시 파일을 위한 위치입니다.\n\n원본: 세트 S · 7번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-007"
+      },
+      {
+        "id": "bcb62b62-fd27-59fe-a5c9-7b5eb9ee358d",
+        "question_no": 8,
+        "prompt": "로그처럼 내용이 계속 변하는 데이터를 보관하는 대표 디렉터리는?",
+        "choices": [
+          "/boot",
+          "/bin",
+          "/root",
+          "/var"
+        ],
+        "answer_index": 3,
+        "explanation": "/var에는 로그·메일·스풀 등 가변 데이터가 들어갑니다. /boot는 부팅에 필요한 파일을 보관합니다.\n\n원본: 세트 S · 8번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-008"
+      },
+      {
+        "id": "c6c97d13-7948-5a1b-8497-2f41984fe100",
+        "question_no": 9,
+        "prompt": "현재 프로세스와 커널 정보를 가상 파일로 제공하는 위치는?",
+        "choices": [
+          "/proc",
+          "/opt",
+          "/home",
+          "/mnt"
+        ],
+        "answer_index": 0,
+        "explanation": "/proc는 커널이 정보를 제공하는 가상 파일시스템입니다. 일반 문서 파일을 저장하는 디스크 디렉터리와 성격이 다릅니다.\n\n원본: 세트 S · 9번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-009"
+      },
+      {
+        "id": "0744ab85-ab07-5e23-b9c4-769dba559b9e",
+        "question_no": 10,
+        "prompt": "관리자 root의 홈 디렉터리와 파일시스템의 최상위 경로를 바르게 나열한 것은?",
+        "choices": [
+          "/usr, /home",
+          "/root, /",
+          "/, /root",
+          "/home, /etc"
+        ],
+        "answer_index": 1,
+        "explanation": "/root는 root 계정의 홈이고 /는 파일시스템 트리의 최상위입니다. 이름이 비슷하지만 서로 다른 경로입니다.\n\n원본: 세트 S · 10번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-010"
+      }
+    ]
+  },
+  {
+    "id": "668991b5-7a7b-5db8-b4c1-6aa9344cf041",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "개념 2 · 구조와 설정 · 10문제",
+    "exam_year": null,
+    "source_label": "리눅스 스터디 · 요약 PDF 기반 창작 개념 문제 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "1ffd4a5b-c909-55d4-b0b2-7fe9cdedd6fd",
+        "question_no": 1,
+        "prompt": "사용자가 입력한 명령을 해석하는 구성 요소는?",
+        "choices": [
+          "inode",
+          "디스크 컨트롤러",
+          "셸",
+          "메모리 모듈"
+        ],
+        "answer_index": 2,
+        "explanation": "셸은 명령과 문법을 해석해 내장 명령을 실행하거나 외부 프로그램을 실행합니다. 커널은 그 실행에 필요한 자원을 관리합니다.\n\n원본: 세트 S · 11번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-011"
+      },
+      {
+        "id": "8f91b36d-77d6-5e48-9128-f3bcbc153fa9",
+        "question_no": 2,
+        "prompt": "사용자 계정의 UID와 로그인 셸을 확인하는 파일은?",
+        "choices": [
+          "/etc/fstab",
+          "/etc/motd",
+          "/etc/hosts",
+          "/etc/passwd"
+        ],
+        "answer_index": 3,
+        "explanation": "/etc/passwd에는 계정명, UID, GID, 홈, 로그인 셸 등의 계정 정보가 있습니다. 비밀번호 해시는 보통 /etc/shadow에 분리합니다.\n\n원본: 세트 S · 12번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-012"
+      },
+      {
+        "id": "e2e4765c-1585-5c72-a9ac-6713c59a36f9",
+        "question_no": 3,
+        "prompt": "호스트 이름과 IP 주소를 로컬 파일에 직접 대응시킬 때 사용하는 파일은?",
+        "choices": [
+          "/etc/hosts",
+          "/etc/issue",
+          "/etc/profile",
+          "/etc/group"
+        ],
+        "answer_index": 0,
+        "explanation": "/etc/hosts는 로컬 호스트 이름과 IP 주소의 대응 관계를 기록합니다. DNS 서버 설정과는 다른 용도입니다.\n\n원본: 세트 S · 13번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-013"
+      },
+      {
+        "id": "a1d18c23-92e0-5f8f-990e-97468ba2fe6e",
+        "question_no": 4,
+        "prompt": "이름 해석에 사용할 DNS 서버 설정을 확인할 대표 파일은?",
+        "choices": [
+          "/etc/passwd",
+          "/etc/resolv.conf",
+          "/etc/lilo.conf",
+          "/etc/motd"
+        ],
+        "answer_index": 1,
+        "explanation": "/etc/resolv.conf의 nameserver 항목 등에서 DNS 설정을 확인합니다. 현대 시스템에서는 관리 서비스가 이 파일을 자동 생성할 수 있습니다.\n\n원본: 세트 S · 14번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-014"
+      },
+      {
+        "id": "07346e6e-5033-5066-8944-25b26ea9fe38",
+        "question_no": 5,
+        "prompt": "로그인 후 공지 메시지를 보여 주기 위한 전통적인 파일은?",
+        "choices": [
+          "/etc/skel",
+          "/proc/partitions",
+          "/etc/motd",
+          "/etc/fstab"
+        ],
+        "answer_index": 2,
+        "explanation": "motd는 message of the day입니다. /etc/issue는 로그인 전 안내와 관련하며, 실제 표시 여부는 로그인 서비스 설정에 따라 달라집니다.\n\n원본: 세트 S · 15번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-015"
+      },
+      {
+        "id": "e7412fc4-37c4-533c-9228-0ba5f8937910",
+        "question_no": 6,
+        "prompt": "일반적인 유닉스 파일시스템에서 파일명과 inode 번호의 대응을 보관하는 것은?",
+        "choices": [
+          "파일 데이터 내용만",
+          "CPU 레지스터",
+          "스왑 헤더",
+          "디렉터리 엔트리"
+        ],
+        "answer_index": 3,
+        "explanation": "디렉터리는 이름을 inode와 연결합니다. inode에는 권한·소유자 같은 메타데이터와 데이터 위치 정보가 있고, 이름 자체는 디렉터리에서 관리합니다.\n\n원본: 세트 S · 16번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-016"
+      },
+      {
+        "id": "7af1622e-0895-5194-a652-aad500ca7ce0",
+        "question_no": 7,
+        "prompt": "두 이름이 같은 inode를 가리키는 링크의 종류는?",
+        "choices": [
+          "하드 링크",
+          "심볼릭 링크",
+          "네트워크 라우트",
+          "셸 별명"
+        ],
+        "answer_index": 0,
+        "explanation": "하드 링크는 동일한 inode를 가리키는 또 다른 이름입니다. 심볼릭 링크는 대상 경로를 담은 별도의 파일입니다.\n\n원본: 세트 S · 17번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-017"
+      },
+      {
+        "id": "baee8f00-0ee3-52a5-8829-e24f2e4c11b8",
+        "question_no": 8,
+        "prompt": "일반적으로 백그라운드에서 요청을 기다리며 서비스를 제공하는 프로세스는?",
+        "choices": [
+          "환경 변수",
+          "데몬",
+          "부트 섹터",
+          "파티션"
+        ],
+        "answer_index": 1,
+        "explanation": "데몬은 백그라운드에서 서비스를 수행하는 프로세스입니다. 예를 들어 서버 프로그램이 요청을 기다리는 형태로 동작할 수 있습니다.\n\n원본: 세트 S · 18번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-018"
+      },
+      {
+        "id": "a752e396-4790-57e9-a6f4-e49b1b7bf8ff",
+        "question_no": 9,
+        "prompt": "GNOME과 KDE를 묶어 설명한 것으로 알맞은 것은?",
+        "choices": [
+          "디스크 파티션 표",
+          "패스워드 해시 방식",
+          "그래픽 데스크톱 환경",
+          "커널 버전 번호"
+        ],
+        "answer_index": 2,
+        "explanation": "GNOME과 KDE는 창·패널·응용 프로그램 등을 제공하는 데스크톱 환경입니다. 커널이나 파티션 방식이 아닙니다.\n\n원본: 세트 S · 19번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-019"
+      },
+      {
+        "id": "64d87bac-ca46-5020-9c1f-6b4afb13222d",
+        "question_no": 10,
+        "prompt": "대화형 비로그인 Bash 셸이 기본적으로 읽는 개인 설정 파일은?",
+        "choices": [
+          "/etc/fstab",
+          "~/.ssh/known_hosts",
+          "/etc/shadow",
+          "~/.bashrc"
+        ],
+        "answer_index": 3,
+        "explanation": "대화형 비로그인 Bash는 ~/.bashrc를 읽습니다. 로그인 Bash는 /etc/profile과 개인 로그인 설정 파일을 읽으므로 모든 셸 시작 과정을 동일하게 보면 안 됩니다.\n\n원본: 세트 S · 20번 · PDF 6쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-020"
+      }
+    ]
+  },
+  {
+    "id": "87e3b759-e750-5343-ad5a-9c93adcf9165",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "개념 3 · 설치와 부팅 · 10문제",
+    "exam_year": null,
+    "source_label": "리눅스 스터디 · 요약 PDF 기반 창작 개념 문제 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "b444a216-f16e-5fb3-9d13-fe1247d35bac",
+        "question_no": 1,
+        "prompt": "MBR 방식 파티션 표에서 주 파티션 엔트리의 최대 개수는?",
+        "choices": [
+          "4개",
+          "1개",
+          "8개",
+          "128개"
+        ],
+        "answer_index": 0,
+        "explanation": "전통적인 MBR 파티션 표에는 네 개의 엔트리가 있습니다. 확장 파티션을 사용하면 이 중 하나를 차지하며 그 안에 논리 파티션을 둡니다. GPT에는 이 제한을 그대로 적용하지 않습니다.\n\n원본: 세트 S · 21번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-021"
+      },
+      {
+        "id": "1da69c57-ba4d-5502-a3a1-09332985a48b",
+        "question_no": 2,
+        "prompt": "전통적인 MBR 구성에서 /dev/sdb5의 5가 나타내는 것은?",
+        "choices": [
+          "메모리 슬롯",
+          "논리 파티션 번호",
+          "다섯 번째 물리 디스크",
+          "파일 크기"
+        ],
+        "answer_index": 1,
+        "explanation": "MBR 방식에서 논리 파티션 번호는 5부터 시작합니다. sdb는 두 번째로 이름 붙은 해당 계열 디스크이고 숫자는 파티션을 가리킵니다.\n\n원본: 세트 S · 22번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-022"
+      },
+      {
+        "id": "52cb98b8-5619-59b6-812b-b57927704dab",
+        "question_no": 3,
+        "prompt": "디스크 일부를 메모리 페이지를 내보내는 공간으로 사용하는 것은?",
+        "choices": [
+          "DNS 캐시만",
+          "부트 메뉴",
+          "스왑",
+          "inode"
+        ],
+        "answer_index": 2,
+        "explanation": "스왑은 RAM의 페이지를 디스크 쪽으로 내보낼 공간입니다. 스왑 파일로도 만들 수 있으므로 항상 별도 파티션이 필수인 것은 아닙니다.\n\n원본: 세트 S · 23번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-023"
+      },
+      {
+        "id": "4b2662f1-017f-541b-89c3-4fda821361ed",
+        "question_no": 4,
+        "prompt": "저장장치를 논리 볼륨으로 묶고 크기를 유연하게 관리하려면?",
+        "choices": [
+          "GNOME",
+          "grep",
+          "cron",
+          "LVM"
+        ],
+        "answer_index": 3,
+        "explanation": "LVM은 물리 볼륨·볼륨 그룹·논리 볼륨 계층으로 저장 공간을 관리합니다. 파일시스템의 종류를 뜻하지 않습니다.\n\n원본: 세트 S · 24번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-024"
+      },
+      {
+        "id": "bb0e149c-ad18-531b-834a-ceaf68e6b88d",
+        "question_no": 5,
+        "prompt": "여러 디스크를 조합하는 RAID에 대한 올바른 설명은?",
+        "choices": [
+          "레벨에 따라 성능과 중복성 특성이 다르다",
+          "모든 레벨이 디스크 고장을 견딘다",
+          "백업이 언제나 불필요해진다",
+          "단일 파일의 이름을 바꾼다"
+        ],
+        "answer_index": 0,
+        "explanation": "RAID는 레벨별로 특성이 다릅니다. 예를 들어 RAID 0에는 중복성이 없고, 중복성이 있는 구성도 실수로 삭제한 파일의 백업을 대신하지 않습니다.\n\n원본: 세트 S · 25번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-025"
+      },
+      {
+        "id": "24db1142-ffce-5981-93de-ca25928f34c0",
+        "question_no": 6,
+        "prompt": "ext2와 비교하여 ext3에 추가된 대표 기능은?",
+        "choices": [
+          "계정 생성",
+          "저널링",
+          "셸 명령 해석",
+          "DNS 질의"
+        ],
+        "answer_index": 1,
+        "explanation": "저널링은 변경 작업의 정보를 기록하여 비정상 종료 후 일관성 복구를 돕습니다. 모든 작업 속도가 무조건 빨라진다는 뜻은 아닙니다.\n\n원본: 세트 S · 26번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-026"
+      },
+      {
+        "id": "229a18fe-6d00-50b3-b246-7ea6383599ef",
+        "question_no": 7,
+        "prompt": "ext4 장치 /dev/sdb1을 /mnt에 연결하는 명령은?",
+        "choices": [
+          "umount -t ext4 /mnt",
+          "cd /dev/sdb1 /mnt",
+          "mount -t ext4 /dev/sdb1 /mnt",
+          "mount /mnt -name ext4"
+        ],
+        "answer_index": 2,
+        "explanation": "mount의 -t는 파일시스템 종류를 지정합니다. 장치와 마운트 지점을 순서대로 전달하며 umount는 연결을 해제합니다.\n\n원본: 세트 S · 27번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-027"
+      },
+      {
+        "id": "1def1f59-87a0-50b4-b5a8-8af8cdbe2e38",
+        "question_no": 8,
+        "prompt": "/etc/fstab에 기록하는 정보의 용도로 옳은 것은?",
+        "choices": [
+          "사용자 별명 정의",
+          "로그인 비밀번호 평문",
+          "프로세스 CPU 사용률",
+          "파일시스템 마운트 설정"
+        ],
+        "answer_index": 3,
+        "explanation": "fstab에는 장치, 마운트 지점, 파일시스템 종류, 옵션, dump 및 검사 순서 등을 기록합니다. 자동 마운트 동작에는 noauto 같은 옵션도 영향을 줍니다.\n\n원본: 세트 S · 28번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-028"
+      },
+      {
+        "id": "c90e6f16-72d3-5e6d-913b-1e88dbe1e791",
+        "question_no": 9,
+        "prompt": "GRUB Legacy 표기 (hd0,3)은 무엇을 뜻하는가?",
+        "choices": [
+          "첫 디스크의 네 번째 파티션",
+          "첫 디스크의 세 번째 파티션",
+          "네 번째 디스크 전체",
+          "세 번째 디스크의 첫 파티션"
+        ],
+        "answer_index": 0,
+        "explanation": "GRUB Legacy는 디스크와 파티션 번호를 모두 0부터 셉니다. GRUB 2는 파티션 번호가 1부터 시작하므로 버전을 구분해야 합니다.\n\n원본: 세트 S · 29번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-029"
+      },
+      {
+        "id": "a16f08d4-31f6-5c90-a9b2-c58a5fc1043b",
+        "question_no": 10,
+        "prompt": "전통적인 SysV init에서 재부팅을 의미하는 런레벨은?",
+        "choices": [
+          "3",
+          "6",
+          "0",
+          "1"
+        ],
+        "answer_index": 1,
+        "explanation": "런레벨 6은 재부팅, 0은 종료, 1은 단일 사용자 모드입니다. 이는 전통적인 SysV 관점이며 systemd 시스템은 target을 중심으로 관리합니다.\n\n원본: 세트 S · 30번 · PDF 7쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-030"
+      }
+    ]
+  },
+  {
+    "id": "aac2e4b7-05e9-5ff9-ac9f-19501b40ff58",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "개념 4 · 셸과 계정 · 10문제",
+    "exam_year": null,
+    "source_label": "리눅스 스터디 · 요약 PDF 기반 창작 개념 문제 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "7f62154e-dd1c-525d-9dc3-f32c8f1dc138",
+        "question_no": 1,
+        "prompt": "기존 명령 검색 경로 뒤에 /opt/bin을 추가하는 Bash 명령은?",
+        "choices": [
+          "unset PATH",
+          "echo /opt/bin > PATH",
+          "export PATH=\"$PATH:/opt/bin\"",
+          "export PATH=/opt/bin"
+        ],
+        "answer_index": 2,
+        "explanation": "기존 PATH 값을 확장한 뒤 콜론과 새 경로를 붙입니다. PATH=/opt/bin만 지정하면 기존 검색 경로를 대체하게 됩니다.\n\n원본: 세트 S · 31번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-031"
+      },
+      {
+        "id": "8378cca5-e669-5682-bcd3-67ca64d6ef64",
+        "question_no": 2,
+        "prompt": "기존 파일의 끝에 표준 출력을 추가하는 연산자는?",
+        "choices": [
+          ">",
+          "<",
+          "2<",
+          ">>"
+        ],
+        "answer_index": 3,
+        "explanation": ">>는 추가, >는 보통 기존 파일을 비우고 출력하는 리다이렉션입니다. <는 표준 입력을 파일에서 받는 데 사용합니다.\n\n원본: 세트 S · 32번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-032"
+      },
+      {
+        "id": "84550554-f92c-56e6-bde0-c551b1ed6c97",
+        "question_no": 3,
+        "prompt": "명령 A의 표준 출력을 명령 B의 표준 입력에 연결하는 것은?",
+        "choices": [
+          "A | B",
+          "A > B",
+          "A < B",
+          "A >> B"
+        ],
+        "answer_index": 0,
+        "explanation": "파이프 |는 프로세스 사이의 출력과 입력을 연결합니다. A > B는 B라는 이름의 파일로 출력하는 구문입니다.\n\n원본: 세트 S · 33번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-033"
+      },
+      {
+        "id": "cba3ca27-8d0f-57eb-98b3-3d763032c541",
+        "question_no": 4,
+        "prompt": "표준 오류만 errors.log로 보내는 표기는?",
+        "choices": [
+          "< errors.log",
+          "2> errors.log",
+          "1< errors.log",
+          "| errors.log"
+        ],
+        "answer_index": 1,
+        "explanation": "파일 디스크립터 2는 표준 오류입니다. 1은 표준 출력이고 0은 표준 입력입니다.\n\n원본: 세트 S · 34번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-034"
+      },
+      {
+        "id": "9311fd18-8774-58d7-b653-1117d5080b62",
+        "question_no": 5,
+        "prompt": "ll이라는 셸 별명을 해제하는 명령은?",
+        "choices": [
+          "userdel ll",
+          "kill ll",
+          "unalias ll",
+          "unset PATH"
+        ],
+        "answer_index": 2,
+        "explanation": "unalias는 셸 alias 정의를 해제합니다. userdel은 계정 삭제이며 별명 해제와 관계가 없습니다.\n\n원본: 세트 S · 35번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-035"
+      },
+      {
+        "id": "2f46fdbf-6d68-590e-af76-61dbd1447d04",
+        "question_no": 6,
+        "prompt": "Bash에서 오늘 날짜 명령의 출력 결과를 변수에 담는 것은?",
+        "choices": [
+          "today=date",
+          "today=/date",
+          "today>date",
+          "today=$(date)"
+        ],
+        "answer_index": 3,
+        "explanation": "$(...)는 명령 치환으로 안의 명령 출력을 가져옵니다. today=date는 date라는 문자열을 대입할 뿐입니다.\n\n원본: 세트 S · 36번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-036"
+      },
+      {
+        "id": "fb80fca2-94fd-56e9-a0bd-db66d6e21a7a",
+        "question_no": 7,
+        "prompt": "새 계정의 홈 디렉터리에 복사할 기본 파일들을 두는 위치는?",
+        "choices": [
+          "/etc/skel",
+          "/proc",
+          "/dev",
+          "/boot"
+        ],
+        "answer_index": 0,
+        "explanation": "/etc/skel은 새 홈 디렉터리의 초기 파일 템플릿을 두는 곳입니다. 실제 복사는 계정 생성 옵션과 도구 설정에 따라 수행됩니다.\n\n원본: 세트 S · 37번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-037"
+      },
+      {
+        "id": "ce438d7a-2d11-5eab-8af6-0adb6644049f",
+        "question_no": 8,
+        "prompt": "/etc/passwd의 일곱 번째 필드가 나타내는 정보는?",
+        "choices": [
+          "홈 디렉터리",
+          "로그인 셸",
+          "UID",
+          "기본 그룹 GID"
+        ],
+        "answer_index": 1,
+        "explanation": "필드 순서는 계정명, 암호 표시, UID, GID, 설명, 홈 디렉터리, 로그인 셸입니다. 필드 구분자는 콜론입니다.\n\n원본: 세트 S · 38번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-038"
+      },
+      {
+        "id": "7f085e19-fa1f-5488-bb1e-04f8df9ee52d",
+        "question_no": 9,
+        "prompt": "현재 사용자의 UID·GID와 그룹 목록을 함께 확인할 명령은?",
+        "choices": [
+          "hostname",
+          "uname -r",
+          "id",
+          "pwd"
+        ],
+        "answer_index": 2,
+        "explanation": "id는 사용자와 그룹 식별 정보를 표시합니다. pwd는 현재 경로, hostname은 호스트 이름, uname -r은 커널 릴리스를 출력합니다.\n\n원본: 세트 S · 39번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-039"
+      },
+      {
+        "id": "78708405-6890-55f6-9a1a-8995ac65cddc",
+        "question_no": 10,
+        "prompt": "접속 중인 사용자 모두에게 터미널 메시지를 보내는 명령은?",
+        "choices": [
+          "whoami",
+          "groupadd",
+          "touch",
+          "wall"
+        ],
+        "answer_index": 3,
+        "explanation": "wall은 로그인한 사용자에게 메시지를 방송합니다. write는 특정 사용자에게 보내며, 실제 수신 여부는 권한과 메시지 수신 설정의 영향을 받습니다.\n\n원본: 세트 S · 40번 · PDF 8쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-040"
+      }
+    ]
+  },
+  {
+    "id": "08f40653-e627-5880-9ea3-0bb4c54247ec",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "개념 5 · 파일과 편집 · 10문제",
+    "exam_year": null,
+    "source_label": "리눅스 스터디 · 요약 PDF 기반 창작 개념 문제 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "24409641-7cbf-5e64-91ca-774a1b71a24f",
+        "question_no": 1,
+        "prompt": "직전 작업 디렉터리로 돌아가려면?",
+        "choices": [
+          "cd -",
+          "cd ..",
+          "cd /",
+          "cd ~"
+        ],
+        "answer_index": 0,
+        "explanation": "cd -는 이전 작업 디렉터리로 이동합니다. ..는 상위, /는 루트, ~는 홈을 가리킵니다.\n\n원본: 세트 S · 41번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-041"
+      },
+      {
+        "id": "db089a46-d334-5095-9d9b-72eddac2c47a",
+        "question_no": 2,
+        "prompt": "중간 부모 디렉터리가 없어도 한 번에 경로를 생성하는 옵션은?",
+        "choices": [
+          "ls -p",
+          "mkdir -p",
+          "mkdir -r",
+          "rmdir -p"
+        ],
+        "answer_index": 1,
+        "explanation": "mkdir -p는 필요한 부모 디렉터리까지 생성합니다. rmdir은 디렉터리 삭제 명령입니다.\n\n원본: 세트 S · 42번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-042"
+      },
+      {
+        "id": "f6ebb32e-2d73-5604-9837-e62e07b6ae89",
+        "question_no": 3,
+        "prompt": "숨김 항목을 포함하고 상세 정보를 출력하는 ls 옵션 조합은?",
+        "choices": [
+          "ls -d",
+          "ls -t",
+          "ls -al",
+          "ls -i"
+        ],
+        "answer_index": 2,
+        "explanation": "-a는 점으로 시작하는 숨김 항목을 포함하고 -l은 권한·소유자·크기 등을 상세 형식으로 보여 줍니다.\n\n원본: 세트 S · 43번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-043"
+      },
+      {
+        "id": "7b1f7645-6a3d-54ee-8769-6d016ba8b797",
+        "question_no": 4,
+        "prompt": "심볼릭 링크를 만드는 명령은?",
+        "choices": [
+          "ln target shortcut",
+          "cp target shortcut",
+          "mv target shortcut",
+          "ln -s target shortcut"
+        ],
+        "answer_index": 3,
+        "explanation": "ln -s는 대상 경로를 가리키는 심볼릭 링크를 만듭니다. -s 없이 ln을 사용하면 일반적으로 하드 링크를 생성합니다.\n\n원본: 세트 S · 44번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-044"
+      },
+      {
+        "id": "88010ac6-340a-5c4d-bc2e-8dc7bee6faa6",
+        "question_no": 5,
+        "prompt": "app.log 끝에 새로 추가되는 내용을 계속 확인하는 명령은?",
+        "choices": [
+          "tail -f app.log",
+          "head app.log",
+          "wc -l app.log",
+          "file app.log"
+        ],
+        "answer_index": 0,
+        "explanation": "tail -f는 파일 끝을 출력하고 추가 데이터를 계속 추적합니다. head는 앞부분을, wc -l은 줄 수를 표시합니다.\n\n원본: 세트 S · 45번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-045"
+      },
+      {
+        "id": "f6d94af2-54ba-5916-bcaa-ad455001e44a",
+        "question_no": 6,
+        "prompt": "파일 이름이 아니라 파일 내용에서 ERROR를 포함한 줄을 찾으려면?",
+        "choices": [
+          "which ERROR",
+          "grep ERROR app.log",
+          "find ERROR app.log",
+          "locate ERROR"
+        ],
+        "answer_index": 1,
+        "explanation": "grep은 입력 내용의 패턴 일치 행을 찾습니다. find와 locate는 주로 파일 경로를 찾고 which는 명령의 실행 파일 위치를 찾습니다.\n\n원본: 세트 S · 46번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-046"
+      },
+      {
+        "id": "95fa5c03-b890-57bb-8f3e-5e8b9b42d818",
+        "question_no": 7,
+        "prompt": "새 파일을 locate가 찾지 못할 때 관련 검색 DB를 갱신하는 명령은?",
+        "choices": [
+          "mount",
+          "history",
+          "updatedb",
+          "useradd"
+        ],
+        "answer_index": 2,
+        "explanation": "locate는 미리 구축한 데이터베이스를 검색하므로 최신 생성 파일이 빠질 수 있습니다. updatedb가 이 DB를 갱신합니다.\n\n원본: 세트 S · 47번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-047"
+      },
+      {
+        "id": "c74781db-add3-516a-8e1e-8a109d3af341",
+        "question_no": 8,
+        "prompt": "숫자 문자열 2, 10, 1을 수치 순서로 정렬할 옵션은?",
+        "choices": [
+          "sort -r",
+          "sort -u만 사용",
+          "wc -l",
+          "sort -n"
+        ],
+        "answer_index": 3,
+        "explanation": "sort -n은 숫자값으로 비교합니다. -r은 정렬 방향을 뒤집고 -u는 정렬 결과의 중복을 없애는 옵션입니다.\n\n원본: 세트 S · 48번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-048"
+      },
+      {
+        "id": "57143f27-31fa-5f65-9625-b22e22f4170a",
+        "question_no": 9,
+        "prompt": "uniq가 기본적으로 중복으로 판단하는 행의 조건은?",
+        "choices": [
+          "서로 인접하면서 내용이 같은 행",
+          "파일 어디에 있든 모든 동일 행",
+          "길이가 같은 모든 행",
+          "숫자가 들어 있는 모든 행"
+        ],
+        "answer_index": 0,
+        "explanation": "uniq는 인접한 중복 행을 처리합니다. 떨어져 있는 중복까지 모으려면 먼저 정렬하는 sort | uniq 조합 등을 사용합니다.\n\n원본: 세트 S · 49번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-049"
+      },
+      {
+        "id": "934bf3c2-8dee-5ab3-8735-dde8587cb00d",
+        "question_no": 10,
+        "prompt": "vi 명령 모드에서 저장하지 않고 종료하기 위한 명령은?",
+        "choices": [
+          "yy",
+          ":q!",
+          ":wq",
+          "dd"
+        ],
+        "answer_index": 1,
+        "explanation": "마지막 행 명령 :q!는 변경을 저장하지 않고 종료합니다. :wq는 저장 후 종료, dd는 행 삭제, yy는 행 복사입니다.\n\n원본: 세트 S · 50번 · PDF 9쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-050"
+      }
+    ]
+  },
+  {
+    "id": "2d79bd0b-51b4-536a-ada5-bfdf9224eb7c",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "개념 6 · 시스템과 네트워크 · 10문제",
+    "exam_year": null,
+    "source_label": "리눅스 스터디 · 요약 PDF 기반 창작 개념 문제 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "d10fb1f9-f40b-5999-8e40-652d1d034ff6",
+        "question_no": 1,
+        "prompt": "파일시스템별 전체·사용·여유 공간을 확인하는 명령은?",
+        "choices": [
+          "free",
+          "date",
+          "df",
+          "du"
+        ],
+        "answer_index": 2,
+        "explanation": "df는 파일시스템 공간 사용량을 보여 줍니다. du는 파일·디렉터리가 사용하는 공간을, free는 메모리 정보를 보여 줍니다.\n\n원본: 세트 S · 51번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-051"
+      },
+      {
+        "id": "fba52dc8-8645-59fa-b968-f051239545bf",
+        "question_no": 2,
+        "prompt": "현재 실행 중인 커널의 릴리스를 출력하는 명령은?",
+        "choices": [
+          "who -r",
+          "date -r file",
+          "hostname",
+          "uname -r"
+        ],
+        "answer_index": 3,
+        "explanation": "uname -r은 커널 릴리스를 출력합니다. 배포판 이름과 커널 버전은 서로 다른 정보입니다.\n\n원본: 세트 S · 52번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-052"
+      },
+      {
+        "id": "b2e7d076-6e47-55cb-98a9-721fc7fe9a28",
+        "question_no": 3,
+        "prompt": "여러 파일을 archive.tar로 묶는 tar 동작은?",
+        "choices": [
+          "tar -cvf archive.tar file1 file2",
+          "tar -xvf archive.tar",
+          "gzip -d archive.tar",
+          "tar -tvf archive.tar"
+        ],
+        "answer_index": 0,
+        "explanation": "tar의 c는 아카이브 생성, x는 추출, t는 목록 보기입니다. f 다음에는 아카이브 파일명을 지정합니다.\n\n원본: 세트 S · 53번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-053"
+      },
+      {
+        "id": "188f4310-c6c8-568d-9753-fc69d08067b1",
+        "question_no": 4,
+        "prompt": "매주 정해진 시각에 작업을 반복 실행하도록 등록하는 도구는?",
+        "choices": [
+          "kill",
+          "cron",
+          "at",
+          "sleep"
+        ],
+        "answer_index": 1,
+        "explanation": "cron은 반복 일정에 맞춰 실행합니다. at은 지정 시각에 한 번 실행하고 sleep은 실행 흐름을 일정 시간 지연합니다.\n\n원본: 세트 S · 54번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-054"
+      },
+      {
+        "id": "7d0f0e91-d8f9-5fdc-8e90-0146587dbc25",
+        "question_no": 5,
+        "prompt": "일반적인 사용자 crontab에서 앞의 다섯 시간 필드 순서는?",
+        "choices": [
+          "시·분·월·요일·일",
+          "월·일·시·분·초",
+          "분·시·일·월·요일",
+          "초·분·시·일·월"
+        ],
+        "answer_index": 2,
+        "explanation": "사용자 crontab은 분, 시, 일, 월, 요일 뒤에 명령을 적습니다. 시스템 /etc/crontab에는 명령 앞에 사용자 필드가 추가됩니다.\n\n원본: 세트 S · 55번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-055"
+      },
+      {
+        "id": "2688d257-ad5a-507a-bcb8-7b113251dc53",
+        "question_no": 6,
+        "prompt": "프로세스가 잡거나 무시할 수 없는 강제 종료 신호는?",
+        "choices": [
+          "SIGHUP",
+          "SIGTERM",
+          "SIGUSR1",
+          "SIGKILL"
+        ],
+        "answer_index": 3,
+        "explanation": "SIGKILL은 처리기를 등록하거나 무시할 수 없습니다. 정상 정리 기회를 주려면 보통 SIGTERM을 먼저 고려합니다.\n\n원본: 세트 S · 56번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-056"
+      },
+      {
+        "id": "584f011d-32c4-5896-b27d-e4d79d440a97",
+        "question_no": 7,
+        "prompt": "목적지까지 패킷이 지나가는 중간 경로를 조사하는 명령은?",
+        "choices": [
+          "traceroute",
+          "ping",
+          "who",
+          "free"
+        ],
+        "answer_index": 0,
+        "explanation": "traceroute는 중간 홉을 조사합니다. ping은 주로 ICMP echo 요청과 응답으로 도달 여부와 왕복 시간을 확인합니다.\n\n원본: 세트 S · 57번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-057"
+      },
+      {
+        "id": "a5b4e996-98c6-54a8-8af5-ef2a3d238299",
+        "question_no": 8,
+        "prompt": "암호화된 원격 셸 접속에 사용하는 기본 TCP 포트는?",
+        "choices": [
+          "80",
+          "22",
+          "23",
+          "25"
+        ],
+        "answer_index": 1,
+        "explanation": "SSH의 기본 포트는 TCP 22입니다. 23은 Telnet, 25는 SMTP, 80은 HTTP의 기본 포트입니다.\n\n원본: 세트 S · 58번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-058"
+      },
+      {
+        "id": "96947f2a-0dc0-53ea-aaf1-110a10caf810",
+        "question_no": 9,
+        "prompt": "네트워크에 연결한 장치에 IP 설정을 자동 배정하는 프로토콜은?",
+        "choices": [
+          "IMAP",
+          "FTP",
+          "DHCP",
+          "SMTP"
+        ],
+        "answer_index": 2,
+        "explanation": "DHCP는 IP 주소와 게이트웨이·DNS 서버 등의 설정을 배정할 수 있습니다. SMTP·IMAP은 메일, FTP는 파일 전송과 관련됩니다.\n\n원본: 세트 S · 59번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-059"
+      },
+      {
+        "id": "5d85fe61-3c57-51ee-b663-1defab219ee0",
+        "question_no": 10,
+        "prompt": "일반 파일의 권한이 rw-r-----일 때 그룹 사용자에게 허용된 권한은?",
+        "choices": [
+          "읽기와 쓰기",
+          "실행만",
+          "읽기·쓰기·실행",
+          "읽기만"
+        ],
+        "answer_index": 3,
+        "explanation": "세 자리씩 소유자 rw-, 그룹 r--, 기타 ---로 나눕니다. 그룹에는 r만 있으므로 읽기만 허용됩니다.\n\n원본: 세트 S · 60번 · PDF 10쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "summary-060"
+      }
+    ]
+  },
+  {
+    "id": "f866770d-28d4-5ebf-8d4e-36dc31e91842",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "OX · 핵심 개념 확인 · 20문제",
+    "exam_year": null,
+    "source_label": "기존 학습 범위를 참고해 새로 작성한 OX 연습 (공식 기출 아님)",
+    "questions": [
+      {
+        "id": "15a9e965-7b2e-5887-aa56-c11f9a3d8bb8",
+        "question_no": 1,
+        "prompt": "커널은 CPU·메모리·장치 등의 시스템 자원을 관리한다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "커널은 운영체제의 핵심으로 자원을 관리합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-1"
+      },
+      {
+        "id": "861218db-86c4-5fd5-9d40-ab2ace589d3a",
+        "question_no": 2,
+        "prompt": "리눅스에서 /는 파일시스템의 최상위 디렉터리다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "절대 경로는 최상위 디렉터리 /에서 시작합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-2"
+      },
+      {
+        "id": "a8e77698-13eb-5c8c-b5e7-364d237d8d2c",
+        "question_no": 3,
+        "prompt": "pwd는 현재 작업 디렉터리의 경로를 출력한다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "pwd는 현재 위치를 표시합니다. 디렉터리 이동은 cd를 사용합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-3"
+      },
+      {
+        "id": "c03f5beb-3c82-546a-9121-aa201e2e99ac",
+        "question_no": 4,
+        "prompt": "ls -a는 점(.)으로 시작하는 숨김 파일을 제외하고 보여 준다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 1,
+        "explanation": "ls -a는 숨김 항목을 포함해 표시합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-4"
+      },
+      {
+        "id": "d750595e-7f58-5933-957d-c8f83b804f5a",
+        "question_no": 5,
+        "prompt": "cd ..는 상위 디렉터리로 이동한다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "..는 상위 디렉터리이고 .은 현재 디렉터리입니다.",
+        "question_kind": "ox",
+        "source_id": "ox-5"
+      },
+      {
+        "id": "223a9f45-34d9-51be-8fc3-7649a07ca00c",
+        "question_no": 6,
+        "prompt": "cp는 파일을 복사하는 명령이다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "cp는 복사, mv는 이동하거나 이름을 바꾸는 명령입니다.",
+        "question_kind": "ox",
+        "source_id": "ox-6"
+      },
+      {
+        "id": "36fe0fea-2d56-5178-9249-8731b1d556f6",
+        "question_no": 7,
+        "prompt": "rm으로 삭제한 파일은 항상 휴지통에서 복구할 수 있다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 1,
+        "explanation": "일반적인 rm 명령은 데스크톱 휴지통으로 보내지 않습니다. 삭제 전 경로를 확인해야 합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-7"
+      },
+      {
+        "id": "cd870469-9214-5512-97cf-b3878bc24ff4",
+        "question_no": 8,
+        "prompt": "chmod 644에서 소유자 권한은 읽기와 쓰기다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "읽기 4와 쓰기 2의 합이 6입니다. 그룹과 기타 사용자는 읽기 4입니다.",
+        "question_kind": "ox",
+        "source_id": "ox-8"
+      },
+      {
+        "id": "048b4c1c-0eda-57c8-be0a-923f29474b72",
+        "question_no": 9,
+        "prompt": "chmod는 파일의 소유자를 바꾸는 명령이다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 1,
+        "explanation": "chmod는 접근 권한을 바꿉니다. 소유자 변경은 chown을 사용합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-9"
+      },
+      {
+        "id": "9560a7cb-060e-50eb-90c8-3537e367fc1d",
+        "question_no": 10,
+        "prompt": "일반적으로 root 계정의 UID는 0이다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "UID 0은 시스템 관리 권한을 갖는 계정의 식별자입니다.",
+        "question_kind": "ox",
+        "source_id": "ox-10"
+      },
+      {
+        "id": "02f81909-26e0-56d5-92a7-aadb728c322e",
+        "question_no": 11,
+        "prompt": "셸은 사용자의 명령을 해석하고 프로그램 실행을 요청한다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "셸은 명령 인터프리터입니다. 커널 자체와는 구분됩니다.",
+        "question_kind": "ox",
+        "source_id": "ox-11"
+      },
+      {
+        "id": "98688570-d31a-5de1-b12a-edcae4575a49",
+        "question_no": 12,
+        "prompt": "파이프 |는 앞 명령의 표준 출력을 뒤 명령의 표준 입력으로 연결한다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "여러 명령을 조합하여 결과를 단계별로 처리할 수 있습니다.",
+        "question_kind": "ox",
+        "source_id": "ox-12"
+      },
+      {
+        "id": "e2f2108f-8ef7-58b3-a5ce-875b0ef78eff",
+        "question_no": 13,
+        "prompt": "출력 리다이렉션 >>는 기존 파일 내용을 항상 지우고 쓴다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 1,
+        "explanation": ">>는 끝에 추가합니다. >는 기본적으로 기존 파일을 덮어씁니다.",
+        "question_kind": "ox",
+        "source_id": "ox-13"
+      },
+      {
+        "id": "5ac3573a-f640-5af6-aa58-d8f8de651612",
+        "question_no": 14,
+        "prompt": "grep은 텍스트에서 패턴과 일치하는 줄을 찾는 데 사용한다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "grep은 파일이나 표준 입력에서 패턴을 검색합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-14"
+      },
+      {
+        "id": "0c418903-757c-5c02-8903-596519915f9e",
+        "question_no": 15,
+        "prompt": "ps는 실행 중인 프로세스 정보를 조회하는 명령이다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "ps는 프로세스 상태를 표시합니다. top은 상태를 반복 갱신하며 보여 줍니다.",
+        "question_kind": "ox",
+        "source_id": "ox-15"
+      },
+      {
+        "id": "a83af514-c375-50ec-9b03-671bc9d70a90",
+        "question_no": 16,
+        "prompt": "kill 명령은 지정한 프로세스에 항상 SIGKILL만 보낸다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 1,
+        "explanation": "kill은 시그널을 보냅니다. 기본 시그널은 보통 SIGTERM이며 -9로 SIGKILL을 지정합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-16"
+      },
+      {
+        "id": "5db27b20-76b4-56a6-9bbb-200435d7ed14",
+        "question_no": 17,
+        "prompt": "df는 파일시스템의 디스크 공간 사용량을 보여 준다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "df는 파일시스템 공간을, du는 파일·디렉터리의 사용량을 확인하는 데 사용합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-17"
+      },
+      {
+        "id": "236f28fd-51a2-57bc-a992-e53b86a8ce6f",
+        "question_no": 18,
+        "prompt": "vi에서 :q!는 변경사항을 저장하지 않고 종료하는 명령이다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "Esc로 명령 모드로 전환한 뒤 :q!를 입력합니다. 저장 후 종료는 :wq입니다.",
+        "question_kind": "ox",
+        "source_id": "ox-18"
+      },
+      {
+        "id": "102fc7f6-4e0d-5044-90a3-c54b28d74e8d",
+        "question_no": 19,
+        "prompt": "DNS는 도메인 이름과 IP 주소의 대응 정보를 조회하는 데 사용된다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "DNS는 이름 해석을 제공합니다. IP 주소 할당 기능인 DHCP와 구분합니다.",
+        "question_kind": "ox",
+        "source_id": "ox-19"
+      },
+      {
+        "id": "cf0eaec8-f733-52e9-a4c1-f21c2c85e1f3",
+        "question_no": 20,
+        "prompt": "127.0.0.1은 IPv4 루프백 주소로 자기 자신을 가리킨다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer_index": 0,
+        "explanation": "로컬 시스템을 대상으로 통신할 때 쓰는 대표적인 루프백 주소입니다.",
+        "question_kind": "ox",
+        "source_id": "ox-20"
+      }
+    ]
+  },
+  {
+    "id": "237fef4b-21c3-5057-a297-1c4b5b52c388",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "복원 A · 50문제",
+    "exam_year": null,
+    "source_label": "사용자 제공 복원 PDF A · © 꿈꾸는라이언 · 정답표 기준 · 출제연도·회차 미상",
+    "questions": [
+      {
+        "id": "8f44570c-9188-50a4-ba40-c6b1ca4d9c44",
+        "question_no": 1,
+        "prompt": "LILO boot: 프롬프트가 안 나오고 LI 문자만 출력되며 부팅이 멈춘\n경우 맞는 설명은?",
+        "choices": [
+          "디스크립터 테이블이 깨졌다.",
+          "부트 로더가 처음엔 작동했으나 Map 로드 실패.",
+          "2차 부트 로더가 작동했으나 Map 로드 실패.",
+          "지오메트리 불일치 또는 map installer 미실행으로 /boot/map 이동, 2차 로더가 잘못된 주소에 로드."
+        ],
+        "answer_index": 3,
+        "explanation": "LI는 1단계 로더가 2단계 로더를 읽었지만 실행에 실패한 상태입니다. 디스크 지오메트리 불일치나 로더 파일 이동 후 lilo를 다시 실행하지 않은 경우가 원인이 될 수 있습니다. PDF는 ④를 정답으로 제시하지만, 보기의 파일 경로와 오류 단계 표현은 부정확합니다.\n\n복원 문항 확인사항: 복원 보기 혼동: LI는 2단계 로더 실행 실패, LIL?는 잘못된 주소, LIL-는 디스크립터 손상에 해당합니다. 원문 ④의 /boot/map 설명은 이 단계들을 섞고 있습니다. 채점은 PDF 정답표 ④를 따릅니다.\n\n원본: 세트 A · 1번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-01"
+      },
+      {
+        "id": "26efcac2-6569-5a51-8bd6-154ff2d6cd25",
+        "question_no": 2,
+        "prompt": "다수의 디스크·파티션을 하나로 묶어 구성하는 기술 조합으로\n알맞은 것은?",
+        "choices": [
+          "㉠ext4 ㉡LVM",
+          "㉠ext4 ㉡RAID",
+          "㉠ext3 ㉡ext4",
+          "㉠LVM ㉡RAID"
+        ],
+        "answer_index": 3,
+        "explanation": "LVM은 여러 저장장치의 공간을 논리 볼륨으로 유연하게 구성하는 기술입니다. RAID는 여러 디스크를 조합해 성능이나 장애 대응 능력을 높이는 방식입니다. ext3와 ext4는 파일시스템의 종류이므로 두 기술의 조합은 LVM·RAID입니다.\n\n원본: 세트 A · 2번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-02"
+      },
+      {
+        "id": "5bc30202-889c-5854-8729-37da28050de8",
+        "question_no": 3,
+        "prompt": "현재 위치가 /home/user1일 때 의미가 다른 것은?",
+        "choices": [
+          "cd ..",
+          "cd /home",
+          "cd ./..",
+          "cd home"
+        ],
+        "answer_index": 3,
+        "explanation": "..는 상위 디렉터리, .은 현재 디렉터리입니다. /home/user1에서 cd .., cd /home, cd ./..는 모두 /home으로 이동합니다. cd home은 현재 위치 아래의 home, 즉 /home/user1/home으로 이동하려고 합니다.\n\n원본: 세트 A · 3번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-03"
+      },
+      {
+        "id": "9a3a63bf-b2ea-5b1c-b161-2d8bd48cb82e",
+        "question_no": 4,
+        "prompt": "bash 환경에서 아래 명령의 실행 결과로 가장 적절한 것은?\n#export PATH=$PATH:/etc",
+        "choices": [
+          "기존 경로(PATH)를 제거하고 새 경로를 추가하였다.",
+          "기존 경로(PATH)에 /etc를 새로 추가하였다.",
+          "잘못된 명령으로 export $PATH=PATH:/etc가 옳다.",
+          "잘못된 명령으로 export PATH=PATH:/etc가 옳다."
+        ],
+        "answer_index": 1,
+        "explanation": "$PATH는 기존 PATH 값을 펼치고, 콜론(:)은 검색 경로 사이를 구분합니다. 따라서 PATH=$PATH:/etc는 기존 목록 뒤에 /etc를 붙입니다. export는 이 값을 자식 프로세스에도 전달하도록 설정합니다.\n\n원본: 세트 A · 4번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-04"
+      },
+      {
+        "id": "b77b5488-86a4-5467-a080-4b1b29a1ed95",
+        "question_no": 5,
+        "prompt": "리눅스 파티션 분할 설명으로 틀린 것은?",
+        "choices": [
+          "/와 swap 등 최소 2개 분할해야 한다.",
+          "서버는 4개 이상 분할이 필요하다.",
+          "/home,/var,/usr 분할을 권장한다.",
+          "처음 분할한 파티션은 사용 중 변경 가능하다."
+        ],
+        "answer_index": 3,
+        "explanation": "PDF는 ④를 정답으로 제시하며, 설치 당시 파티션 구성을 쉽게 바꿀 수 없다는 옛 학습 맥락의 문항입니다. 그러나 현재 도구로는 조건에 따라 파티션 크기나 구성을 바꿀 수 있으므로 ④를 일반적인 오답이라고 단정할 수 없습니다. 루트·swap 2개나 서버 4개 이상도 모든 설치의 필수 조건은 아닙니다.\n\n복원 문항 확인사항: 정답 검토 필요: ④는 현대 환경에서 참일 수 있고 ①·②도 필수 조건으로는 부정확합니다. 이 문항은 PDF 정답 ④로 채점하며, 현재 Linux의 일반 법칙으로 외우지 마세요.\n\n원본: 세트 A · 5번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-05"
+      },
+      {
+        "id": "ab3ce503-c652-5168-b969-8028df097aea",
+        "question_no": 6,
+        "prompt": "패스워드 설정 설명으로 틀린 것은?",
+        "choices": [
+          "passwd 계정명 입력 후 Enter.",
+          "암호 입력 시 화면에 그대로 표시된다.",
+          "확인 위해 한 번 더 입력한다.",
+          "암호는 언제든 변경 가능하다."
+        ],
+        "answer_index": 1,
+        "explanation": "passwd는 암호를 입력할 때 보통 문자도 별표도 화면에 표시하지 않습니다. 오타 확인을 위해 새 암호를 두 번 입력하는 것이 일반적입니다. 사용자 자신의 암호 변경은 passwd, 관리자가 다른 계정의 암호를 변경할 때는 passwd 계정명을 사용합니다.\n\n원본: 세트 A · 6번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-06"
+      },
+      {
+        "id": "90eab887-3a4c-5d93-bcd3-4d73aa8ffa96",
+        "question_no": 7,
+        "prompt": "사용 중 시스템 이상 시 점검용으로 선택하는 설치 메뉴는?",
+        "choices": [
+          "Install or upgrade an existing system",
+          "Install system with basic video driver",
+          "Rescue installed system",
+          "Boot from local drive"
+        ],
+        "answer_index": 2,
+        "explanation": "Rescue installed system은 이미 설치된 시스템을 복구하거나 점검하기 위한 메뉴입니다. 기본 비디오 드라이버 설치는 그래픽 호환성 문제를 피하기 위한 새 설치 방식이며, Boot from local drive는 디스크의 기존 운영체제를 부팅하는 선택입니다.\n\n원본: 세트 A · 7번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-07"
+      },
+      {
+        "id": "2a825176-24b8-51d3-92c6-ebc003ec9a2f",
+        "question_no": 8,
+        "prompt": "네트워크 인터페이스 정보 확인 명령으로 적절치 않은 것은?",
+        "choices": [
+          "ifconfig",
+          "netstat -l",
+          "cat /etc/crontab",
+          "route"
+        ],
+        "answer_index": 2,
+        "explanation": "/etc/crontab은 예약 작업을 정의하는 파일이라 네트워크 상태를 조회하는 용도가 아닙니다. ifconfig는 인터페이스 설정, route는 라우팅 경로, netstat -l은 대기 중인 소켓을 보여 줍니다. 이 문항의 ‘인터페이스 정보’는 네트워크 정보 전반을 넓게 가리키는 표현입니다.\n\n복원 문항 확인사항: 표현 주의: netstat -l과 route는 엄밀히 인터페이스 설정 조회와 다릅니다. 예약 작업 파일을 묻는 의도로 해석하여 PDF 정답 ③을 따릅니다.\n\n원본: 세트 A · 8번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-08"
+      },
+      {
+        "id": "947905e3-917d-5465-b43f-550c2b61de76",
+        "question_no": 9,
+        "prompt": "파티션 분할 권장 영역으로 틀린 것은?",
+        "choices": [
+          "/etc",
+          "/tmp",
+          "/usr",
+          "/var"
+        ],
+        "answer_index": 0,
+        "explanation": "/etc에는 부팅과 시스템 동작에 필요한 설정이 있으므로 전통적으로 루트 파일시스템에 포함합니다. /tmp, /usr, /var는 용량·관리 정책에 따라 별도 파일시스템으로 분리할 수 있습니다. 실제 분할 권장은 배포판과 부팅 구성에 따라 다릅니다.\n\n원본: 세트 A · 9번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-09"
+      },
+      {
+        "id": "e88d34da-473d-5d0d-9bed-1ee8edee603e",
+        "question_no": 10,
+        "prompt": "mount 옵션 설명으로 맞는 것은?",
+        "choices": [
+          "-a : /etc/mtab의 모든 파일시스템 마운트",
+          "-f : 특정 파일시스템만 선택 마운트",
+          "-n : 마운트 기록을 남기지 않음",
+          "-w : 마운트를 선택 해제"
+        ],
+        "answer_index": 2,
+        "explanation": "mount -n은 전통적인 /etc/mtab 기록을 갱신하지 않고 마운트하는 옵션입니다. -a는 /etc/fstab 항목을 기준으로 처리하고, -f는 실제 마운트 없이 동작을 모의하며, -w는 읽기·쓰기 모드입니다. 해제 명령은 umount입니다.\n\n복원 문항 확인사항: 버전 주의: 현대 /etc/mtab은 /proc/mounts를 가리키는 링크일 수 있어 기록 방식이 다릅니다.\n\n원본: 세트 A · 10번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-10"
+      },
+      {
+        "id": "060dd123-b9b3-5c8f-b009-05a107287c7e",
+        "question_no": 11,
+        "prompt": "배포판 설치 유형이 아닌 것은?",
+        "choices": [
+          "워크스테이션",
+          "업그레이드",
+          "서버",
+          "메인프레임"
+        ],
+        "answer_index": 3,
+        "explanation": "옛 배포판 설치 프로그램은 워크스테이션·서버·업그레이드 등의 설치 유형을 제공했습니다. 메인프레임은 컴퓨터의 종류이며 이 보기에서 의도한 설치 프로파일이 아닙니다. 실제 메뉴 이름은 배포판과 버전에 따라 바뀝니다.\n\n원본: 세트 A · 11번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-11"
+      },
+      {
+        "id": "b20c4714-2fd6-59ca-8c9f-0b269a2155fc",
+        "question_no": 12,
+        "prompt": "ls 옵션 설명으로 틀린 것은?",
+        "choices": [
+          "-a : 모든 파일 나열",
+          "-l : 대화형 옵션으로 진행",
+          "-R : 하위 디렉터리까지 출력",
+          "-F : 특성에 따라 특수문자 덧붙임"
+        ],
+        "answer_index": 1,
+        "explanation": "ls -l은 권한, 소유자, 크기, 수정 시각 등을 자세히 표시하는 긴 형식입니다. 대화형 진행 옵션이 아닙니다. -a는 숨김 항목 포함, -R은 하위 디렉터리 재귀 조회, -F는 디렉터리 등에 구분 기호를 붙입니다.\n\n원본: 세트 A · 12번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-12"
+      },
+      {
+        "id": "2322403d-1071-59d3-883f-e5278b2f5422",
+        "question_no": 13,
+        "prompt": "shutdown 옵션 설명으로 틀린 것은?",
+        "choices": [
+          "-c : 예약 shutdown 취소",
+          "-h : 완료 후 정지",
+          "-f : 모든 프로세스에 kill 시그널",
+          "-r : 완료 후 재부팅"
+        ],
+        "answer_index": 2,
+        "explanation": "옛 SysV shutdown의 -f는 다음 부팅에서 fsck 검사를 생략하도록 하는 옵션입니다. 모든 프로세스에 kill 신호를 보내라는 뜻이 아닙니다. -c는 예약 취소, -h는 종료·정지, -r은 재부팅을 의미합니다.\n\n복원 문항 확인사항: 옛 SysV shutdown 기준입니다. systemd shutdown의 지원 옵션과 혼동하지 마세요.\n\n원본: 세트 A · 13번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-13"
+      },
+      {
+        "id": "aeb332ca-70f4-55a2-96b4-ffcc48e5e4ed",
+        "question_no": 14,
+        "prompt": "ihduser의 그룹을 IHD로 변경하는 명령은?",
+        "choices": [
+          "usermod -n IHD ihduser",
+          "usermod -g IHD ihduser",
+          "usermod -n IHD hannam",
+          "usermod -g IHD hannam"
+        ],
+        "answer_index": 1,
+        "explanation": "usermod -g 그룹명 계정명은 사용자의 기본 그룹을 변경합니다. 따라서 IHD 그룹으로 바꿀 대상이 ihduser라면 usermod -g IHD ihduser가 맞습니다. 보조 그룹 목록은 -G로 지정하며 그룹이 먼저 존재해야 합니다.\n\n원본: 세트 A · 14번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-14"
+      },
+      {
+        "id": "bf9963b5-eae0-58a4-ac60-d2289f51edc2",
+        "question_no": 15,
+        "prompt": "명령행에서 입력을 전환할 때 쓰는 기호는?",
+        "choices": [
+          "|",
+          ">",
+          "<",
+          "&"
+        ],
+        "answer_index": 2,
+        "explanation": "<는 명령의 표준 입력을 파일 등에서 읽도록 바꾸는 입력 리다이렉션 기호입니다. >는 표준 출력, |는 앞 명령의 출력을 다음 명령의 입력에 연결합니다. &는 보통 명령을 백그라운드에서 실행할 때 사용합니다.\n\n원본: 세트 A · 15번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-15"
+      },
+      {
+        "id": "acf54ab8-e87c-5028-b4a6-588f7b6fa8b9",
+        "question_no": 16,
+        "prompt": "reboot 수행 과정 설명으로 틀린 것은?",
+        "choices": [
+          "파일시스템을 언마운트.",
+          "시스템을 shutdown.",
+          "실행수준을 3으로 변경.",
+          "다중 사용자 모드에서 수행 안 됨."
+        ],
+        "answer_index": 2,
+        "explanation": "전통적인 SysV 실행수준에서 재부팅은 6이고, 3은 일반적으로 텍스트 기반 다중 사용자 모드입니다. 따라서 PDF의 정답은 ③입니다. 정상적인 재부팅은 프로세스를 종료하고 파일시스템을 정리하지만, ④의 ‘다중 사용자 모드에서 수행 안 됨’도 일반적으로 옳지 않은 설명입니다.\n\n복원 문항 확인사항: 복수 오답 가능: ③뿐 아니라 ④도 일반적으로 틀린 설명입니다. 이 사이트는 원본 정답표 ③으로 채점합니다.\n\n원본: 세트 A · 16번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-16"
+      },
+      {
+        "id": "e148288b-ee61-5c90-a4b3-e961fad6ac14",
+        "question_no": 17,
+        "prompt": "현재 호스트에서 ihd.or.kr까지 연결 경로를 알 때 쓰는 명령은?",
+        "choices": [
+          "traceroute ihd.or.kr",
+          "ping ihd.or.kr",
+          "telnet ihd.or.kr",
+          "ftp ihd.or.kr"
+        ],
+        "answer_index": 0,
+        "explanation": "traceroute는 목적지까지 가는 중간 라우터의 경로를 홉 단위로 추적합니다. ping은 응답 여부와 왕복 시간을 확인하며, telnet은 원격 접속, ftp는 파일 전송 프로그램입니다. 중간 장비의 응답 정책 때문에 모든 홉이 표시되지는 않을 수 있습니다.\n\n원본: 세트 A · 17번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-17"
+      },
+      {
+        "id": "2cbcadcb-f981-5758-b8a7-0a7f0445cf9e",
+        "question_no": 18,
+        "prompt": "텍스트 파일에서 특정 패턴 줄을 찾아 출력하는 명령은?",
+        "choices": [
+          "file",
+          "grep",
+          "less",
+          "find"
+        ],
+        "answer_index": 1,
+        "explanation": "grep은 파일의 각 행에서 패턴을 검색해 일치하는 행을 출력합니다. find는 주로 파일 이름·속성으로 파일을 찾고, file은 파일 형식을 판별합니다. less는 파일 내용을 페이지 단위로 읽는 도구입니다.\n\n원본: 세트 A · 18번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-18"
+      },
+      {
+        "id": "ff3377fa-213c-551c-b984-3c56cc90bc12",
+        "question_no": 19,
+        "prompt": "하드디스크 일부를 메모리처럼 쓰는 기술은?",
+        "choices": [
+          "라이브러리",
+          "스왑",
+          "파이프",
+          "리다이렉션"
+        ],
+        "answer_index": 1,
+        "explanation": "스왑은 메모리 페이지를 디스크의 스왑 영역으로 내보내 메모리 관리에 활용하는 기능입니다. RAM 자체가 늘어나는 것은 아니며 디스크 접근은 일반적으로 RAM보다 느립니다. 파이프와 리다이렉션은 명령의 입출력 연결 방식입니다.\n\n원본: 세트 A · 19번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-19"
+      },
+      {
+        "id": "e8ac00b2-a9ad-57ed-9011-c0339b0a3e01",
+        "question_no": 20,
+        "prompt": "다음 명령의 결과 설명으로 적절한 것은?\n# groupadd ihd1\ngroupadd: unable to lock group file",
+        "choices": [
+          "로그인 계정이 ihd1 그룹에 추가됨.",
+          "ihd1 그룹이 추가됨.",
+          "권한이 없어 ihd1 그룹 생성에 실패하고 있다.",
+          "group file이 없어 생성 후 추가됨."
+        ],
+        "answer_index": 2,
+        "explanation": "메시지는 그룹 정보 파일에 잠금을 얻지 못해 그룹 생성이 실패했다는 뜻입니다. 보기에서는 권한 부족을 설명한 ③이 가장 가깝습니다. 다만 실제 원인은 권한뿐 아니라 기존 잠금, 읽기 전용 파일시스템 등의 문제일 수도 있습니다.\n\n복원 문항 확인사항: 오류 원인을 권한 부족 하나로 확정할 수 없습니다. PDF 정답표의 ③은 보기 중 가장 가까운 설명입니다.\n\n원본: 세트 A · 20번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-20"
+      },
+      {
+        "id": "18008d76-29c1-5ab9-a1c5-54078e814ff3",
+        "question_no": 21,
+        "prompt": "파티션 유형 설명으로 틀린 것은?",
+        "choices": [
+          "확장 파티션은 2개 이상 설정 가능.",
+          "5개 이상 필요 시 확장 파티션 필요.",
+          "확장 파티션 선언해야 논리 파티션 가능.",
+          "주 파티션은 최대 4개."
+        ],
+        "answer_index": 0,
+        "explanation": "MBR 파티션 체계에서 확장 파티션은 디스크당 하나만 만들 수 있습니다. 그 안에 여러 논리 파티션을 만들어 기본 파티션 테이블의 4개 항목 제한을 보완합니다. GPT에는 이런 주·확장·논리 구분을 그대로 적용하지 않습니다.\n\n원본: 세트 A · 21번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-21"
+      },
+      {
+        "id": "7aae5b4e-2026-5c7c-9361-38919ad5f7e1",
+        "question_no": 22,
+        "prompt": "스톨만이 설립, 프로그램 복제·배포·개작 제한 철폐를 목적으로\n하는 단체는?",
+        "choices": [
+          "FSF",
+          "ISO",
+          "ANSI",
+          "IETF"
+        ],
+        "answer_index": 0,
+        "explanation": "FSF(Free Software Foundation)는 리처드 스톨만이 자유 소프트웨어 운동을 지원하기 위해 설립한 단체입니다. ISO와 ANSI는 표준 관련 기관이고, IETF는 인터넷 기술 표준을 다룹니다. FSF는 소프트웨어의 실행·연구·수정·공유 자유를 강조합니다.\n\n원본: 세트 A · 22번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-22"
+      },
+      {
+        "id": "8e1f3e79-921d-56ca-b098-aff2a82a65cb",
+        "question_no": 23,
+        "prompt": "주 파티션 설명으로 틀린 것은?",
+        "choices": [
+          "부팅 가능 파티션으로 하나 이상 존재.",
+          "한 디스크에 총 4개까지.",
+          "주 4개 사용 후 확장 파티션 선언 가능.",
+          "3개 분할 시 주 파티션 내 설치 가능."
+        ],
+        "answer_index": 2,
+        "explanation": "MBR의 기본 파티션 테이블에는 항목이 4개뿐입니다. 확장 파티션도 그중 한 항목을 차지하므로 주 파티션 4개를 이미 만들었다면 추가로 확장 파티션을 만들 수 없습니다. 보통 주 파티션 최대 3개와 확장 파티션 1개 같은 구성을 사용합니다.\n\n원본: 세트 A · 23번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-23"
+      },
+      {
+        "id": "6f87f4b6-13b5-5467-a69b-50e6f76a7ad7",
+        "question_no": 24,
+        "prompt": "패스워드 설정 방법 설명으로 틀린 것은?",
+        "choices": [
+          "최초 설정 후 바꿀 수 없다.",
+          "최소 6자 이상.",
+          "특수문자·숫자 가능.",
+          "대소문자 구분."
+        ],
+        "answer_index": 0,
+        "explanation": "암호는 최초 설정 후에도 passwd로 변경할 수 있으므로 ①이 틀립니다. 일반적으로 대소문자를 구분하고 숫자·특수문자를 사용할 수 있습니다. 최소 6자라는 수치는 고정 규칙이 아니라 시스템의 암호 정책에 따라 달라집니다.\n\n복원 문항 확인사항: 최소 암호 길이는 고정 6자가 아니라 시스템 정책에 따라 달라집니다.\n\n원본: 세트 A · 24번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-24"
+      },
+      {
+        "id": "ae4af95d-647f-5f06-beab-6fd66125e455",
+        "question_no": 25,
+        "prompt": "특정 호스트의 IP 주소를 찾는 명령은?",
+        "choices": [
+          "dia",
+          "netfind",
+          "nslookup",
+          "vmware"
+        ],
+        "answer_index": 2,
+        "explanation": "nslookup은 DNS에 질의하여 도메인 이름에 대응하는 IP 주소 등을 조회합니다. DNS 레코드가 존재하고 질의가 정상 처리되어야 결과를 얻을 수 있습니다. 비슷한 목적으로 dig와 host도 사용합니다.\n\n원본: 세트 A · 25번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-25"
+      },
+      {
+        "id": "5c9206b4-b027-5e5a-84f6-c5341d0b6a41",
+        "question_no": 26,
+        "prompt": "PATH 환경변수에 /usr/local/bin을 추가하는 명령은?",
+        "choices": [
+          "export PATH=/usr/local/bin",
+          "path=/usr/local/bin",
+          "export PATH=$PATH:/usr/local/bin",
+          "path=$PATH:/usr/local/bin"
+        ],
+        "answer_index": 2,
+        "explanation": "기존 검색 경로를 유지하려면 새 값에 $PATH를 포함해야 합니다. export PATH=$PATH:/usr/local/bin은 목록 뒤에 /usr/local/bin을 추가합니다. PATH=/usr/local/bin만 지정하면 기존 목록이 대체되고, 소문자 path는 PATH와 다른 변수입니다.\n\n원본: 세트 A · 26번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-26"
+      },
+      {
+        "id": "9c50705a-a60a-5a09-81ed-94dbf9c068f7",
+        "question_no": 27,
+        "prompt": "교육용 유닉스로 리눅스 개발 시발점이 된 OS는?",
+        "choices": [
+          "Minix",
+          "Windows 2000",
+          "Mac OS X",
+          "Solaris"
+        ],
+        "answer_index": 0,
+        "explanation": "MINIX는 교육용으로 만들어진 유닉스 계열 운영체제이며 초기 리눅스 개발의 배경이 되었습니다. 리눅스는 MINIX를 그대로 복제한 코드가 아니라 별도로 개발한 커널입니다. 최초 개발자는 리누스 토발즈입니다.\n\n원본: 세트 A · 27번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-27"
+      },
+      {
+        "id": "bada1610-4c1a-59e2-9a4d-3bf4424962f4",
+        "question_no": 28,
+        "prompt": "우분투(ubuntu)의 기반이 되는 배포판은?",
+        "choices": [
+          "Fedora",
+          "RHEL",
+          "Debian",
+          "Slackware"
+        ],
+        "answer_index": 2,
+        "explanation": "Ubuntu는 Debian을 기반으로 하는 배포판입니다. 패키지 관리에서도 Debian 계열의 dpkg와 APT를 사용합니다. Fedora와 RHEL은 Red Hat 계열이며 Slackware는 별도의 계열입니다.\n\n원본: 세트 A · 28번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-28"
+      },
+      {
+        "id": "a4092cb2-ce75-57d9-ad3b-38946349b1ee",
+        "question_no": 29,
+        "prompt": "ihduser 계정과 홈 디렉터리·파일까지 삭제하는 명령은?",
+        "choices": [
+          "userdel ihduser",
+          "userdel -d ihduser",
+          "userdel -r ihduser",
+          "userdel -e ihduser"
+        ],
+        "answer_index": 2,
+        "explanation": "userdel -r 계정명은 계정을 삭제하면서 홈 디렉터리와 메일 스풀도 제거하는 옵션입니다. -r 없이 실행하면 홈 디렉터리가 남을 수 있습니다. 다른 위치에 따로 둔 파일까지 모두 찾아 삭제해 주는 것은 아닙니다.\n\n원본: 세트 A · 29번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-29"
+      },
+      {
+        "id": "6d074190-512f-5029-82f1-fe6708520849",
+        "question_no": 30,
+        "prompt": "다음 명령 결과 설명으로 적절한 것은?\n$ echo $PWD",
+        "choices": [
+          "현재 작업 디렉터리 위치를 확인.",
+          "홈 정보를 담은 PWD 변수 출력.",
+          "관리자만 확인 가능.",
+          "이동 시 PWD를 수동 설정."
+        ],
+        "answer_index": 0,
+        "explanation": "PWD는 셸이 관리하는 현재 작업 디렉터리의 경로를 담는 변수입니다. echo $PWD는 그 값을 출력합니다. 홈 디렉터리는 HOME 변수이며, 보통 cd를 실행하면 셸이 PWD를 갱신합니다.\n\n원본: 세트 A · 30번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-30"
+      },
+      {
+        "id": "41101586-924f-501d-8104-272e04386fc5",
+        "question_no": 31,
+        "prompt": "리다이렉션 기호가 아닌 것은?",
+        "choices": [
+          ">",
+          ">>",
+          "<",
+          "~"
+        ],
+        "answer_index": 3,
+        "explanation": "~는 셸에서 사용자 홈 디렉터리를 나타내는 틸드 확장에 사용합니다. >는 출력 덮어쓰기, >>는 출력 덧붙이기, <는 입력 전환에 쓰이는 리다이렉션 기호입니다. 따라서 리다이렉션이 아닌 것은 ~입니다.\n\n원본: 세트 A · 31번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-31"
+      },
+      {
+        "id": "96da0b01-85ef-5e1a-9b84-fcd2c92e5286",
+        "question_no": 32,
+        "prompt": "국내에서 배포하는 리눅스는?",
+        "choices": [
+          "SuLinux",
+          "CentOS",
+          "SUSE",
+          "Fedora"
+        ],
+        "answer_index": 0,
+        "explanation": "보기 중 국내에서 개발·배포된 배포판은 SuLinux입니다. SUSE는 이름이 비슷하지만 별개의 배포판입니다. CentOS와 Fedora도 SuLinux와는 다른 배포판입니다.\n\n원본: 세트 A · 32번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-32"
+      },
+      {
+        "id": "edb4f65c-5180-5490-a0e3-d916250d88fd",
+        "question_no": 33,
+        "prompt": "콘솔(텍스트) 모드의 실행 레벨은?",
+        "choices": [
+          "1",
+          "3",
+          "5",
+          "6"
+        ],
+        "answer_index": 1,
+        "explanation": "전통적인 Red Hat 계열 SysV 기준으로 실행수준 3은 텍스트 기반 다중 사용자 모드입니다. 1은 복구용 단일 사용자 모드, 5는 그래픽 다중 사용자 모드, 6은 재부팅입니다. systemd에서는 주로 multi-user.target 같은 타깃 이름을 사용합니다.\n\n복원 문항 확인사항: 전통적인 Red Hat 계열 SysV 실행수준 기준입니다.\n\n원본: 세트 A · 33번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-33"
+      },
+      {
+        "id": "3e804034-d12c-5f09-94e8-775e90d6e9fe",
+        "question_no": 34,
+        "prompt": "리눅스가 지원하는 네트워크 파일시스템이 아닌 것은?",
+        "choices": [
+          "SMB",
+          "CIFS",
+          "JFS",
+          "NFS"
+        ],
+        "answer_index": 2,
+        "explanation": "JFS는 로컬 저장장치에 사용하는 저널링 파일시스템입니다. NFS와 SMB/CIFS는 네트워크를 통해 파일을 공유할 때 사용합니다. 따라서 네트워크 파일시스템에 해당하지 않는 것은 JFS입니다.\n\n원본: 세트 A · 34번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-34"
+      },
+      {
+        "id": "9371859a-9146-56a2-bf28-37de49266396",
+        "question_no": 35,
+        "prompt": "파일 종류를 확인하는 명령으로 ()에 알맞은 것은?\n$ ( ) mbox",
+        "choices": [
+          "what",
+          "file",
+          "type",
+          "tail"
+        ],
+        "answer_index": 1,
+        "explanation": "file은 파일 내용과 매직 정보 등을 검사해 파일의 종류를 판별합니다. type은 셸에서 명령 이름이 내장 명령·별칭·실행 파일 중 무엇인지 확인하는 데 사용합니다. tail은 파일의 마지막 부분을 출력합니다.\n\n원본: 세트 A · 35번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-35"
+      },
+      {
+        "id": "1cf33abf-ab4b-5688-9b10-94c259ae4fa7",
+        "question_no": 36,
+        "prompt": "텍스트 파일 앞부분을 확인하는 명령은?",
+        "choices": [
+          "head",
+          "tail",
+          "more",
+          "cat"
+        ],
+        "answer_index": 0,
+        "explanation": "head는 파일의 앞부분을 출력하며 기본적으로 처음 10행을 보여 줍니다. tail은 마지막 부분, more는 페이지 단위 보기, cat은 파일 내용을 이어서 출력하는 명령입니다. head -n 5처럼 출력할 행 수를 지정할 수 있습니다.\n\n원본: 세트 A · 36번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-36"
+      },
+      {
+        "id": "b563ead7-f673-5a63-87e6-8719d0aa20d1",
+        "question_no": 37,
+        "prompt": "다음 명령 설명으로 맞는 것은?\n$ cat /etc/passwd | grep -v linuxmaster",
+        "choices": [
+          "linuxmaster 포함 행만 출력.",
+          "linuxmaster 미포함 행만 출력.",
+          "문자열 추가.",
+          "계정 존재 확인."
+        ],
+        "answer_index": 1,
+        "explanation": "grep -v는 일치 결과를 뒤집어 패턴이 없는 행을 선택합니다. 따라서 /etc/passwd에서 linuxmaster 문자열이 들어 있지 않은 행만 출력합니다. 정확히 한 계정을 제외하려면 행 시작과 구분자까지 포함한 패턴이 더 적절합니다.\n\n원본: 세트 A · 37번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-37"
+      },
+      {
+        "id": "3531cc20-8259-540b-8160-92047ff83140",
+        "question_no": 38,
+        "prompt": "다음 ls -l 결과 설명으로 틀린 것은?\n-rwxr-xr-x ihd project ... client.c",
+        "choices": [
+          "소유자는 ihd.",
+          "소유자는 수정할 수 없다.",
+          "project 그룹은 내용을 볼 수 있다.",
+          "일반 사용자도 실행 가능."
+        ],
+        "answer_index": 1,
+        "explanation": "권한 rwxr-xr-x의 첫 rwx는 소유자 권한입니다. 소유자 ihd에게 쓰기(w) 권한이 있으므로 ‘수정할 수 없다’는 설명이 틀립니다. 그룹과 기타 사용자에는 읽기(r)·실행(x) 권한이 주어져 있습니다.\n\n원본: 세트 A · 38번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-38"
+      },
+      {
+        "id": "cd25252f-5051-5423-bf64-05c5bbe73f56",
+        "question_no": 39,
+        "prompt": "사용자 계정 관리 설명으로 틀린 것은?",
+        "choices": [
+          "생성은 useradd.",
+          "usermod -d로 홈 설정.",
+          "그룹 정보는 /etc/group.",
+          "/etc/shadow는 uid,gid를 포함."
+        ],
+        "answer_index": 3,
+        "explanation": "UID와 GID는 /etc/passwd에 기록됩니다. /etc/shadow에는 암호 해시 및 암호 만료 관련 정보 등이 저장됩니다. useradd는 계정 생성, usermod -d는 홈 경로 설정, /etc/group은 그룹 정보와 관련됩니다.\n\n원본: 세트 A · 39번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-39"
+      },
+      {
+        "id": "a3a7d6b2-38f3-58b5-b35f-6ec2c3fe94c6",
+        "question_no": 40,
+        "prompt": "캐노니컬이 데비안 기반 유니티로 만든 배포판은?",
+        "choices": [
+          "수세리눅스",
+          "슬랙웨어",
+          "CentOS",
+          "우분투"
+        ],
+        "answer_index": 3,
+        "explanation": "Canonical이 지원하며 Debian을 기반으로 하는 배포판은 Ubuntu입니다. Unity는 과거 Ubuntu의 기본 데스크톱 환경으로 사용되었습니다. 현재의 모든 Ubuntu 버전이 Unity를 기본으로 쓴다는 뜻은 아닙니다.\n\n복원 문항 확인사항: Unity 사용은 과거 Ubuntu의 특징이며 현재 모든 버전의 기본 환경을 뜻하지 않습니다.\n\n원본: 세트 A · 40번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-40"
+      },
+      {
+        "id": "905a8589-f395-5a53-bb9e-7ff3aef96514",
+        "question_no": 41,
+        "prompt": "재시작하지 않고 종료하는 명령으로 틀린 것은?",
+        "choices": [
+          "shutdown -h now",
+          "halt",
+          "init 0",
+          "reboot"
+        ],
+        "answer_index": 3,
+        "explanation": "reboot는 시스템을 다시 시작하는 명령입니다. shutdown -h now, halt, init 0은 이 문항의 전통적인 환경에서 재시작 없이 종료·정지하는 명령으로 분류됩니다. 정지 후 전원 차단 여부는 명령과 시스템 구현에 따라 다릅니다.\n\n원본: 세트 A · 41번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-41"
+      },
+      {
+        "id": "005811b8-f17a-581d-8017-ffaac61bc727",
+        "question_no": 42,
+        "prompt": "시스템을 10분 후 재시작하는 명령은?",
+        "choices": [
+          "shutdown -r +10",
+          "shutdown -h +10",
+          "shutdown -r 00:10",
+          "shutdown -h 00:10"
+        ],
+        "answer_index": 0,
+        "explanation": "shutdown -r +10에서 -r은 재부팅, +10은 지금부터 10분 후를 뜻합니다. 00:10처럼 콜론이 있으면 상대 시간이 아니라 특정 시각을 의미합니다. -h는 재부팅 대신 종료·정지에 사용합니다.\n\n원본: 세트 A · 42번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-42"
+      },
+      {
+        "id": "fe7a8187-0d9e-5826-ab79-bf45ac75a2c4",
+        "question_no": 43,
+        "prompt": "다음 명령 설명으로 적절한 것은?\n# ifconfig eth0 down",
+        "choices": [
+          "eth0을 다시 설정.",
+          "eth0을 비활성화.",
+          "eth0을 완전 삭제.",
+          "eth0 IP를 변경."
+        ],
+        "answer_index": 1,
+        "explanation": "ifconfig eth0 down은 eth0 인터페이스를 비활성 상태로 내립니다. 장치를 영구 삭제하거나 IP를 다른 값으로 바꾸는 명령은 아닙니다. 현대 Linux에서는 ip link set eth0 down으로 같은 목적의 작업을 할 수 있습니다.\n\n원본: 세트 A · 43번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-43"
+      },
+      {
+        "id": "1f377a4a-cd88-553b-be2f-586b4efa3e95",
+        "question_no": 44,
+        "prompt": "하위 디렉터리까지 linuxmaster 문자열을 검색하는 명령은?",
+        "choices": [
+          "find . -string linuxmaster -print",
+          "grep -r linuxmaster *",
+          "ls -al | grep linuxmaster",
+          "cat * | grep linuxmaster"
+        ],
+        "answer_index": 1,
+        "explanation": "grep -r은 지정한 대상의 하위 디렉터리까지 재귀적으로 내용을 검색합니다. find의 -string은 이 용도로 쓰는 정상 옵션이 아니고, ls 결과에 grep을 연결하면 파일 내용이 아닌 목록을 검색합니다. *는 기본적으로 현재 위치의 숨김 이름을 포함하지 않는다는 점도 알아 두세요.\n\n원본: 세트 A · 44번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-44"
+      },
+      {
+        "id": "de24859a-4c8a-55b4-8d0f-bb78beed14a6",
+        "question_no": 45,
+        "prompt": "자유 소프트웨어 설명으로 틀린 것은?",
+        "choices": [
+          "상업용으로 사용 가능.",
+          "소스를 개작 가능.",
+          "수정 시 소스 공개해야.",
+          "무료 소스로 만든 건 무료로만 배포."
+        ],
+        "answer_index": 3,
+        "explanation": "자유 소프트웨어의 ‘자유’는 가격이 아니라 사용·수정·배포의 자유를 뜻하므로 유료 판매도 가능합니다. 따라서 무료 소스로 만든 것은 무료로만 배포해야 한다는 ④가 틀립니다. 수정한 코드의 제공 의무는 구체적인 라이선스와 배포 여부에 따라 판단해야 합니다.\n\n복원 문항 확인사항: ③도 배포·라이선스 조건을 생략한 불완전한 표현입니다. 수정만 했다고 언제나 일반 공개해야 하는 것은 아닙니다. PDF는 ④를 정답으로 제시합니다.\n\n원본: 세트 A · 45번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-45"
+      },
+      {
+        "id": "64341e4a-c418-52a4-8357-d3fa99457354",
+        "question_no": 46,
+        "prompt": "파티션 설명으로 틀린 것은?",
+        "choices": [
+          "한 디스크에 주 파티션 4개 가능.",
+          "파티션은 실린더 기준 분할.",
+          "1개 확장은 6개 주 파티션으로 분할 가능.",
+          "한 디스크에 12개 이상도 가능."
+        ],
+        "answer_index": 2,
+        "explanation": "확장 파티션 내부에는 논리 파티션을 만들며 주 파티션 6개를 만드는 구조가 아닙니다. 따라서 ③이 틀립니다. 이 문항은 전통적인 MBR 체계를 전제로 하며, 디스크를 실린더 기준으로만 나눈다는 표현도 오늘날에는 일반화할 수 없습니다.\n\n복원 문항 확인사항: 옛 MBR·실린더 설명입니다. 현대 파티션은 주로 섹터·LBA 및 정렬 기준으로 다룹니다.\n\n원본: 세트 A · 46번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-46"
+      },
+      {
+        "id": "cbd76265-90bc-56ad-b679-5879f4308f83",
+        "question_no": 47,
+        "prompt": "시디롬을 열고 닫을 때 사용하는 명령은?",
+        "choices": [
+          "eject",
+          "mount",
+          "mmd",
+          "close"
+        ],
+        "answer_index": 0,
+        "explanation": "eject는 CD/DVD 같은 이동식 매체를 꺼내거나 트레이를 여는 데 사용합니다. 지원하는 장치에서는 eject -t로 트레이를 닫을 수 있습니다. mount는 파일시스템을 디렉터리 트리에 연결하는 명령입니다.\n\n원본: 세트 A · 47번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-47"
+      },
+      {
+        "id": "f7b460ce-7c31-5f04-b3eb-7cbd2c0a22a9",
+        "question_no": 48,
+        "prompt": "두 파일을 비교해 같은지 확인하는 명령으로 ()에 알맞은 것은?\n$ ( ) com1.txt com2.txt",
+        "choices": [
+          "rm",
+          "cmp",
+          "mkdir",
+          "ls"
+        ],
+        "answer_index": 1,
+        "explanation": "cmp는 두 파일을 바이트 단위로 비교합니다. 내용이 같으면 일반적으로 아무 출력 없이 성공하며, 다르면 처음 다른 위치를 알려 줍니다. rm은 삭제, mkdir는 디렉터리 생성, ls는 목록 확인 명령입니다.\n\n원본: 세트 A · 48번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-48"
+      },
+      {
+        "id": "30de15ae-a07e-5d1c-a34e-ca05dfdd932e",
+        "question_no": 49,
+        "prompt": "userdel로 계정 삭제 시 홈 하위까지 삭제하는 옵션은?",
+        "choices": [
+          "-r",
+          "-R",
+          "-d",
+          "-D"
+        ],
+        "answer_index": 0,
+        "explanation": "userdel의 -r은 홈 디렉터리와 그 내부 파일, 메일 스풀을 함께 제거하는 옵션입니다. Linux 명령은 대소문자를 구분하므로 -r과 -R을 같은 의미로 생각하면 안 됩니다. 실제 계정 삭제 작업 전에는 남길 자료를 확인해야 합니다.\n\n원본: 세트 A · 49번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-49"
+      },
+      {
+        "id": "9f3244cb-94e9-5cdb-8db3-d869dfb8c25b",
+        "question_no": 50,
+        "prompt": "diff 옵션 설명으로 틀린 것은?",
+        "choices": [
+          "-i : 대소문자를 구별한다.",
+          "-b : 연속 공백을 같게 취급.",
+          "-e : ed 스크립트 생성.",
+          "-w : 공백 무시 비교."
+        ],
+        "answer_index": 0,
+        "explanation": "diff -i는 대소문자 차이를 무시하므로 ‘대소문자를 구별한다’는 설명이 틀립니다. -b는 공백 개수의 차이, -w는 공백 자체의 차이를 무시합니다. -e는 ed 편집기에서 적용할 수 있는 변경 스크립트를 생성합니다.\n\n원본: 세트 A · 50번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-a-50"
+      }
+    ]
+  },
+  {
+    "id": "3f73a23d-1417-5185-b562-5a61ca4e229b",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "복원 B · 50문제",
+    "exam_year": null,
+    "source_label": "사용자 제공 복원 PDF B · © 꿈꾸는라이언 · 정답표 기준 · 출제연도·회차 미상",
+    "questions": [
+      {
+        "id": "9bdcd55b-7b1f-52fa-9d21-59181fcbbca9",
+        "question_no": 1,
+        "prompt": "ftp에서 여러 파일을 다운로드하는 명령은?",
+        "choices": [
+          "put",
+          "mput",
+          "get",
+          "mget"
+        ],
+        "answer_index": 3,
+        "explanation": "FTP의 get은 한 파일, mget은 여러 파일을 내려받을 때 사용합니다. put은 한 파일 업로드, mput은 여러 파일 업로드입니다. mget의 대상 패턴이나 확인 질문 동작은 FTP 클라이언트 설정에 따라 달라집니다.\n\n원본: 세트 B · 1번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-01"
+      },
+      {
+        "id": "dc25bf82-bb66-50f4-9f40-49860ce7a63e",
+        "question_no": 2,
+        "prompt": "리눅스 특징 설명으로 틀린 것은?",
+        "choices": [
+          "멀티 프로세서 지원.",
+          "TCP/IP 지원.",
+          "커널은 COBOL로 작성.",
+          "다양한 파일시스템 지원."
+        ],
+        "answer_index": 2,
+        "explanation": "Linux 커널은 주로 C와 아키텍처별 어셈블리로 개발되었으며 COBOL로 작성된 커널이 아닙니다. 현대 커널에는 Rust 지원도 도입되었습니다. 멀티프로세서, TCP/IP, 여러 파일시스템 지원은 Linux의 특징입니다.\n\n원본: 세트 B · 2번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-02"
+      },
+      {
+        "id": "2964ce87-fb0e-512d-93a8-dc4db0697f19",
+        "question_no": 3,
+        "prompt": "셸이 명령을 찾는 PATH를 설정하는 파일은?",
+        "choices": [
+          "/etc/profile",
+          "/etc/passwd",
+          "/etc/shadow",
+          "/etc/environment"
+        ],
+        "answer_index": 0,
+        "explanation": "/etc/profile은 Bourne 계열 로그인 셸의 시스템 공통 초기화 파일로 PATH 설정에 흔히 사용됩니다. /etc/passwd와 /etc/shadow는 계정·암호 데이터 파일입니다. 다만 배포판에 따라 /etc/environment에서도 PATH를 설정할 수 있어 문제는 셸 초기화 파일이라는 전제를 필요로 합니다.\n\n복원 문항 확인사항: 복수 해석 가능: /etc/environment에서도 환경에 따라 PATH를 정의할 수 있습니다. 로그인 셸 초기화 파일이라는 의도로 PDF 정답 ①을 따릅니다.\n\n원본: 세트 B · 3번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-03"
+      },
+      {
+        "id": "29d3c3ff-e206-5b52-a56f-3cad86fde467",
+        "question_no": 4,
+        "prompt": "FSF 설립자로 GNU를 이끈 사람은?",
+        "choices": [
+          "리처드 스톨만",
+          "리누스 토발즈",
+          "앤드류 타넨바움",
+          "빌 게이츠"
+        ],
+        "answer_index": 0,
+        "explanation": "리처드 스톨만은 GNU 프로젝트를 시작하고 FSF를 설립했습니다. 리누스 토발즈는 Linux 커널 개발자이며, 앤드류 타넨바움은 MINIX와 관련된 인물입니다. GNU와 Linux 커널의 역할을 구별해 기억하세요.\n\n원본: 세트 B · 4번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-04"
+      },
+      {
+        "id": "3a457b21-3645-5399-8dd6-d441b49e255b",
+        "question_no": 5,
+        "prompt": "스톨만이 설립, 복제·배포·개작 제한 철폐를 목적으로 하는 단체는?\n(재출제)",
+        "choices": [
+          "FSF",
+          "ISO",
+          "ANSI",
+          "IETF"
+        ],
+        "answer_index": 0,
+        "explanation": "FSF는 Free Software Foundation의 약자로 자유 소프트웨어 운동을 지원하는 단체입니다. 스톨만은 GNU 프로젝트와 함께 소프트웨어를 실행·연구·수정·공유할 자유를 강조했습니다. ISO·ANSI·IETF와는 설립 목적과 활동 범위가 다릅니다.\n\n원본: 세트 B · 5번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-05"
+      },
+      {
+        "id": "ad52332e-beef-5cc4-b53d-b67a3f5e5c3f",
+        "question_no": 6,
+        "prompt": "다음 /etc/passwd 행 설명으로 틀린 것은?\nlms:x:500:500::/home/lms:/bin/false",
+        "choices": [
+          "패스워드 x는 암호화되어 /etc/pass에 저장.",
+          "uid·gid 각 500.",
+          "홈은 /home/lms.",
+          "로그인할 수 없다."
+        ],
+        "answer_index": 0,
+        "explanation": "섀도 암호 체계에서 /etc/passwd의 x는 실제 암호 해시가 /etc/shadow에 있음을 나타내는 표기입니다. /etc/pass라는 파일에 저장된다는 ①이 틀립니다. UID와 GID는 각각 500이며, /bin/false를 로그인 셸로 지정하면 일반적인 대화형 셸 로그인이 허용되지 않습니다.\n\n복원 문항 확인사항: /bin/false는 일반적인 셸 로그인을 막습니다. 별도 서비스의 모든 인증까지 무조건 차단한다는 의미는 아닙니다.\n\n원본: 세트 B · 6번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-06"
+      },
+      {
+        "id": "995b5814-5f0f-5a7d-a68a-f7e36ad4dd52",
+        "question_no": 7,
+        "prompt": "a.txt와 같은 내용으로 b.txt를 만드는 명령은?",
+        "choices": [
+          "cat a.txt <<b.txt",
+          "cat b.txt <a.txt",
+          "cat a.txt >b.txt",
+          "cat b.txt >a.txt"
+        ],
+        "answer_index": 2,
+        "explanation": "cat a.txt는 a.txt 내용을 표준 출력으로 내보내고, >b.txt는 그 출력을 b.txt에 저장합니다. 따라서 cat a.txt >b.txt가 같은 내용의 파일을 만듭니다. b.txt가 이미 존재하면 내용이 덮어써지며, 소유자·권한 같은 메타데이터까지 복제하는 것은 아닙니다.\n\n원본: 세트 B · 7번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-07"
+      },
+      {
+        "id": "513282cc-1a2d-5872-b0e3-1dd2e9f95e17",
+        "question_no": 8,
+        "prompt": "계정 추가 시 기본 설정되는 항목이 아닌 것은?",
+        "choices": [
+          "Home directory",
+          "기본 셸",
+          "그룹 및 그룹 id",
+          "vi 에디터"
+        ],
+        "answer_index": 3,
+        "explanation": "계정 생성에서는 홈 경로, 로그인 셸, UID·GID와 그룹 같은 계정 속성을 설정합니다. vi 편집기는 사용자 계정의 기본 필드가 아니라 별도의 프로그램입니다. 따라서 계정 추가 시 기본 설정 항목으로 보기 어려운 것은 vi입니다.\n\n원본: 세트 B · 8번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-08"
+      },
+      {
+        "id": "968cd993-f172-5573-a1c8-313eb03afda7",
+        "question_no": 9,
+        "prompt": "다음 명령 설명으로 맞는 것은?\nuseradd -f 5 lms",
+        "choices": [
+          "우선순위를 5 낮춘다.",
+          "암호 만료 후 5일 뒤 계정을 비활성화.",
+          "id를 5로 지정.",
+          "passwd 내 위치를 5 앞으로."
+        ],
+        "answer_index": 1,
+        "explanation": "useradd -f 5는 암호가 만료된 뒤 5일이 지나면 계정을 비활성화하도록 하는 설정입니다. 계정 생성일부터 5일이라는 뜻이 아닙니다. UID를 지정하는 옵션은 -u이며 프로세스 우선순위와도 관련이 없습니다.\n\n원본: 세트 B · 9번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-09"
+      },
+      {
+        "id": "5afabd1d-272f-52c4-8c3d-fcafef4d986a",
+        "question_no": 10,
+        "prompt": "ftp 내부 명령어가 아닌 것은?",
+        "choices": [
+          "put",
+          "get",
+          "open",
+          "mcopy"
+        ],
+        "answer_index": 3,
+        "explanation": "일반적인 FTP 클라이언트에는 서버 연결 open, 다운로드 get, 업로드 put 명령이 있습니다. mcopy는 보통 DOS 파일시스템을 다루는 mtools의 명령입니다. 여러 파일 다운로드·업로드는 mget·mput으로 구별합니다.\n\n원본: 세트 B · 10번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-10"
+      },
+      {
+        "id": "8125e497-dd13-5924-89dc-72b2f770f4cc",
+        "question_no": 11,
+        "prompt": "LILO 설명으로 틀린 것은?",
+        "choices": [
+          "반드시 MBR에만 설치되는 것은 아니다.",
+          "레드햇 계열에서만 제공된다.",
+          "다양한 OS 선택 부팅 가능.",
+          "GRUB 등 다른 부트로더도 있다."
+        ],
+        "answer_index": 1,
+        "explanation": "LILO는 특정 Red Hat 계열에만 한정된 부트로더가 아닙니다. MBR이나 적절한 파티션 부트 영역에 설치할 수 있고 여러 운영체제 부팅을 구성할 수 있습니다. GRUB은 LILO와 구별되는 다른 부트로더입니다.\n\n원본: 세트 B · 11번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-11"
+      },
+      {
+        "id": "3fa677a5-b709-5710-bc5e-4e5c59ebcea6",
+        "question_no": 12,
+        "prompt": "리눅스 설치 부팅 디스크를 만들 때 쓰는 부팅 이미지는?",
+        "choices": [
+          "rawrite.img",
+          "boot.img",
+          "img",
+          "boot.image"
+        ],
+        "answer_index": 1,
+        "explanation": "이 문항은 플로피 부팅 디스크를 쓰던 설치 환경을 전제로 하며 부팅 이미지 이름은 boot.img입니다. rawrite는 이미지를 디스크에 기록하는 데 쓰던 도구 이름입니다. 오늘날 설치 매체의 ISO 파일 이름에 그대로 적용하는 규칙은 아닙니다.\n\n복원 문항 확인사항: 플로피 설치 매체를 쓰던 과거 환경의 파일명 문제입니다.\n\n원본: 세트 B · 12번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-12"
+      },
+      {
+        "id": "6fbc0478-d45c-5159-b940-a4ddcc713e9b",
+        "question_no": 13,
+        "prompt": "오류 메시지를 파일로 저장하는 재지정으로 옳은 것은?",
+        "choices": [
+          "cat nofile 0> err",
+          "cat nofile 1> err",
+          "cat nofile 2> err",
+          "cat nofile > err"
+        ],
+        "answer_index": 2,
+        "explanation": "표준 입력은 파일 디스크립터 0, 표준 출력은 1, 표준 오류는 2입니다. 따라서 오류 메시지를 err 파일에 저장하려면 2> err를 사용합니다. 숫자 없이 >만 쓰면 기본적으로 표준 출력만 재지정합니다.\n\n원본: 세트 B · 13번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-13"
+      },
+      {
+        "id": "e06faa2b-ff2e-5098-bf02-9009603de80b",
+        "question_no": 14,
+        "prompt": "/etc/lilo.conf 설정 설명으로 틀린 것은?",
+        "choices": [
+          "boot=/dev/hda : LILO 설치 위치",
+          "map=/boot/map : 자동 생성 파일",
+          "install=/boot/boot.b : 부트섹터 정보 파일",
+          "timeout=50 : 자동 부팅 50초 설정"
+        ],
+        "answer_index": 3,
+        "explanation": "LILO의 timeout 값은 10분의 1초 단위이므로 timeout=50은 5초입니다. 50초라고 설명한 ④가 틀립니다. boot는 설치 대상, map은 부팅 위치 정보 파일, install은 부트섹터 코드 파일과 관련된 옛 LILO 설정입니다.\n\n원본: 세트 B · 14번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-14"
+      },
+      {
+        "id": "de7094dc-b4c3-5ebb-8b97-cff8e79e9501",
+        "question_no": 15,
+        "prompt": "각 명령어 설명으로 틀린 것은?",
+        "choices": [
+          "man : 현재 로그인 사용자 확인",
+          "tty : 접속 터미널 장치 확인",
+          "cd : 지정 디렉터리로 이동",
+          "pwd : 현재 디렉터리 확인"
+        ],
+        "answer_index": 0,
+        "explanation": "man은 명령어나 파일 형식 등의 매뉴얼을 보여 줍니다. 현재 로그인 사용자 목록은 users나 who, 자신의 사용자명은 whoami로 확인합니다. tty는 터미널 장치명, cd는 디렉터리 이동, pwd는 현재 경로 확인입니다.\n\n원본: 세트 B · 15번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-15"
+      },
+      {
+        "id": "9e000487-5968-54e8-abe9-08acb6e93d6e",
+        "question_no": 16,
+        "prompt": "\"/\" 바로 하단 디렉터리가 아닌 것은?",
+        "choices": [
+          "/include",
+          "/proc",
+          "/usr",
+          "/var"
+        ],
+        "answer_index": 0,
+        "explanation": "표준적인 Linux 디렉터리 구조에서 헤더 파일은 주로 /usr/include에 있습니다. /include는 일반적인 루트 바로 아래의 표준 디렉터리가 아닙니다. /proc, /usr, /var는 보통 루트 아래에 존재하지만 관리자가 임의로 /include를 만들 수는 있습니다.\n\n원본: 세트 B · 16번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-16"
+      },
+      {
+        "id": "2e62c75b-aa62-57d2-aaa6-50a0d83e948e",
+        "question_no": 17,
+        "prompt": "LILO와 GRUB 설명으로 틀린 것은?",
+        "choices": [
+          "LILO가 GRUB보다 먼저 개발.",
+          "LILO는 파일시스템을 인식하지 못해 커널의 물리적 위치를 map 파일에 기록한다.",
+          "GRUB은 IDE를 장착 순서대로 인식.",
+          "GRUB은 부트 디스크 부팅을 지원하지 않는다."
+        ],
+        "answer_index": 3,
+        "explanation": "GRUB은 부팅 디스크에서 실행하는 구성을 지원하므로 ④가 틀립니다. 전통적인 LILO는 기록된 디스크 위치를 이용하는 반면 GRUB은 지원 파일시스템을 읽어 부팅 파일을 찾을 수 있습니다. 디스크 순서는 펌웨어와 설정에 영향을 받으므로 항상 물리 장착 순서와 같지는 않습니다.\n\n복원 문항 확인사항: GRUB의 디스크 번호는 펌웨어·장치 매핑에 영향을 받습니다. ③을 물리 장착 순서에 관한 절대 규칙으로 외우지 마세요.\n\n원본: 세트 B · 17번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-17"
+      },
+      {
+        "id": "ec356bd1-8a52-55bd-9941-795c81f8febe",
+        "question_no": 18,
+        "prompt": "DHCP 설명으로 옳은 것은?",
+        "choices": [
+          "마스커레이드용 프로토콜.",
+          "Dynamic Host Configuration Program의 약자.",
+          "IP를 확보해 두고 시스템에 유동 할당.",
+          "bootp와 전혀 다른 기능."
+        ],
+        "answer_index": 2,
+        "explanation": "DHCP는 클라이언트에 IP 주소와 네트워크 설정을 자동으로 할당하는 프로토콜입니다. 정식 명칭의 마지막 단어는 Program이 아니라 Protocol입니다. BOOTP와 연관되어 발전했으며 주소를 임대하는 방식으로 관리할 수 있습니다.\n\n원본: 세트 B · 18번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-18"
+      },
+      {
+        "id": "64261740-88d0-5f95-89e4-add04dc3a35a",
+        "question_no": 19,
+        "prompt": "디렉터리 파일 정보를 화면 단위로 출력하는 명령은?",
+        "choices": [
+          "ls -al | more",
+          "ls -al | cat",
+          "ls -al | screen",
+          "ls -al | page"
+        ],
+        "answer_index": 0,
+        "explanation": "파이프 |는 ls -al의 출력을 more의 입력으로 전달합니다. more가 내용을 화면 단위로 보여 주므로 ①이 맞습니다. cat은 기본적으로 입력을 그대로 출력하므로 페이지 구분을 제공하지 않습니다.\n\n원본: 세트 B · 19번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-19"
+      },
+      {
+        "id": "479c67f2-add8-5aa3-8e61-05271d4e267e",
+        "question_no": 20,
+        "prompt": "디렉터리·파티션 설명으로 틀린 것은?",
+        "choices": [
+          "/ : 부팅에 필요한 시스템 파일.",
+          "swap : 보통 메모리의 2배.",
+          "/usr : 커널 모듈이 저장된다.",
+          "/home : 사용자 파일 저장."
+        ],
+        "answer_index": 2,
+        "explanation": "전통적인 커널 모듈 위치는 /lib/modules/커널버전입니다. /usr은 여러 사용자 명령과 라이브러리·공유 데이터를 두는 영역이므로 옛 디렉터리 분류 기준에서 ③이 틀립니다. 현대의 /usr 통합 배포판에서는 /lib가 /usr/lib를 가리킬 수 있습니다.\n\n복원 문항 확인사항: 구형 디렉터리 구조 기준입니다. /usr 통합 시스템의 /usr/lib/modules 경로와 모순되는 것으로 받아들이지 마세요. swap은 RAM의 두 배라는 규칙도 절대적이지 않습니다.\n\n원본: 세트 B · 20번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-20"
+      },
+      {
+        "id": "446f76b0-bca7-5caa-a1ee-5189b5650f40",
+        "question_no": 21,
+        "prompt": "디스크를 몇 개 드라이브로 나눌지 설정하는 용어·툴 조합은?",
+        "choices": [
+          "MBR, FDISK",
+          "MBR, LILO",
+          "파티션, Disk Druid",
+          "파티션, LILO"
+        ],
+        "answer_index": 2,
+        "explanation": "디스크 공간을 논리적으로 구획하는 것은 파티션이며, Disk Druid는 옛 Red Hat 계열 설치 프로그램의 파티션 도구입니다. MBR은 디스크의 부트 레코드·파티션 테이블 영역이고 LILO는 부트로더입니다. 따라서 파티션·Disk Druid 조합이 맞습니다.\n\n원본: 세트 B · 21번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-21"
+      },
+      {
+        "id": "a7a49861-3a03-514a-a29c-5ee410e3cc85",
+        "question_no": 22,
+        "prompt": "GNU 프로젝트 설명으로 틀린 것은?",
+        "choices": [
+          "스톨만이 시작.",
+          "많은 GNU 프로그램이 GCC로 컴파일.",
+          "최초로 UNIX를 개발한 프로젝트.",
+          "SW 독점에 반대."
+        ],
+        "answer_index": 2,
+        "explanation": "GNU는 자유로운 유닉스 호환 운영체제를 목표로 시작한 프로젝트이지 최초의 UNIX를 개발한 프로젝트가 아닙니다. UNIX는 GNU보다 먼저 존재했습니다. GCC는 GNU의 대표적인 컴파일러 모음입니다.\n\n원본: 세트 B · 22번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-22"
+      },
+      {
+        "id": "de5ede5f-ae60-50b8-a980-f5d25da6f821",
+        "question_no": 23,
+        "prompt": "현재 시스템에 접속한 사용자 계정을 조회하는 명령은?",
+        "choices": [
+          "find",
+          "grep",
+          "ping",
+          "users"
+        ],
+        "answer_index": 3,
+        "explanation": "users는 현재 로그인한 세션의 사용자 이름을 출력합니다. 같은 사용자가 여러 세션으로 로그인하면 이름이 반복될 수도 있습니다. find·grep은 검색 도구이고 ping은 네트워크 진단 도구입니다.\n\n원본: 세트 B · 23번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-23"
+      },
+      {
+        "id": "af1c07fa-84b5-5e89-8a0d-7dde1070567b",
+        "question_no": 24,
+        "prompt": "바이너리 파일 cat으로 깨진 화면을 정리하는 명령은?",
+        "choices": [
+          "clear",
+          "sweep",
+          "swap",
+          "more"
+        ],
+        "answer_index": 0,
+        "explanation": "보기에서는 clear가 터미널 화면을 지우는 명령이므로 ①입니다. 바이너리 출력으로 터미널의 표시 모드까지 깨졌다면 clear만으로 완전히 복구되지 않을 수 있어 reset 등의 초기화가 필요할 수 있습니다. 화면 지우기와 터미널 상태 복구를 구별하세요.\n\n복원 문항 확인사항: clear는 화면을 지우는 도구입니다. 터미널 모드까지 망가진 경우에는 reset 등으로 복구해야 할 수 있습니다.\n\n원본: 세트 B · 24번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-24"
+      },
+      {
+        "id": "913960c2-96f2-59a4-8c79-ab279222c14b",
+        "question_no": 25,
+        "prompt": "파일을 삭제할 때 쓰는 명령은?",
+        "choices": [
+          "clear",
+          "delete",
+          "rm",
+          "mv"
+        ],
+        "answer_index": 2,
+        "explanation": "rm은 파일을 제거하는 명령입니다. clear는 터미널 화면을 지우며, mv는 파일 이동 또는 이름 변경을 수행합니다. 일반적인 Linux 기본 명령으로 delete를 사용하는 것은 아닙니다.\n\n원본: 세트 B · 25번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-25"
+      },
+      {
+        "id": "6a668087-2e66-578b-84fb-1ef097e8c9d0",
+        "question_no": 26,
+        "prompt": "리눅스 설명으로 틀린 것은?",
+        "choices": [
+          "소스가 공개.",
+          "1991년 최초 공개.",
+          "배포판 회사 개발 금지.",
+          "레드햇·데비안·슬랙웨어 등."
+        ],
+        "answer_index": 2,
+        "explanation": "Linux 배포판을 기업이 개발하거나 판매하는 것은 허용됩니다. 자유·오픈소스 라이선스가 상업 활동 자체를 금지하는 것은 아니므로 ③이 틀립니다. 다만 각 구성 요소의 라이선스 조건은 지켜야 합니다.\n\n원본: 세트 B · 26번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-26"
+      },
+      {
+        "id": "46f2dd08-64f8-5df2-a87f-cef7ca252490",
+        "question_no": 27,
+        "prompt": "네트워크 인터페이스를 설정·확인하는 명령은?",
+        "choices": [
+          "ifconfig",
+          "ipconfig",
+          "xconfig",
+          "iptable"
+        ],
+        "answer_index": 0,
+        "explanation": "ifconfig는 네트워크 인터페이스 주소와 상태를 조회·설정하는 전통적인 명령입니다. Windows의 ipconfig와 혼동하지 마세요. 현대 Linux에서는 ip addr와 ip link를 많이 사용합니다.\n\n원본: 세트 B · 27번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-27"
+      },
+      {
+        "id": "84b9b663-3a1b-5c9e-9034-bcc63ea32e0e",
+        "question_no": 28,
+        "prompt": "일반 디렉터리 설명으로 틀린 것은?",
+        "choices": [
+          "/bin : 기본 실행파일.",
+          "/etc : 설정 파일.",
+          "/op : socket·log 파일.",
+          "/proc : 메모리상 가상 디렉터리."
+        ],
+        "answer_index": 2,
+        "explanation": "/op는 일반적인 표준 디렉터리 이름이 아니므로 ③의 설명이 틀립니다. 로그는 보통 /var/log, 실행 중 서비스의 런타임 파일은 /run 등에 둡니다. /proc은 커널과 프로세스 정보를 제공하는 가상 파일시스템입니다.\n\n원본: 세트 B · 28번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-28"
+      },
+      {
+        "id": "9e4db1f6-c393-50a9-b5d4-8fdab36b7225",
+        "question_no": 29,
+        "prompt": "다음 파일 설명으로 틀린 것은?",
+        "choices": [
+          "/etc/shadow는 일반 사용자도 읽기 권한이 있다.",
+          "shadow는 passwd의 x 포인터와 연계.",
+          "shadow의 expire는 만료 날짜 정보.",
+          "passwd는 uid·gid·셸 정보를 포함."
+        ],
+        "answer_index": 0,
+        "explanation": "/etc/shadow에는 암호 해시 같은 민감한 정보가 있어 일반 사용자가 보통 읽을 수 없습니다. /etc/passwd는 계정 조회에 필요한 UID·GID·홈·셸 정보를 포함해 일반적으로 읽을 수 있습니다. shadow의 만료 정보는 계정·암호 수명 관리에 쓰입니다.\n\n원본: 세트 B · 29번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-29"
+      },
+      {
+        "id": "30a447f8-cef2-562d-a5b1-7c26b35610eb",
+        "question_no": 30,
+        "prompt": "/home 디렉터리 설명으로 맞는 것은?",
+        "choices": [
+          "명령어·라이브러리 설치.",
+          "사용자 계정 홈이 위치.",
+          "시스템 관리 바이너리.",
+          "기타 문서 저장."
+        ],
+        "answer_index": 1,
+        "explanation": "/home에는 일반 사용자의 홈 디렉터리가 보통 위치합니다. 예를 들어 사용자 lms의 홈은 /home/lms일 수 있습니다. root의 홈은 보통 /root이며 홈 위치는 계정별로 다르게 설정할 수 있습니다.\n\n원본: 세트 B · 30번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-30"
+      },
+      {
+        "id": "62a69393-41dc-5109-9da9-2fd8ae6d8983",
+        "question_no": 31,
+        "prompt": "리눅스 정상 설치 시 기본 생성되는 파일시스템이 아닌 것은?",
+        "choices": [
+          "swap",
+          "하나 이상의 ext2",
+          "proc",
+          "romdrive"
+        ],
+        "answer_index": 3,
+        "explanation": "romdrive는 이 문항에서 나열한 기본 설치 구성요소가 아닙니다. swap·ext2·proc는 과거 Linux 설치에서 다뤘던 구성입니다. 현대 설치에서 ext2나 별도 swap 파티션이 반드시 생성된다는 뜻으로 이해하면 안 됩니다.\n\n복원 문항 확인사항: 구형 설치 환경을 전제로 합니다. ext2와 별도 swap 파티션은 현대 설치의 필수 요소가 아닙니다.\n\n원본: 세트 B · 31번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-31"
+      },
+      {
+        "id": "bebf2af6-882e-568f-940b-20b96d9076b8",
+        "question_no": 32,
+        "prompt": "계정 생성 시 기본 설정 파일과 가장 관련이 없는 것은?",
+        "choices": [
+          "/etc/default/useradd",
+          "/etc/login.defs",
+          "/etc/skel",
+          "/etc/passwd"
+        ],
+        "answer_index": 3,
+        "explanation": "/etc/default/useradd와 /etc/login.defs는 계정 생성 기본값·정책에 관여하고, /etc/skel은 새 홈에 복사할 초기 파일을 담습니다. /etc/passwd는 생성된 계정 정보가 기록되는 데이터 파일입니다. 따라서 ‘기본 설정을 제공하는 파일’이라는 맥락에서는 ④가 가장 관련이 적습니다.\n\n원본: 세트 B · 32번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-32"
+      },
+      {
+        "id": "bfa6e2e9-f10c-5cd1-8f55-d47bff27fbaa",
+        "question_no": 33,
+        "prompt": "기존에 a 파일이 있을 때 touch a의 결과는?",
+        "choices": [
+          "기존 a가 사라지고 빈 a 생성.",
+          "a가 백업되고 빈 a 생성.",
+          "a 내용 변동 없이 시간만 갱신.",
+          "이미 존재한다는 오류 출력."
+        ],
+        "answer_index": 2,
+        "explanation": "이미 존재하는 파일에 touch를 실행하면 파일 내용을 비우지 않고 접근·수정 시간을 갱신합니다. 파일이 없는 경우에는 기본적으로 빈 파일을 생성합니다. 내용 변경과 타임스탬프 변경은 다른 작업입니다.\n\n원본: 세트 B · 33번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-33"
+      },
+      {
+        "id": "b6dde7b8-f19d-5d70-a071-5eabe2c98e15",
+        "question_no": 34,
+        "prompt": "다음 명령 결과 설명으로 적절한 것은?\n$ ls -al > more",
+        "choices": [
+          "목록을 한 페이지씩 출력.",
+          "목록을 more라는 파일에 저장.",
+          "출력과 동시에 more에 저장.",
+          "more 파일을 조회."
+        ],
+        "answer_index": 1,
+        "explanation": ">는 파이프가 아니라 출력 리다이렉션입니다. ls -al > more는 디렉터리 목록을 이름이 more인 파일에 쓰며, 기존 파일이 있으면 보통 덮어씁니다. 페이지별로 보려면 ls -al | more를 사용해야 합니다.\n\n원본: 세트 B · 34번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-34"
+      },
+      {
+        "id": "66fbb985-9c6b-53c2-8762-dd67bed46a4b",
+        "question_no": 35,
+        "prompt": "일반적인 사용자 관리 명령어가 아닌 것은?",
+        "choices": [
+          "useradd",
+          "usercreate",
+          "usermod",
+          "userdel"
+        ],
+        "answer_index": 1,
+        "explanation": "일반적인 Linux 계정 관리 명령은 useradd, usermod, userdel입니다. usercreate는 이 계열의 표준 명령이 아닙니다. 배포판에 따라 useradd를 편리하게 감싸는 adduser 명령도 제공할 수 있습니다.\n\n원본: 세트 B · 35번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-35"
+      },
+      {
+        "id": "1e5f7cd2-12ab-5ff0-b371-4f24f7de1d0b",
+        "question_no": 36,
+        "prompt": "ping으로 확인할 수 없는 것은?",
+        "choices": [
+          "원격 사이트의 네트워크 접속 여부.",
+          "대략적인 네트워크 속도.",
+          "네트워크 카드 동작 여부.",
+          "외부의 DoS 공격 시도 여부."
+        ],
+        "answer_index": 3,
+        "explanation": "ping은 ICMP 응답 여부와 왕복 시간·손실률을 관찰하는 도구입니다. 외부에서 DoS 공격을 시도하는지 판정하는 보안 탐지 도구가 아니므로 PDF 정답은 ④입니다. 왕복 시간은 회선의 전송 대역폭과 다르며, 무응답만으로 네트워크 카드 고장을 단정할 수도 없습니다.\n\n복원 문항 확인사항: ping의 왕복 시간으로 전송 대역폭을 직접 측정할 수는 없습니다. ②의 ‘속도’도 엄밀하지 않은 표현이며 PDF 정답은 ④입니다.\n\n원본: 세트 B · 36번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-36"
+      },
+      {
+        "id": "6f903ded-35da-5e3b-bbfd-0a5a2cbb8d3e",
+        "question_no": 37,
+        "prompt": "/etc/lilo.conf 설정 설명으로 틀린 것은?(대문자 표기)",
+        "choices": [
+          "BOOT=/DEV/HDA : LILO 설치 위치",
+          "MAP=/BOOT/MAP : 자동 생성 파일",
+          "INSTALL=/BOOT/BOOT.B : 부트섹터 정보",
+          "TIMEOUT=50 : 자동 부팅 50초"
+        ],
+        "answer_index": 3,
+        "explanation": "이 문항의 의도는 B세트 14번과 같이 timeout 단위입니다. LILO의 timeout=50은 50초가 아니라 5초이므로 PDF 정답은 ④입니다. 대문자로 바뀐 경로 문자열을 실제 설정 파일에 그대로 입력하는 예제로 사용하면 안 됩니다.\n\n복원 문항 확인사항: 원문은 설정을 대문자로 표기했습니다. Linux 경로는 대소문자를 구분하므로 그대로 실행용 설정에 복사하지 마세요.\n\n원본: 세트 B · 37번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-37"
+      },
+      {
+        "id": "6bf10102-f68b-5c27-9457-8c9d0c1b011f",
+        "question_no": 38,
+        "prompt": "리눅스 설치 시 사용자 보안 인증 설정이 아닌 것은?",
+        "choices": [
+          "MD5",
+          "Shadow Password",
+          "NIS",
+          "SSL"
+        ],
+        "answer_index": 3,
+        "explanation": "옛 설치 프로그램의 사용자 인증 메뉴에는 MD5 암호·섀도 암호·NIS 같은 항목이 있었습니다. SSL은 통신 암호화 프로토콜 계열로, 이 문항의 사용자 인증 메뉴 항목과 구별됩니다. MD5 암호나 NIS를 오늘날의 권장 보안 설정이라고 받아들이면 안 됩니다.\n\n복원 문항 확인사항: 과거 설치 메뉴에 관한 문제입니다. MD5 기반 암호나 NIS를 현대의 권장 인증 구성으로 제안하는 내용이 아닙니다.\n\n원본: 세트 B · 38번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-38"
+      },
+      {
+        "id": "9636e34d-f5b4-57aa-bef5-4f25fe698c4d",
+        "question_no": 39,
+        "prompt": "리눅스가 지원하는 저널링 파일시스템이 아닌 것은?",
+        "choices": [
+          "ReiserFS",
+          "XFS",
+          "JFS",
+          "ext2"
+        ],
+        "answer_index": 3,
+        "explanation": "ext2에는 저널링 기능이 없습니다. XFS, JFS, ReiserFS는 저널링 파일시스템으로 분류됩니다. 저널은 변경 작업을 기록하여 비정상 종료 후 일관성 회복에 도움을 주는 기능입니다.\n\n원본: 세트 B · 39번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-39"
+      },
+      {
+        "id": "b0e0eef5-3df1-571d-a36a-51aedf8c1d9f",
+        "question_no": 40,
+        "prompt": "특정 파일·디렉터리의 사용 용량을 확인하는 명령은?",
+        "choices": [
+          "free",
+          "du",
+          "df",
+          "quota"
+        ],
+        "answer_index": 1,
+        "explanation": "du는 특정 파일이나 디렉터리가 사용하는 디스크 공간을 계산합니다. df는 파일시스템 전체의 사용·여유 공간, free는 메모리 상태, quota는 사용자 등의 용량 제한 정보를 다룹니다. 파일의 논리적 크기와 실제 할당 공간은 다를 수 있습니다.\n\n원본: 세트 B · 40번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-40"
+      },
+      {
+        "id": "7ae52f65-089e-5858-8aed-cec0a10901ee",
+        "question_no": 41,
+        "prompt": "파티션 설명으로 틀린 것은?",
+        "choices": [
+          "주 파티션은 한 디스크에 4개까지.",
+          "확장 파티션은 한 디스크에 4개까지.",
+          "논리 파티션은 개수 제한이 없다.",
+          "논리 파티션은 확장 내부에 만든다."
+        ],
+        "answer_index": 1,
+        "explanation": "MBR에서 확장 파티션은 한 디스크당 하나만 가능하므로 ②가 틀립니다. 확장 파티션 안에 여러 논리 파티션을 만들 수 있습니다. ③의 ‘개수 제한이 없다’도 엄밀하게는 틀리며 운영체제·장치·구현상의 한계가 존재합니다.\n\n복원 문항 확인사항: ③의 ‘개수 제한이 없다’ 역시 엄밀한 기술 설명으로는 부정확합니다. PDF 정답표는 ②입니다.\n\n원본: 세트 B · 41번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-41"
+      },
+      {
+        "id": "b736ce09-d92f-59ad-85b3-a4dc73695d28",
+        "question_no": 42,
+        "prompt": "리눅스 기술적 특징 설명으로 틀린 것은?",
+        "choices": [
+          "최상위 디렉터리 .(점)을 기준으로 한 계층 구조.",
+          "모든 장치를 파일로 관리.",
+          "공유 라이브러리로 메모리 효율.",
+          "리다이렉션으로 입출력 전환."
+        ],
+        "answer_index": 0,
+        "explanation": "Linux 경로 트리의 최상위는 .이 아니라 /입니다. .은 현재 디렉터리, ..은 상위 디렉터리를 뜻합니다. 장치 파일, 공유 라이브러리, 입출력 리다이렉션은 Linux의 대표적인 기능입니다.\n\n원본: 세트 B · 42번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-42"
+      },
+      {
+        "id": "7ed95fa8-3587-5cb5-a098-5e93a490dc97",
+        "question_no": 43,
+        "prompt": "사용자를 추가하는 명령은?",
+        "choices": [
+          "useradd",
+          "passwd",
+          "userdel",
+          "usermod"
+        ],
+        "answer_index": 0,
+        "explanation": "useradd는 새 사용자 계정을 생성합니다. passwd는 암호 설정, usermod는 기존 계정 속성 변경, userdel은 계정 삭제 명령입니다. 홈 디렉터리 생성 여부 같은 기본 동작은 배포판 설정과 옵션에 따라 다릅니다.\n\n원본: 세트 B · 43번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-43"
+      },
+      {
+        "id": "bb308384-2695-50a3-9206-e317747113b2",
+        "question_no": 44,
+        "prompt": "다음 명령 결과 설명으로 올바른 것은?\n# hostname ihd",
+        "choices": [
+          "호스트네임을 ihd로 설정.",
+          "호스트네임이 ihd인지 확인.",
+          "호스트네임이 무엇인지 확인.",
+          "ihd 계정의 호스트네임 확인."
+        ],
+        "answer_index": 0,
+        "explanation": "hostname에 이름을 인자로 주면 권한이 있는 사용자가 현재 호스트 이름을 바꿀 수 있습니다. 인자 없이 hostname만 실행하면 현재 이름을 조회합니다. 재부팅 후에도 유지할 영구 설정은 배포판의 설정 방법을 별도로 사용해야 합니다.\n\n원본: 세트 B · 44번 · PDF 4쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-44"
+      },
+      {
+        "id": "c2515f29-c826-5743-bcbf-371413ab7da1",
+        "question_no": 45,
+        "prompt": "ls에 항상 -alF가 적용되도록 별칭 설정하는 명령은?",
+        "choices": [
+          "alias ls 'ls -alF'",
+          "alias ls='ls -alF'",
+          "unalias ls 'ls -alF'",
+          "unalias ls='ls -alF'"
+        ],
+        "answer_index": 1,
+        "explanation": "Bash 별칭은 alias 이름=값 형식으로 정의합니다. 공백이 포함된 ls -alF를 따옴표로 묶어 alias ls='ls -alF'로 설정하면 됩니다. unalias는 별칭을 제거하는 명령입니다.\n\n원본: 세트 B · 45번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-45"
+      },
+      {
+        "id": "65c4b688-a4f2-5a32-a4e4-1e6b6ffe9fa2",
+        "question_no": 46,
+        "prompt": "cat에서 개행·탭 등 비출력 문자를 확인하는 옵션은?",
+        "choices": [
+          "-a",
+          "-b",
+          "-n",
+          "-A"
+        ],
+        "answer_index": 3,
+        "explanation": "GNU cat의 -A는 -vET와 같은 기능으로 줄 끝을 $, 탭을 ^I처럼 표시하고 일부 비출력 문자도 눈에 보이게 합니다. -n은 모든 행 번호, -b는 비어 있지 않은 행의 번호를 붙입니다. Linux 옵션은 대소문자를 구별합니다.\n\n원본: 세트 B · 46번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-46"
+      },
+      {
+        "id": "1a271640-62c1-5eb8-bf0b-75c66b30bd73",
+        "question_no": 47,
+        "prompt": "현재 사용 중인 터미널 장치 파일명을 확인하는 명령은?",
+        "choices": [
+          "tty",
+          "stty",
+          "term",
+          "xterm"
+        ],
+        "answer_index": 0,
+        "explanation": "tty는 표준 입력에 연결된 터미널 장치 파일 이름을 보여 줍니다. stty는 터미널의 입력·출력 설정을 조회·변경하는 도구이고 xterm은 터미널 에뮬레이터입니다. 입력이 터미널이 아닌 경우 tty는 그 상태를 알려 줍니다.\n\n원본: 세트 B · 47번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-47"
+      },
+      {
+        "id": "941a5bfb-c7f5-56ce-8b0f-31f770874d5b",
+        "question_no": 48,
+        "prompt": "cron이 갱신한 DB로 파일을 빠르게 검색하는 명령은?",
+        "choices": [
+          "locate",
+          "grep",
+          "find",
+          "search"
+        ],
+        "answer_index": 0,
+        "explanation": "locate는 미리 구축된 파일 이름 데이터베이스를 조회하므로 파일시스템을 매번 순회하는 find보다 빠를 수 있습니다. 데이터베이스는 보통 updatedb로 갱신하며 cron이나 타이머로 예약할 수 있습니다. 갱신 이후 생성·삭제된 파일은 실제 상태와 다르게 보일 수 있습니다.\n\n원본: 세트 B · 48번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-48"
+      },
+      {
+        "id": "ca89a9bb-df9e-5392-b29a-d62afe7be1cd",
+        "question_no": 49,
+        "prompt": "/usr/local/src에서 cd .. 실행 시 이동 디렉터리는?",
+        "choices": [
+          "/",
+          "/usr/local",
+          "/usr/local/src",
+          "/home/kaituser"
+        ],
+        "answer_index": 1,
+        "explanation": "..는 현재 디렉터리의 바로 위를 뜻합니다. /usr/local/src의 부모는 /usr/local이므로 cd ..는 그곳으로 이동합니다. 루트로 이동하려면 cd /를 사용합니다.\n\n원본: 세트 B · 49번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-49"
+      },
+      {
+        "id": "bcbf861e-ffe7-58cf-a132-8569ff2938de",
+        "question_no": 50,
+        "prompt": "현재 터미널 외 다른 가상 터미널로 전환하는 키 조합은?",
+        "choices": [
+          "[Ctrl]+[PageUp]",
+          "[Ctrl]+[PageDown]",
+          "[ESC]+[F2]",
+          "[Alt]+[F2]"
+        ],
+        "answer_index": 3,
+        "explanation": "Linux 텍스트 가상 콘솔에서는 보통 Alt+F2로 두 번째 가상 콘솔로 전환합니다. 그래픽 세션에서는 보통 Ctrl+Alt+기능키 조합이 필요하며 데스크톱 설정에 따라 동작이 다릅니다. PDF의 ④는 텍스트 콘솔 환경을 전제로 합니다.\n\n복원 문항 확인사항: 텍스트 가상 콘솔 기준입니다. GUI에서는 보통 Ctrl+Alt+기능키이며 환경에 따라 다릅니다.\n\n원본: 세트 B · 50번 · PDF 5쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-b-50"
+      }
+    ]
+  },
+  {
+    "id": "8a7668c0-f6d5-5fd5-83b8-551265bcfc89",
+    "cert_id": "linux-2",
+    "area": "certification",
+    "title": "복원 C · 27문제",
+    "exam_year": null,
+    "source_label": "사용자 제공 복원 PDF C · © 꿈꾸는라이언 · 정답표 기준 · 출제연도·회차 미상",
+    "questions": [
+      {
+        "id": "fb0df4b9-6305-54f5-af9a-2c1ebcc6df19",
+        "question_no": 1,
+        "prompt": "cal로 올해 달력 전체를 출력하는 옵션은?",
+        "choices": [
+          "-a",
+          "-m",
+          "-s",
+          "-y"
+        ],
+        "answer_index": 3,
+        "explanation": "cal -y는 현재 연도의 전체 달력을 출력합니다. 별도로 연도를 지정해 cal 2026처럼 사용할 수도 있습니다. 옵션 의미는 구현마다 차이가 있을 수 있으므로 사용 중인 cal 매뉴얼을 함께 확인하세요.\n\n원본: 세트 C · 1번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-01"
+      },
+      {
+        "id": "1fd73a37-158a-5660-b285-93e4957e6c8b",
+        "question_no": 2,
+        "prompt": "재부팅 시 호출되는 런레벨을 담고 있는 파일은?",
+        "choices": [
+          "/boot/grub/grub.conf",
+          "/etc/runlevels",
+          "/etc/inittab",
+          "/boot/runlvels"
+        ],
+        "answer_index": 2,
+        "explanation": "전통적인 SysV init은 /etc/inittab에서 기본 실행수준 등을 읽습니다. 이 파일의 initdefault 항목은 보통 부팅 시 진입할 실행수준을 정합니다. systemd 기반 배포판에서는 주로 default.target을 사용하므로 현재 시스템에 /etc/inittab이 없을 수도 있습니다.\n\n복원 문항 확인사항: SysV init 기준이며 ‘기본 부팅 실행수준’과 ‘재부팅 실행수준 6’을 구별해야 합니다.\n\n원본: 세트 C · 2번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-02"
+      },
+      {
+        "id": "b1447cbf-22a6-5140-aaba-d3d0a468f84d",
+        "question_no": 3,
+        "prompt": "다른 호스트에 IP 데이터그램 도달 여부를 검사하는 응용은?",
+        "choices": [
+          "login",
+          "route",
+          "ping",
+          "nslookup"
+        ],
+        "answer_index": 2,
+        "explanation": "ping은 ICMP Echo 요청과 응답으로 상대 호스트의 도달 가능성과 왕복 시간을 검사합니다. route는 라우팅 경로, nslookup은 DNS 질의 도구입니다. 방화벽이 ICMP를 막으면 호스트가 동작 중이어도 ping에 응답하지 않을 수 있습니다.\n\n원본: 세트 C · 3번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-03"
+      },
+      {
+        "id": "97f2bc3d-6140-5906-88b0-7bd8b118ca62",
+        "question_no": 4,
+        "prompt": "1991년 6월 발표, 특허·소스 비공개를 막는 라이선스는?",
+        "choices": [
+          "GPL v1",
+          "GPL v2",
+          "GPL v3",
+          "LGPL"
+        ],
+        "answer_index": 1,
+        "explanation": "GPL v2는 1991년 6월에 발표된 GNU General Public License 버전입니다. GNU GPL은 프로그램의 사용·수정·재배포 자유를 보장하면서 배포 시 소스 제공 등의 조건을 둡니다. 수정만 하고 개인적으로 사용하는 경우와 외부에 배포하는 경우는 구별해야 합니다.\n\n원본: 세트 C · 4번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-04"
+      },
+      {
+        "id": "54d80331-68a6-593c-8d6b-edd26a75ff40",
+        "question_no": 5,
+        "prompt": "LGPL 라이선스 설명으로 틀린 것은?",
+        "choices": [
+          "독점 SW와 결합 가능.",
+          "LGPL 소스를 수정하면 공개해야.",
+          "소스 재배포 가능.",
+          "다른 코드와 결합 시 그 코드도 공개해야."
+        ],
+        "answer_index": 3,
+        "explanation": "LGPL은 조건을 충족하면 독점 프로그램과 라이브러리를 결합할 수 있도록 허용합니다. 결합했다는 이유만으로 모든 다른 코드를 LGPL로 공개해야 하는 것은 아니므로 ④가 틀립니다. LGPL 구성요소 자체의 수정본을 배포할 때는 그 소스 제공 등 라이선스 의무를 지켜야 합니다.\n\n복원 문항 확인사항: ②의 소스 제공 의무는 LGPL 구성요소를 수정하여 배포하는 등의 조건에서 발생합니다. 사적으로 수정한 모든 코드를 공개해야 한다는 뜻은 아닙니다.\n\n원본: 세트 C · 5번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-05"
+      },
+      {
+        "id": "a01dd4cb-1103-5588-8d6b-c353ff214d91",
+        "question_no": 6,
+        "prompt": "특정 명령을 주기적으로 반복 실행해 변화를 모니터링하는 명령은?",
+        "choices": [
+          "time",
+          "date",
+          "watch",
+          "strings"
+        ],
+        "answer_index": 2,
+        "explanation": "watch는 명령을 일정한 간격으로 반복 실행해 출력 변화를 관찰하는 도구입니다. 기본 간격은 일반적인 구현에서 2초이며 -n으로 변경할 수 있습니다. time은 실행 시간 측정, date는 날짜·시간, strings는 파일에서 출력 가능한 문자열을 찾습니다.\n\n원본: 세트 C · 6번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-06"
+      },
+      {
+        "id": "801a339e-1438-5ae4-8a11-3a6ee99d19fb",
+        "question_no": 7,
+        "prompt": "기존 파티션 크기를 줄여 공간을 확보하는 설치 메뉴는?",
+        "choices": [
+          "현재 시스템 축소하기",
+          "여유 공간 사용",
+          "사용자 레이아웃 만들기",
+          "기존 Linux 시스템 교체"
+        ],
+        "answer_index": 0,
+        "explanation": "‘현재 시스템 축소하기’는 기존 파일시스템·파티션의 크기를 줄여 설치 공간을 마련하는 선택입니다. ‘여유 공간 사용’은 이미 할당되지 않은 공간을 사용합니다. 축소 가능 여부는 파일시스템과 도구에 따라 달라지며 모든 시스템을 항상 축소할 수 있는 것은 아닙니다.\n\n원본: 세트 C · 7번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-07"
+      },
+      {
+        "id": "01107625-cd03-50ab-b8ca-a82122cc2270",
+        "question_no": 8,
+        "prompt": "리눅스 설치 시 나타나는 파일시스템 유형이 아닌 것은?",
+        "choices": [
+          "ext",
+          "ext2",
+          "vfat",
+          "physical volume(LVM)"
+        ],
+        "answer_index": 0,
+        "explanation": "PDF 정답은 옛 ext 형식을 가리키는 ①입니다. 문제는 특정 옛 설치 프로그램의 선택 메뉴를 묻는 것으로 보며, ext2·vfat·LVM 물리 볼륨은 당시 선택 항목으로 제시될 수 있었습니다. 다만 LVM 물리 볼륨은 엄밀한 의미에서 파일시스템 자체가 아니므로 문장에 모호함이 있습니다.\n\n복원 문항 확인사항: 문항 모호: LVM 물리 볼륨은 파일시스템 자체가 아니며 ext도 역사적으로 실재했습니다. 특정 옛 설치 메뉴를 묻는 의도로 PDF 정답 ①을 보존했습니다.\n\n원본: 세트 C · 8번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-08"
+      },
+      {
+        "id": "b72408be-b544-5724-8705-0b2a7f95fe20",
+        "question_no": 9,
+        "prompt": "grub.conf가 지워져 GRUB 부트 메뉴에서 설정을 직접 입력할 때\n쓰는 키는?",
+        "choices": [
+          "[a]",
+          "[b]",
+          "[c]",
+          "[e]"
+        ],
+        "answer_index": 2,
+        "explanation": "GRUB 메뉴에서 c는 명령줄 모드로 들어가는 키입니다. e는 선택한 메뉴 항목을 편집하는 데 사용합니다. 설정 파일이 없어 직접 부팅 명령을 입력하려는 상황이므로 이 문제에서는 c를 고릅니다.\n\n복원 문항 확인사항: grub.conf를 사용하던 GRUB Legacy 환경을 전제로 한 문항입니다.\n\n원본: 세트 C · 9번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-09"
+      },
+      {
+        "id": "babb6a2e-6525-5717-a2c6-41e86e3d03ee",
+        "question_no": 10,
+        "prompt": "명령 결과가 나머지 셋과 다른 것은?",
+        "choices": [
+          "telinit 6",
+          "shutdown -r now",
+          "reboot",
+          "init 0"
+        ],
+        "answer_index": 3,
+        "explanation": "telinit 6, shutdown -r now, reboot는 전통적인 환경에서 재부팅을 요청합니다. init 0은 정지·종료 실행수준으로 전환하므로 결과가 다릅니다. 숫자 0과 6을 각각 종료와 재부팅으로 구별하세요.\n\n원본: 세트 C · 10번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-10"
+      },
+      {
+        "id": "5caac981-4fe3-59af-bc80-0afc102734ae",
+        "question_no": 11,
+        "prompt": "로그인한 모든 사용자에게 메시지를 신속히 전달하는 명령은?",
+        "choices": [
+          "talk",
+          "mesg",
+          "wall",
+          "write"
+        ],
+        "answer_index": 2,
+        "explanation": "wall은 로그인한 사용자들의 터미널에 메시지를 일괄 전송하는 명령입니다. write는 특정 사용자 터미널로 메시지를 보내고, mesg는 메시지 수신 허용 여부를 제어합니다. talk는 사용자 간 대화용 프로그램입니다.\n\n원본: 세트 C · 11번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-11"
+      },
+      {
+        "id": "b9b5b3fd-0698-54c3-81c7-3fa7f849bae9",
+        "question_no": 12,
+        "prompt": "원격 타임 서버의 설정 시간을 확인(설정 X)하는 rdate 옵션은?",
+        "choices": [
+          "-s",
+          "-t",
+          "-e",
+          "-p"
+        ],
+        "answer_index": 3,
+        "explanation": "rdate -p는 원격 서버에서 읽은 시간을 출력하되 로컬 시스템 시간을 설정하지 않는 옵션입니다. 다른 옵션의 의미는 rdate 구현에 따라 다를 수 있으므로 시간을 바꾸지 않고 확인하려는 이 문제에서는 -p를 고릅니다. rdate는 오래된 시간 조회 도구이며 현대의 시간 동기화 도구와 구별해 학습하세요.\n\n원본: 세트 C · 12번 · PDF 1쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-12"
+      },
+      {
+        "id": "e4f3f560-611f-557a-a9b5-2eab858e8fbb",
+        "question_no": 13,
+        "prompt": "리눅스의 특징으로 틀린 것은?",
+        "choices": [
+          "POSIX 표준을 따르는 운영체제이다.",
+          "가상메모리 시스템을 지원하지 않는다.",
+          "멀티태스킹을 지원하며 네트워킹 기능이 뛰어나다.",
+          "GNU/GPL을 따르는 리눅스의 소스코드는 자유롭게 어느 누구나 사용, 변경, 배포가 가능하다."
+        ],
+        "answer_index": 1,
+        "explanation": "Linux는 가상메모리와 스왑을 지원하므로 ‘지원하지 않는다’는 ②가 틀립니다. 프로세스마다 가상 주소 공간을 제공하고 실제 메모리 매핑을 커널이 관리합니다. 멀티태스킹과 네트워크 기능도 Linux의 주요 기능입니다.\n\n원본: 세트 C · 13번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-13"
+      },
+      {
+        "id": "c4c93039-b38c-54ed-a17c-412462f5bae5",
+        "question_no": 14,
+        "prompt": "다음 리눅스에 관련 설명 중 틀린 것은?",
+        "choices": [
+          "리눅스는 멀티 태스킹과 멀티유저를 지원한다.",
+          "리눅스는 비선점 멀티태스킹을 지원한다.",
+          "리눅스는 여러 가지 종류의 배포판이 있다.",
+          "리눅스는 개발버전과 안정버전의 2가지 버전으로 발표가 되고 있다."
+        ],
+        "answer_index": 1,
+        "explanation": "Linux는 스케줄러가 실행 중인 작업의 CPU 사용을 중단하고 다른 작업을 실행할 수 있는 선점형 멀티태스킹을 지원합니다. 따라서 비선점 방식이라고 한 ②가 틀립니다. 개발·안정 버전 구분에 관한 ④는 오래된 커널 배포 관행을 설명한 표현입니다.\n\n복원 문항 확인사항: ④는 과거 커널 버전 구분 관행을 단순화한 표현입니다. 현대 릴리스 정책을 설명하는 절대 규칙은 아닙니다.\n\n원본: 세트 C · 14번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-14"
+      },
+      {
+        "id": "7f32e3f2-09fe-5b67-a75e-02a133eec0c9",
+        "question_no": 15,
+        "prompt": "다음 중 Linux의 특징이 아닌 것은?",
+        "choices": [
+          "OS 자체의 사이즈가 커서 많은 기능을 제공한다.",
+          "소프트웨어 비용이 저렴하다.",
+          "쉽게 최적화할 수 있다.",
+          "원격 관리가 용이하다."
+        ],
+        "answer_index": 0,
+        "explanation": "운영체제 크기가 크다는 것은 Linux를 구별하는 필수 특징이 아닙니다. 필요한 구성요소만 선택하여 작은 시스템부터 서버까지 다양한 형태로 구성할 수 있습니다. 저렴한 소프트웨어 비용, 최적화 가능성, 원격 관리는 일반적인 장점입니다.\n\n원본: 세트 C · 15번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-15"
+      },
+      {
+        "id": "e73e5969-e0f8-5e68-9c74-47d3e9c8b7ed",
+        "question_no": 16,
+        "prompt": "다음 중 커널의 역할과 목적으로 틀린 것은?",
+        "choices": [
+          "커널은 하드웨어의 입출력 처리를 담당하지 않는다.",
+          "커널은 모든 응용 프로그램의 실행 환경을 만들어 주고 관리한다.",
+          "커널은 좁은 의미의 운영체제다.",
+          "커널은 하드웨어를 관리한다."
+        ],
+        "answer_index": 0,
+        "explanation": "커널은 장치 드라이버 등을 통해 하드웨어와 입출력을 관리합니다. 따라서 입출력을 담당하지 않는다는 ①이 틀립니다. 프로세스 실행, 메모리, 파일시스템, 자원 접근을 관리하는 핵심 구성요소입니다.\n\n원본: 세트 C · 16번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-16"
+      },
+      {
+        "id": "699b8f12-0b68-508c-8e4b-f841c9385409",
+        "question_no": 17,
+        "prompt": "다음 중 리눅스 파일시스템의 특징에 해당하지 않는 것은?",
+        "choices": [
+          "윈도우와 마찬가지로 각 파티션마다 별도의 루트 파일시스템이 따로 존재한다.",
+          "리눅스에서 하나의 파일은 inode와 데이터 블록을 갖는다.",
+          "계층 구조의 파일 시스템이다.",
+          "디렉토리 파일의 데이터 블록에는 그 디렉토리 안에 들어 있는 파일들의 inode 값이 들어있다."
+        ],
+        "answer_index": 0,
+        "explanation": "Linux는 여러 파일시스템을 마운트해 하나의 / 아래 경로 트리로 연결합니다. 드라이브마다 서로 독립된 최상위 경로로만 사용한다는 ①이 틀립니다. 각 파일시스템 내부에는 자체 루트가 있지만 사용자는 마운트된 통합 경로로 접근합니다.\n\n복원 문항 확인사항: ①은 마운트된 경로 체계를 묻는 의도로 해석합니다. 각 파일시스템 내부에 루트가 존재한다는 사실과 구별하세요.\n\n원본: 세트 C · 17번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-17"
+      },
+      {
+        "id": "af979df7-d85b-5e9b-ae03-93a27559e558",
+        "question_no": 18,
+        "prompt": "LILO에 대한 설명으로 틀린 것은?",
+        "choices": [
+          "리눅스 로더를 의미한다.",
+          "네트워크 장치를 설정하는 프로그램이다.",
+          "여러 개의 운영체제를 선택할 수 있게 해주는 일종의 스위치이다.",
+          "하나의 시스템에 설치된 윈도우즈 2000과 리눅스를 선택하여 사용할 수 있게 해준다."
+        ],
+        "answer_index": 1,
+        "explanation": "LILO는 Linux Loader의 약자로 운영체제의 커널을 적재하는 부트로더입니다. 네트워크 장치 설정 도구가 아니므로 ②가 틀립니다. 적절히 설정하면 여러 운영체제 중 하나를 선택해 부팅할 수 있습니다.\n\n원본: 세트 C · 18번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-18"
+      },
+      {
+        "id": "c713f838-d053-5fbe-a047-9c244b4887d6",
+        "question_no": 19,
+        "prompt": "파티션에 대한 설명으로 틀린 것은?",
+        "choices": [
+          "운영체제에서 사용하도록 논리적으로 나뉘어진 하드 디스크의 각 구역을 말한다.",
+          "primary, extended, logical로 구분할 수 있다.",
+          "하나의 하드 디스크에 최대 세 개의 primary 파티션을 만들 수 있다.",
+          "extended 파티션 내에 여러 개의 logical 파티션을 만들 수 있다."
+        ],
+        "answer_index": 2,
+        "explanation": "MBR 파티션 테이블에는 기본 항목이 4개이므로 주 파티션은 최대 4개까지 가능합니다. 따라서 최대 3개라고 한 ③이 틀립니다. 확장 파티션 1개도 함께 쓰는 구성에서만 주 파티션이 최대 3개가 됩니다.\n\n원본: 세트 C · 19번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-19"
+      },
+      {
+        "id": "20096603-d5cf-50d0-88b4-ec85d6d6a379",
+        "question_no": 20,
+        "prompt": "일반적인 파티션 설정에 대한 설명으로 틀린 것은?",
+        "choices": [
+          "/는 root 파티션이다.",
+          "스왑 파티션은 용량 제한이 없다.",
+          "/home은 일반적으로 사용자 파일이 저장되는 디렉토리이다.",
+          "/usr은 각종 명령어와 라이브러리들이 설치되는 디렉토리이다."
+        ],
+        "answer_index": 1,
+        "explanation": "스왑 영역에도 운영체제·아키텍처·파일 형식·저장장치에 따른 크기 한계가 존재합니다. 따라서 용량 제한이 없다는 ②가 틀립니다. /home은 사용자 파일, /usr은 여러 명령·라이브러리 등이 위치하는 영역입니다.\n\n원본: 세트 C · 20번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-20"
+      },
+      {
+        "id": "a640be63-ef9b-541a-8b6d-4519ef789d0a",
+        "question_no": 21,
+        "prompt": "다음 중 E-IDE 타입의 디스크를 Secondary Slave에 연결했을\n경우에 인식하는 장치 파일명으로 알맞은 것은?",
+        "choices": [
+          "/dev/hda",
+          "/dev/hdb",
+          "/dev/hdc",
+          "/dev/hdd"
+        ],
+        "answer_index": 3,
+        "explanation": "옛 IDE 장치 이름에서 primary master는 hda, primary slave는 hdb, secondary master는 hdc, secondary slave는 hdd입니다. 따라서 /dev/hdd가 맞습니다. 현대의 SATA·NVMe 장치 이름은 이 규칙과 다릅니다.\n\n복원 문항 확인사항: 옛 IDE /dev/hd* 이름 기준입니다. SATA는 보통 /dev/sd*, NVMe는 /dev/nvme*를 사용합니다.\n\n원본: 세트 C · 21번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-21"
+      },
+      {
+        "id": "b63efcdb-d490-5029-a4d7-b8a9213dcbe1",
+        "question_no": 22,
+        "prompt": "다음 명령의 실행결과에 대한 설명으로 가장 적절한 것은?\nihd@ihd.or.kr:/etc$ users\nihd ihd hong linuxmaster",
+        "choices": [
+          "/etc 디렉토리에 대한 접근 권한이 있는 사용자들을 확인하고 있다.",
+          "시스템에 로그인한 사용자 계정을 조회하고 있다.",
+          "자신의 계정이 속해있는 그룹들을 조회하고 있다.",
+          "자신의 계정이 속해있는 그룹에 어떤 계정들이 있는지 조회하고 있다."
+        ],
+        "answer_index": 1,
+        "explanation": "users는 현재 로그인한 세션의 사용자 이름들을 나열합니다. ihd가 두 번 보이는 것은 같은 계정이 여러 세션으로 접속했을 수 있다는 뜻입니다. 디렉터리 접근 권한이나 그룹 구성원을 출력하는 명령이 아닙니다.\n\n원본: 세트 C · 22번 · PDF 2쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-22"
+      },
+      {
+        "id": "586bf2f1-2cbd-517c-b948-94ce5b412b03",
+        "question_no": 23,
+        "prompt": "ls 명령어를 사용하여 다음과 같은 출력 결과가 나오게 하기 위한 옵션은?",
+        "choices": [
+          "-c",
+          "-al",
+          "-d",
+          "-dl"
+        ],
+        "answer_index": 1,
+        "explanation": "숨김 파일과 .·..까지 나타나므로 -a가 필요하고, 권한·소유자·크기·시각이 보이는 긴 형식이므로 -l이 필요합니다. 이를 합친 -al이 정답입니다. -d는 디렉터리의 내용 대신 디렉터리 항목 자체를 표시하는 옵션입니다.\n\n원본: 세트 C · 23번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-23"
+      },
+      {
+        "id": "8ead0f7b-0d56-52c2-bba9-57c954338f2e",
+        "question_no": 24,
+        "prompt": "두 개의 파일명을 매개 변수로 사용하여 화면에 그 차이점을\n나열하는 명령어는?",
+        "choices": [
+          "find",
+          "break",
+          "diff",
+          "halt"
+        ],
+        "answer_index": 2,
+        "explanation": "diff는 두 파일의 내용을 비교해 차이가 있는 부분을 보여 줍니다. 주로 텍스트 행 단위 변경 내용을 확인할 때 사용합니다. find는 파일 검색, halt는 시스템 정지 명령입니다.\n\n원본: 세트 C · 24번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-24"
+      },
+      {
+        "id": "21351e60-02b8-5395-b0ab-55400f6afdb8",
+        "question_no": 25,
+        "prompt": "파일명이나 디렉토리명이 a인 파일과 디렉토리를 모두 찾고자 할\n때 사용하는 명령은?",
+        "choices": [
+          "locate / -name a",
+          "find / -name a",
+          "whereis / -name a",
+          "grep / -name a"
+        ],
+        "answer_index": 1,
+        "explanation": "find / -name a는 / 아래를 탐색하여 이름이 정확히 a인 항목을 찾습니다. -type으로 종류를 제한하지 않았으므로 파일과 디렉터리 모두 대상입니다. 접근 권한이 없는 경로에서는 오류 메시지가 나올 수 있습니다.\n\n원본: 세트 C · 25번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-25"
+      },
+      {
+        "id": "02db5c3e-65b0-57b7-a892-b773dd783125",
+        "question_no": 26,
+        "prompt": "다음은 파일의 링크에 관련된 설명이다. 옳지 않은 것을 고르시오.",
+        "choices": [
+          "링크란 두 개의 파일이 서로 내용(데이터 블록)을 공유하도록 하여 효율적으로 파일을 관리할 수 있게 하는 방법이다.",
+          "링크에는 하드 링크와 심볼릭 링크 2가지가 있다.",
+          "하드 링크는 디렉토리를, 심볼릭 링크는 일반 파일을 링크하는 데 사용한다.",
+          "심볼릭 링크는 ln 명령의 -s 옵션을 이용하여 수행한다."
+        ],
+        "answer_index": 2,
+        "explanation": "하드 링크는 같은 파일의 inode를 참조하며 일반 사용자는 디렉터리에 하드 링크를 만들 수 없습니다. 심볼릭 링크는 경로를 담고 있어 일반 파일과 디렉터리 모두 가리킬 수 있습니다. 따라서 두 링크의 대상을 반대로 제한한 ③이 틀립니다.\n\n복원 문항 확인사항: 심볼릭 링크는 경로를 가리키므로 ①처럼 두 종류의 링크가 항상 같은 데이터 블록을 직접 공유한다고 일반화하면 부정확합니다.\n\n원본: 세트 C · 26번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-26"
+      },
+      {
+        "id": "5dfaa2ef-d034-5f1d-8330-c469959d02b8",
+        "question_no": 27,
+        "prompt": "netstat 명령어에서 라우팅 테이블을 출력하는 옵션은?",
+        "choices": [
+          "-a",
+          "-c",
+          "-i",
+          "-r"
+        ],
+        "answer_index": 3,
+        "explanation": "netstat -r은 커널의 라우팅 테이블을 출력합니다. -i는 인터페이스 통계, -a는 대기·연결 소켓 등의 전체 목록, -c는 연속 출력을 뜻합니다. 현대 Linux에서는 ip route로 라우팅 정보를 확인할 수도 있습니다.\n\n원본: 세트 C · 27번 · PDF 3쪽",
+        "question_kind": "multiple_choice",
+        "source_id": "pdf-c-27"
+      }
+    ]
+  }
+]

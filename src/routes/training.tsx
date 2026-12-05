@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -90,6 +90,18 @@ function TrainingPage() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </a>
             </section>
+            <Link
+              to="/quiz"
+              search={{ cert: "linux-2" }}
+              className="block rounded-2xl border border-primary/20 bg-accent p-5 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="text-xs font-bold text-brand-green-ink">자격증 학습 바로가기</span>
+              <span className="mt-2 block text-lg font-extrabold">리눅스마스터 2급 1차</span>
+              <span className="mt-2 block text-sm text-muted-foreground">
+                주제별 개념 · OX · 복원 문제를 한곳에서
+              </span>
+              <span className="mt-3 block text-sm font-bold text-primary">리눅스 학습실 열기</span>
+            </Link>
             <section aria-labelledby="mode-heading">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 id="mode-heading" className="text-lg font-extrabold">
