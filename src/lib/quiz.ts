@@ -75,3 +75,28 @@ export async function loadTrainingSets(): Promise<QuizSet[]> {
   if (error) throw error;
   return z.array(quizSetSchema).parse(data ?? []);
 }
+
+export async function loadAvailableStudySets() {
+  const client = getSupabase();
+  if (!client) throw new Error("서버에 연결할 수 없어요.");
+  const { data, error } = await client
+    .from("quiz_sets")
+    .select("id,title,exam_year,source_label,cert_id,area,quiz_questions(count)")
+    .eq("status", "published")
+    .order("title");
+  if (error) throw error;
+  const rows = z
+    .array(
+      quizSetSchema.extend({
+        cert_id: z.string().nullable(),
+        area: z.enum(["certification", "training"]),
+        quiz_questions: z.array(z.object({ count: z.number() })),
+      }),
+    )
+    .parse(data ?? []);
+  return rows.filter((row) => (row.quiz_questions[0]?.count ?? 0) > 0);
+}
+export const availableStudyQuery = {
+  queryKey: ["available-study-sets"],
+  queryFn: loadAvailableStudySets,
+};

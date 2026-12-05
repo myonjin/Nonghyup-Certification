@@ -13,7 +13,7 @@ import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/quiz")({
   validateSearch: z.object({ cert: z.string().default("").catch("") }),
-  head: () => pageHead("자격증 퀴즈", "자격증별 문제를 풀고 해설을 확인하세요."),
+  head: () => pageHead("자격증 학습", "자격증별 문제를 풀고 해설을 확인하세요."),
   component: QuizPage,
 });
 function QuizPage() {
@@ -21,15 +21,15 @@ function QuizPage() {
   const cert = getCert(certId);
   return (
     <main>
-      <PageHeader title="자격증 퀴즈" description={cert?.name ?? "공부할 자격증을 선택해 주세요"} />
+      <PageHeader title="자격증 학습" description={cert?.name ?? "공부할 자격증을 선택해 주세요"} />
       <div className="space-y-4 px-4 pb-8 sm:px-5">
         <Link
-          to="/levels"
-          search={{ q: cert?.name ?? "" }}
+          to="/training"
+          search={{ area: "certification" }}
           className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary"
         >
           <ChevronLeft className="size-4" />
-          레벨표로
+          학습 목록으로
         </Link>
         {cert?.id === "linux-2" ? (
           <LinuxStudyLibrary />

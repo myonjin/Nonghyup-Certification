@@ -5,7 +5,7 @@ const TABS = [
   { to: "/calendar", label: "일정 달력", icon: CalendarDays, exact: false },
   { to: "/levels", label: "레벨표", icon: ListOrdered, exact: false },
   { to: "/", label: "내 레벨", icon: Trophy, exact: true },
-  { to: "/training", label: "통신연수", icon: BookOpen, exact: false },
+  { to: "/training", label: "학습", icon: BookOpen, exact: false },
   { to: "/me", label: "내정보", icon: UserRound, exact: false },
 ] as const;
 

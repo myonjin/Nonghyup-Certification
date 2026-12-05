@@ -1,5 +1,17 @@
+import { useQuery } from "@tanstack/react-query";
+import { availableStudyQuery } from "@/lib/quiz";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpen, CalendarDays, Check, ChevronDown, Plus, RotateCcw, Search, Star, X } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Plus,
+  RotateCcw,
+  Search,
+  Star,
+  X,
+} from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,7 +39,11 @@ const LEVEL_TABLE_TIERS = [...TIERS].sort((a, b) => a - b);
 
 export const Route = createFileRoute("/levels")({
   validateSearch: searchSchema,
-  head: () => pageHead("레벨표", `승진 점수가 인정되는 자격 ${CATALOG.length}종을 점수별로 찾아보고, 취득하면 오를 레벨을 확인하세요.`),
+  head: () =>
+    pageHead(
+      "레벨표",
+      `승진 점수가 인정되는 자격 ${CATALOG.length}종을 점수별로 찾아보고, 취득하면 오를 레벨을 확인하세요.`,
+    ),
   component: LevelsPage,
 });
 
@@ -50,8 +66,13 @@ function CatalogFilters({
   return (
     <div className="sticky top-0 z-20 border-b border-border/80 bg-background/95 px-4 pt-1 pb-3 backdrop-blur-sm sm:px-5">
       <div className="relative">
-        <label htmlFor={inputId} className="sr-only">자격 검색</label>
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-brand-blue" aria-hidden="true" />
+        <label htmlFor={inputId} className="sr-only">
+          자격 검색
+        </label>
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-brand-blue"
+          aria-hidden="true"
+        />
         <input
           ref={inputRef}
           id={inputId}
@@ -88,7 +109,11 @@ function CatalogFilters({
         ) : null}
       </div>
 
-      <div className="mt-2 grid grid-cols-6 gap-1 rounded-2xl bg-muted p-1" role="group" aria-label="점수별 보기">
+      <div
+        className="mt-2 grid grid-cols-6 gap-1 rounded-2xl bg-muted p-1"
+        role="group"
+        aria-label="점수별 보기"
+      >
         {[0, ...LEVEL_TABLE_TIERS].map((points) => (
           <button
             key={points}
@@ -96,7 +121,9 @@ function CatalogFilters({
             aria-pressed={search.tier === points}
             className={cn(
               "min-h-11 rounded-xl px-0.5 text-xs font-bold tabular-nums transition-colors outline-hidden hover:bg-background focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
-              search.tier === points ? "bg-background text-brand-blue shadow-xs" : "text-muted-foreground",
+              search.tier === points
+                ? "bg-background text-brand-blue shadow-xs"
+                : "text-muted-foreground",
             )}
             onClick={() => onChange({ tier: points })}
           >
@@ -115,10 +142,15 @@ function CatalogFilters({
           >
             <option value="">모든 분야</option>
             {CATEGORIES.map((category) => (
-              <option key={category} value={category}>{category}</option>
+              <option key={category} value={category}>
+                {category}
+              </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <ChevronDown
+            className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
         </label>
         <Button
           type="button"
@@ -126,7 +158,8 @@ function CatalogFilters({
           aria-pressed={search.saved}
           className={cn(
             "h-11 rounded-xl px-2.5 shadow-none sm:px-3",
-            search.saved && "border-brand-gold/60 bg-brand-gold-soft text-brand-gold-ink hover:bg-brand-gold-soft hover:text-brand-gold-ink",
+            search.saved &&
+              "border-brand-gold/60 bg-brand-gold-soft text-brand-gold-ink hover:bg-brand-gold-soft hover:text-brand-gold-ink",
           )}
           onClick={() => onChange({ saved: !search.saved })}
         >
@@ -145,7 +178,9 @@ function CertificateRow({
   saving,
   onWishlist,
   onRegister,
+  canStudy,
 }: {
+  canStudy: boolean;
   cert: Cert;
   gain: Gain;
   wished: boolean;
@@ -167,7 +202,10 @@ function CertificateRow({
           </p>
         </div>
         {owned ? (
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground" aria-hidden="true">
+          <span
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
+            aria-hidden="true"
+          >
             <Check className="size-4" />
           </span>
         ) : (
@@ -180,7 +218,10 @@ function CertificateRow({
               aria-pressed={wished}
               aria-label={wished ? `${cert.name} 퀘스트에서 빼기` : `${cert.name} 퀘스트에 담기`}
               title={wished ? "퀘스트에서 빼기" : "퀘스트에 담기"}
-              className={cn("text-muted-foreground", wished && "bg-brand-gold-soft text-brand-gold-ink hover:bg-brand-gold-soft")}
+              className={cn(
+                "text-muted-foreground",
+                wished && "bg-brand-gold-soft text-brand-gold-ink hover:bg-brand-gold-soft",
+              )}
               onClick={onWishlist}
             >
               <Star className={cn(wished && "fill-brand-gold")} aria-hidden="true" />
@@ -202,7 +243,17 @@ function CertificateRow({
 
       <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2">
         <GainBadge gain={gain} className="px-2 py-0.5 text-xs wrap-anywhere" />
-        <Link to="/quiz" search={{ cert: cert.id }} aria-label={`${cert.name} 퀴즈`} className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-xs font-bold text-brand-green-ink focus-visible:ring-2 focus-visible:ring-ring"><BookOpen className="size-4" aria-hidden="true" />퀴즈</Link>
+        {canStudy ? (
+          <Link
+            to="/quiz"
+            search={{ cert: cert.id }}
+            aria-label={`${cert.name} 공부하기`}
+            className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-xs font-bold text-brand-green-ink focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <BookOpen className="size-4" aria-hidden="true" />
+            공부하기
+          </Link>
+        ) : null}
         {hasCalendar ? (
           <Link
             to="/calendar"
@@ -220,6 +271,10 @@ function CertificateRow({
 }
 
 function LevelsPage() {
+  const available = useQuery(availableStudyQuery);
+  const studyIds = new Set(
+    (available.data ?? []).filter((s) => s.area === "certification").map((s) => s.cert_id),
+  );
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { user, ready } = useAuth();
@@ -240,7 +295,12 @@ function LevelsPage() {
   const waitingForWishlist = search.saved && (!ready || Boolean(user && wishlist.isPending));
 
   function updateFilters(patch: Partial<CatalogSearch>) {
-    void navigate({ to: ".", search: (previous) => ({ ...previous, ...patch }), replace: true, resetScroll: false });
+    void navigate({
+      to: ".",
+      search: (previous) => ({ ...previous, ...patch }),
+      replace: true,
+      resetScroll: false,
+    });
   }
 
   function resetFilters() {
@@ -254,12 +314,22 @@ function LevelsPage() {
 
       <div className="mx-4 flex min-h-13 items-center justify-between gap-2 sm:mx-5">
         <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="result-count">
-          {waitingForWishlist ? "담은 자격을 불러오는 중" : (
-            <><strong className="font-bold text-foreground">{results.length}개</strong> / 전체 {CATALOG.length}개</>
+          {waitingForWishlist ? (
+            "담은 자격을 불러오는 중"
+          ) : (
+            <>
+              <strong className="font-bold text-foreground">{results.length}개</strong> / 전체{" "}
+              {CATALOG.length}개
+            </>
           )}
         </p>
         {hasFilters ? (
-          <Button type="button" variant="ghost" className="h-11 shrink-0 px-2 text-brand-blue" onClick={resetFilters}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 shrink-0 px-2 text-brand-blue"
+            onClick={resetFilters}
+          >
             <RotateCcw aria-hidden="true" />
             필터 초기화
           </Button>
@@ -276,12 +346,30 @@ function LevelsPage() {
       ) : search.saved && wishlist.isError ? (
         <div className="mx-4 rounded-2xl border border-border p-4 sm:mx-5">
           <p className="text-sm text-muted-foreground">담은 자격을 불러오지 못했어요.</p>
-          <Button type="button" variant="ghost" className="mt-1 min-h-11 px-0 text-brand-blue" onClick={() => void wishlist.refetch()}>다시 시도</Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="mt-1 min-h-11 px-0 text-brand-blue"
+            onClick={() => void wishlist.refetch()}
+          >
+            다시 시도
+          </Button>
         </div>
       ) : results.length === 0 ? (
         <div className="mx-4 rounded-2xl border border-dashed border-border p-4 sm:mx-5">
-          <p className="text-sm text-muted-foreground">{search.saved && wishIds.size === 0 ? "아직 퀘스트에 담은 자격이 없어요." : "조건에 맞는 자격이 없어요."}</p>
-          <Button type="button" variant="ghost" className="mt-1 min-h-11 px-0 text-brand-blue" onClick={resetFilters}>전체 자격 보기</Button>
+          <p className="text-sm text-muted-foreground">
+            {search.saved && wishIds.size === 0
+              ? "아직 퀘스트에 담은 자격이 없어요."
+              : "조건에 맞는 자격이 없어요."}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            className="mt-1 min-h-11 px-0 text-brand-blue"
+            onClick={resetFilters}
+          >
+            전체 자격 보기
+          </Button>
         </div>
       ) : (
         <div className="space-y-5 px-4 pb-8 sm:px-5">
@@ -291,8 +379,15 @@ function LevelsPage() {
             return (
               <section key={points} aria-labelledby={`tier-${points}`}>
                 <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-                  <h2 id={`tier-${points}`} className="text-lg font-extrabold tracking-tight text-brand-green-ink">{formatPoints(points)}점</h2>
-                  <span className="text-xs font-semibold text-muted-foreground">{rows.length}개</span>
+                  <h2
+                    id={`tier-${points}`}
+                    className="text-lg font-extrabold tracking-tight text-brand-green-ink"
+                  >
+                    {formatPoints(points)}점
+                  </h2>
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    {rows.length}개
+                  </span>
                 </div>
                 <ul className="divide-y divide-border/70 rounded-2xl border border-border bg-card shadow-xs">
                   {rows.map((cert) => {
@@ -301,16 +396,23 @@ function LevelsPage() {
                       <CertificateRow
                         key={cert.id}
                         cert={cert}
+                        canStudy={studyIds.has(cert.id)}
                         gain={computeGain(ownedIds, cert.id)}
                         wished={wished}
-                        saving={setWishlisted.isPending && setWishlisted.variables?.certId === cert.id}
+                        saving={
+                          setWishlisted.isPending && setWishlisted.variables?.certId === cert.id
+                        }
                         onWishlist={() => {
                           if (!requireSignIn()) return;
                           setWishlisted.mutate(
                             { certId: cert.id, on: !wished },
                             {
-                              onSuccess: () => toast.success(wished ? "퀘스트에서 뺐습니다." : "퀘스트에 담았습니다."),
-                              onError: (error) => toast.error(`변경하지 못했습니다. ${error.message}`),
+                              onSuccess: () =>
+                                toast.success(
+                                  wished ? "퀘스트에서 뺐습니다." : "퀘스트에 담았습니다.",
+                                ),
+                              onError: (error) =>
+                                toast.error(`변경하지 못했습니다. ${error.message}`),
                             },
                           );
                         }}
