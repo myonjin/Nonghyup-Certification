@@ -2,11 +2,18 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
 } from "react";
 import type { QuizQuestion } from "./quiz";
+import {
+  StudySyncController,
+  supabaseStudyTransport,
+  type StudyCloudScope,
+  type CloudSnapshot,
+} from "./study-cloud";
 
 export type StudyRecord = {
   choice: number | null;
@@ -164,7 +171,7 @@ export function serializeStudyState(state: StudyState, questions: readonly QuizQ
 }
 
 /** Browser-local records are scoped by the caller's account, set, and selected mode. */
-export function useStudyProgress(storageKey: string, questions: QuizQuestion[]) {
+function useLocalStudyProgress(storageKey: string, questions: QuizQuestion[], enabled: boolean) {
   const signature = JSON.stringify(questions.map((q) => [q.id, questionFingerprint(q)]));
   const stableQuestions = useMemo(() => questions, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
   const [snapshot, setSnapshot] = useState<{
@@ -178,6 +185,7 @@ export function useStudyProgress(storageKey: string, questions: QuizQuestion[]) 
   const state = loaded ? snapshot.state : emptyStudyState();
 
   useEffect(() => {
+    if (!enabled) return;
     let next = emptyStudyState();
     let failed = false;
     try {
@@ -187,10 +195,11 @@ export function useStudyProgress(storageKey: string, questions: QuizQuestion[]) 
     }
     setSaveError(failed);
     setSnapshot({ key: storageKey, signature, state: next, dirty: false });
-  }, [storageKey, signature, stableQuestions]);
+  }, [storageKey, signature, stableQuestions, enabled]);
 
   useEffect(() => {
     if (
+      !enabled ||
       !snapshot ||
       !snapshot.dirty ||
       snapshot.key !== storageKey ||
@@ -203,7 +212,7 @@ export function useStudyProgress(storageKey: string, questions: QuizQuestion[]) 
     } catch {
       setSaveError(true);
     }
-  }, [snapshot, storageKey, signature, stableQuestions]);
+  }, [snapshot, storageKey, signature, stableQuestions, enabled]);
 
   const update: Dispatch<SetStateAction<StudyState>> = useCallback(
     (next) => {
@@ -218,4 +227,67 @@ export function useStudyProgress(storageKey: string, questions: QuizQuestion[]) 
   );
 
   return { state, update, loaded, saveError };
+}
+
+/** Signed-in records sync through RLS; guests retain browser-local storage only. */
+export function useStudyProgress(
+  storageKey: string,
+  questions: QuizQuestion[],
+  cloud?: StudyCloudScope,
+) {
+  const local = useLocalStudyProgress(storageKey, questions, !cloud);
+  const signature = JSON.stringify(questions.map((q) => [q.id, questionFingerprint(q)]));
+  const scopeKey = cloud
+    ? JSON.stringify([cloud.userId, cloud.setId, cloud.mode, storageKey, signature])
+    : "";
+  const stableQuestions = useMemo(() => questions, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cloudRef = useRef<StudySyncController | null>(null);
+  const [remote, setRemote] = useState<{ key: string; snapshot: CloudSnapshot } | null>(null);
+  useEffect(() => {
+    if (!cloud) return;
+    const scope = cloud;
+    // Access to localStorage itself can throw in privacy-restricted browsers.
+    const storage = {
+      getItem: (key: string) => window.localStorage.getItem(key),
+      setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
+    };
+    const controller = new StudySyncController(
+      storageKey,
+      stableQuestions,
+      storage,
+      supabaseStudyTransport(scope),
+    );
+    cloudRef.current = controller;
+    const publish = () => setRemote({ key: scopeKey, snapshot: controller.getSnapshot() });
+    publish();
+    const unsubscribe = controller.subscribe(publish);
+    void controller.start();
+    const retry = () => controller.retry();
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
+    return () => {
+      unsubscribe();
+      controller.stop();
+      if (cloudRef.current === controller) cloudRef.current = null;
+      window.removeEventListener("online", retry);
+      window.removeEventListener("focus", retry);
+    };
+  }, [scopeKey, stableQuestions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const update: Dispatch<SetStateAction<StudyState>> = useCallback(
+    (next) => cloudRef.current?.update(next),
+    [],
+  );
+  const retrySync = useCallback(() => cloudRef.current?.retry(), []);
+  if (!cloud) return { ...local, syncStatus: "local" as const, retrySync, loadError: false };
+  const snapshot =
+    remote?.key === scopeKey
+      ? remote.snapshot
+      : {
+          state: emptyStudyState(),
+          loaded: false,
+          saveError: false,
+          loadError: false,
+          syncStatus: "loading" as const,
+        };
+  return { ...snapshot, update, retrySync };
 }

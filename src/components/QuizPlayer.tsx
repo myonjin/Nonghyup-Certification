@@ -1,3 +1,4 @@
+import { StudySyncStatus } from "./StudySyncStatus";
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Check, RotateCcw, Play, ListChecks, Search } from "lucide-react";
 import { Button } from "./ui/button";
@@ -9,12 +10,18 @@ export function QuizPlayer({
   questions,
   onExit,
   storageKey,
+  cloud,
 }: {
   questions: QuizQuestion[];
   onExit: () => void;
   storageKey: string;
+  cloud?: { userId: string; setId: string; mode: "all" | "ox" | "multiple_choice" };
 }) {
-  const { state, update, loaded, saveError } = useStudyProgress(storageKey, questions);
+  const { state, update, loaded, saveError, syncStatus, retrySync, loadError } = useStudyProgress(
+    storageKey,
+    questions,
+    cloud,
+  );
   const [active, setActive] = useState(false);
   const [reviewFilter, setReviewFilter] = useState("wrong");
   const [search, setSearch] = useState("");
@@ -103,23 +110,28 @@ export function QuizPlayer({
     });
   }
   const savingNote = (
-    <p
-      role={saveError ? "alert" : undefined}
-      className={cn(
-        "text-xs leading-relaxed",
-        saveError ? "rounded-xl bg-destructive/10 p-3 text-destructive" : "text-muted-foreground",
-      )}
-    >
-      {saveError
-        ? "브라우저에 기록을 저장하지 못했어요. 현재 화면에서는 풀 수 있지만, 새로고침하면 기록이 사라질 수 있어요."
-        : "이 브라우저에 자동 저장돼요. 다른 기기와 동기화되지 않으며 브라우저 데이터 삭제 시 사라집니다. 로그인 계정과 비회원 기록은 별도로 관리해요."}
-    </p>
+    <StudySyncStatus status={syncStatus} saveError={saveError} onRetry={retrySync} />
   );
-  if (!loaded) return <p role="status">학습 기록을 불러오는 중…</p>;
+  if (!loaded)
+    return loadError ? (
+      <section className="space-y-3 rounded-3xl border bg-card p-5">
+        <h2 className="font-bold">학습 기록을 확인할 수 없어요</h2>
+        <p className="text-sm text-muted-foreground">
+          이전에 저장한 기록을 보호하기 위해 계정 연결 후 학습을 시작해요.
+        </p>
+        {savingNote}
+        <Button variant="ghost" onClick={onExit}>
+          문제집 목록으로
+        </Button>
+      </section>
+    ) : (
+      <p role="status">학습 기록을 불러오는 중…</p>
+    );
   if (active && round) {
     if (completed)
       return (
         <div className="space-y-4">
+          {savingNote}
           <section aria-label="퀴즈 결과" className="space-y-4 rounded-3xl border bg-card p-5">
             <span className="inline-flex rounded-full bg-accent px-3 py-1 text-sm font-bold text-brand-green-ink">
               이번 회차 완료
@@ -164,12 +176,12 @@ export function QuizPlayer({
               문제집 목록으로
             </Button>
           </section>
-          {savingNote}
         </div>
       );
     if (!question) return <Button onClick={() => setActive(false)}>학습 관리로</Button>;
     return (
       <div className="space-y-4">
+        {savingNote}
         <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" onClick={() => setActive(false)}>
             잠시 멈추기
@@ -284,7 +296,6 @@ export function QuizPlayer({
               : "정답 확인"}
           </Button>
         </section>
-        {savingNote}
       </div>
     );
   }
@@ -302,6 +313,7 @@ export function QuizPlayer({
   });
   return (
     <div className="space-y-5">
+      {savingNote}
       <section className="rounded-3xl bg-[#087548] p-5 text-white">
         <p className="text-sm font-semibold text-white/85">내 학습 현황</p>
         <h2 className="mt-2 text-2xl font-extrabold">
@@ -515,7 +527,6 @@ export function QuizPlayer({
           </p>
         )}
       </section>
-      {savingNote}
       <Button variant="ghost" className="w-full" onClick={onExit}>
         문제집 목록으로
       </Button>

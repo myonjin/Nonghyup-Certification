@@ -43,6 +43,7 @@ export function QuizSession({
         <QuizPlayer
           key={storageKey}
           storageKey={storageKey}
+          {...(user ? { cloud: { userId: user.id, setId: set.id, mode } } : {})}
           questions={query.data}
           onExit={onExit}
         />
