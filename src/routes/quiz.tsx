@@ -4,7 +4,6 @@ import { z } from "zod";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { LinuxStudyLibrary } from "@/components/LinuxStudyLibrary";
-import { PrivateCreditStudy } from "@/components/PrivateCreditStudy";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
@@ -61,8 +60,6 @@ function QuizPage() {
         )}
         {cert?.id === "linux-2" ? (
           <LinuxStudyLibrary selectedId={selectedId} onSelect={selectSet} />
-        ) : cert?.id === "credit-manager" && !selectedId ? (
-          <PrivateCreditStudy />
         ) : cert ? (
           <QuizLibrary
             key={cert.id}

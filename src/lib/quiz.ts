@@ -40,7 +40,7 @@ export async function loadQuizSets(certId: string): Promise<QuizSet[]> {
     .eq("area", "certification")
     .eq("status", "published")
     .order("exam_year", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false });
+    .order("title", { ascending: true });
   if (error) throw error;
   return z.array(quizSetSchema).parse(data ?? []);
 }
