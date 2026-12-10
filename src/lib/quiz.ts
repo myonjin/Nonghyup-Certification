@@ -32,19 +32,32 @@ export function quizResult(questions: readonly QuizQuestion[], answers: readonly
   const wrong = questions.filter((q, index) => answers[index] !== q.answer_index);
   return { correct: questions.length - wrong.length, total: questions.length, wrong };
 }
-export async function loadQuizSets(certId: string): Promise<QuizSet[]> {
+const countedQuizSetSchema = quizSetSchema.extend({
+  quiz_questions: z.array(z.object({ count: z.number().int().nonnegative() })),
+});
+export type CountedQuizSet = QuizSet & { count: number };
+
+export async function loadQuizSets(certId: string): Promise<CountedQuizSet[]> {
   const client = getSupabase();
   if (!client) throw new Error("서버 연결을 확인해 주세요.");
   const { data, error } = await client
     .from("quiz_sets")
-    .select("id,title,exam_year,source_label")
+    .select("id,title,exam_year,source_label,quiz_questions(count)")
     .eq("cert_id", certId)
     .eq("area", "certification")
     .eq("status", "published")
     .order("exam_year", { ascending: false, nullsFirst: false })
     .order("title", { ascending: true });
   if (error) throw error;
-  return z.array(quizSetSchema).parse(data ?? []);
+  const sets = z.array(countedQuizSetSchema).parse(data ?? []);
+  const counts = new Map(sets.map((set) => [set.id, set.quiz_questions[0]?.count ?? 0]));
+  return sets.map(({ quiz_questions, ...set }) => {
+    const collection = collections.find((item) => item.id === set.id);
+    const count = collection
+      ? collection.members.reduce((total, id) => total + (counts.get(id) ?? 0), 0)
+      : (quiz_questions[0]?.count ?? 0);
+    return { ...set, count };
+  });
 }
 export async function loadQuizQuestions(
   setId: string,
