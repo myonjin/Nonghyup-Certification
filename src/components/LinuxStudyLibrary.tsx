@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, Search } from "lucide-react";
 import { QuizSession } from "./QuizSession";
 import { Button } from "./ui/button";
-import { loadQuizSets } from "@/lib/quiz";
+import { isQuizCollection, loadQuizSets } from "@/lib/quiz";
 import manifest from "@/lib/linux-study-sets.json";
 
 export function LinuxStudyLibrary({
@@ -21,13 +21,16 @@ export function LinuxStudyLibrary({
   });
   const sets = [...(query.data ?? [])].sort((a, b) => {
     const index = (id: string) => {
+      if (isQuizCollection(id)) return -1;
       const i = manifest.findIndex((m) => m.id === id);
       return i < 0 ? manifest.length : i;
     };
     return index(a.id) - index(b.id);
   });
   const filtered = sets.filter((s) => {
-    const kind = manifest.find((m) => m.id === s.id)?.kind;
+    const kind = isQuizCollection(s.id)
+      ? "multiple_choice"
+      : manifest.find((m) => m.id === s.id)?.kind;
     return (
       (mode === "all" || kind === mode) &&
       s.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())

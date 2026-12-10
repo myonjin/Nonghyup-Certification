@@ -7,7 +7,7 @@ import { LinuxStudyLibrary } from "@/components/LinuxStudyLibrary";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
-import { loadQuizSets } from "@/lib/quiz";
+import { isQuizCollection, loadQuizSets } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/quiz")({
@@ -114,25 +114,27 @@ function QuizLibrary({
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        공부할 문제집을 선택하세요. 한 번에 최대 100문제를 풀어요.
+        기출 전체를 이어 풀거나 원하는 회차와 과목을 골라 보세요.
       </p>
       <ul className="space-y-3">
-        {query.data.map((set) => (
-          <li key={set.id}>
-            <button
-              type="button"
-              className="w-full rounded-2xl border bg-card p-4 text-left focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => onSelect(set.id)}
-            >
-              <span className="block font-bold">{set.title}</span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {set.exam_year ? `${set.exam_year}년 · ` : ""}
-                {set.source_label}
-              </span>
-              <span className="mt-3 block text-sm font-bold text-primary">학습 관리</span>
-            </button>
-          </li>
-        ))}
+        {[...query.data]
+          .sort((a, b) => Number(isQuizCollection(b.id)) - Number(isQuizCollection(a.id)))
+          .map((set) => (
+            <li key={set.id}>
+              <button
+                type="button"
+                className="w-full rounded-2xl border bg-card p-4 text-left focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => onSelect(set.id)}
+              >
+                <span className="block font-bold">{set.title}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {set.exam_year ? `${set.exam_year}년 · ` : ""}
+                  {set.source_label}
+                </span>
+                <span className="mt-3 block text-sm font-bold text-primary">학습 관리</span>
+              </button>
+            </li>
+          ))}
       </ul>
     </>
   );

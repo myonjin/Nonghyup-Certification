@@ -1,3 +1,5 @@
+import collections from "./quiz-collections.json";
+export const isQuizCollection = (id: string) => collections.some((c) => c.id === id);
 import { z } from "zod";
 import { getSupabase } from "./supabase";
 
@@ -48,6 +50,11 @@ export async function loadQuizQuestions(
   setId: string,
   mode: "all" | "ox" | "multiple_choice" = "all",
 ): Promise<QuizQuestion[]> {
+  const collection = collections.find((c) => c.id === setId);
+  if (collection) {
+    const parts = await Promise.all(collection.members.map((id) => loadQuizQuestions(id, mode)));
+    return parts.flat().map((question, index) => ({ ...question, question_no: index + 1 }));
+  }
   const client = getSupabase();
   if (!client) throw new Error("서버 연결을 확인해 주세요.");
   // Bounded practice sessions; large source sets can be split into named parts.
