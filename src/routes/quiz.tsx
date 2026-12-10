@@ -4,6 +4,7 @@ import { z } from "zod";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { LinuxStudyLibrary } from "@/components/LinuxStudyLibrary";
+import { PrivateCreditStudy } from "@/components/PrivateCreditStudy";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
@@ -37,8 +38,31 @@ function QuizPage() {
           <ChevronLeft className="size-4" />
           학습 목록으로
         </Link>
+        {cert?.id === "credit-manager" && (
+          <details className="rounded-2xl border bg-card p-4 text-sm">
+            <summary className="cursor-pointer font-bold">신용관리사 기출 학습 안내</summary>
+            <div className="mt-3 space-y-3 leading-relaxed text-muted-foreground">
+              <p>
+                회차와 과목을 골라 공부하세요. 문제집마다 이어서 풀기, 오답 풀기, 북마크를 이용할 수
+                있어요. 문제와 정답은 제공된 시험 자료를 따르며, 해설은 학습을 돕기 위해 별도로
+                작성했어요.
+              </p>
+              <p>
+                법령·금액·기간은 출제연도 기준이에요. 최신 시험을 준비할 때는 개정 내용을 함께
+                확인해 주세요.
+              </p>
+              <p>
+                문제 속 약칭: 신용정보법은 「신용정보의 이용 및 보호에 관한 법률」, 채권추심법은
+                「채권의 공정한 추심에 관한 법률」, 개인채무자보호법은 「개인금융채권의 관리 및
+                개인금융채무자의 보호에 관한 법률」을 뜻해요.
+              </p>
+            </div>
+          </details>
+        )}
         {cert?.id === "linux-2" ? (
           <LinuxStudyLibrary selectedId={selectedId} onSelect={selectSet} />
+        ) : cert?.id === "credit-manager" && !selectedId ? (
+          <PrivateCreditStudy />
         ) : cert ? (
           <QuizLibrary
             key={cert.id}

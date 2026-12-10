@@ -82,6 +82,16 @@ function StudyPage() {
             <TabsTrigger value="certification">자격증</TabsTrigger>
             <TabsTrigger value="training">통신연수</TabsTrigger>
           </TabsList>
+          {area === "certification" && (
+            <Link
+              to="/quiz"
+              search={{ cert: "credit-manager", set: "" }}
+              className="block rounded-xl border p-3 text-sm font-bold text-primary"
+            >
+              신용관리사 · 내 문제집 열기
+            </Link>
+          )}
+
           {selected ? (
             <div className="mt-5 space-y-4">
               <Button variant="ghost" onClick={() => selectSet("")}>
