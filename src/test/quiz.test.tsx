@@ -41,23 +41,20 @@ describe("quiz foundation", () => {
   it("requires a choice, locks submitted answers, shows explanations and retries only mistakes", () => {
     render(<QuizPlayer storageKey="test-study" questions={questions} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
-    expect(screen.getByRole("button", { name: "정답 확인" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "정답 확인" })).not.toBeInTheDocument();
     expect(screen.queryByText("테스트 해설 A")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("1. 선택 A"));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
-    expect(screen.getByLabelText("2. 선택 B")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "1. 선택 A" }));
+    expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeDisabled();
     expect(screen.getByText("테스트 해설 A")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
-    expect(screen.getByRole("button", { name: "정답 확인" })).toBeDisabled();
-    fireEvent.click(screen.getByLabelText("1. 선택 C"));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    expect(screen.queryByRole("button", { name: "정답 확인" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "1. 선택 C" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("1 / 2 정답")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "틀린 1문제 다시 풀기" }));
     expect(screen.getByText("테스트 문제 A")).toBeVisible();
     expect(screen.queryByText("테스트 문제 B")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("2. 선택 B"));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "2. 선택 B" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
     expect(screen.queryByRole("button", { name: /틀린.*다시/ })).not.toBeInTheDocument();
@@ -81,14 +78,12 @@ describe("OX practice", () => {
   it("grades OX and allows correcting a wrong answer in retry", () => {
     render(<QuizPlayer storageKey="test-study" questions={[ox]} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "X" }));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "X" }));
     expect(screen.getByText("정답: O")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("0 / 1 정답")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "틀린 1문제 다시 풀기" }));
-    fireEvent.click(screen.getByRole("radio", { name: "O" }));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "O" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
   });
@@ -101,18 +96,19 @@ describe("study management", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
     fireEvent.click(screen.getByRole("button", { name: "북마크" }));
-    fireEvent.click(screen.getByLabelText("1. 선택 A"));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "1. 선택 A" }));
     view.unmount();
     render(<QuizPlayer storageKey="resume-study" questions={questions} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /이어서 풀기/ }));
-    expect(screen.getByLabelText("1. 선택 A")).toBeChecked();
-    expect(screen.getByLabelText("2. 선택 B")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "1. 선택 A" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeDisabled();
     expect(screen.getByText("테스트 해설 A")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "잠시 멈추기" }));
     fireEvent.click(screen.getByRole("button", { name: /오답 풀기/ }));
-    fireEvent.click(screen.getByLabelText("2. 선택 B"));
-    fireEvent.click(screen.getByRole("button", { name: "정답 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: "2. 선택 B" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     fireEvent.click(screen.getByRole("button", { name: "학습 관리로" }));
     expect(screen.getByRole("button", { name: /오답 풀기/ })).toBeDisabled();

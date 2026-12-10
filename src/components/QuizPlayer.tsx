@@ -84,21 +84,21 @@ export function QuizPlayer({
       };
     });
   }
-  function checkAnswer() {
+  function submitAnswer(questionId: string, choice: number) {
     update((s) => {
       const r = s.round;
-      if (!r || r.checked || r.choice === null) return s;
-      const q = byId.get(r.ids[r.answers.length] ?? "");
+      if (!r || r.checked || r.ids[r.answers.length] !== questionId) return s;
+      const q = byId.get(questionId);
       if (!q) return s;
       const previous = s.records[q.id];
-      const correct = r.choice === q.answer_index;
+      const correct = choice === q.answer_index;
       return {
         ...s,
-        round: { ...r, answers: [...r.answers, r.choice], checked: true },
+        round: { ...r, answers: [...r.answers, choice], choice, checked: true },
         records: {
           ...s.records,
           [q.id]: {
-            choice: r.choice,
+            choice,
             correct,
             attempts: (previous?.attempts ?? 0) + 1,
             wrongAttempts: (previous?.wrongAttempts ?? 0) + Number(!correct),
@@ -225,10 +225,14 @@ export function QuizPlayer({
           >
             <legend className="sr-only">정답 선택</legend>
             {question.choices.map((text, i) => (
-              <label
+              <button
                 key={i}
+                type="button"
+                disabled={round.checked}
+                aria-pressed={round.choice === i}
+                onClick={() => submitAnswer(question.id, i)}
                 className={cn(
-                  "flex cursor-pointer gap-3 rounded-2xl border-2 p-4 transition-colors",
+                  "flex w-full gap-3 rounded-2xl border-2 p-4 text-left transition-colors enabled:cursor-pointer enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   question.question_kind === "ox"
                     ? "min-h-28 flex-col items-center justify-center"
                     : "min-h-14 items-start",
@@ -241,13 +245,6 @@ export function QuizPlayer({
                         : "border-border",
                 )}
               >
-                <input
-                  className="mt-1 size-4 shrink-0 accent-primary"
-                  type="radio"
-                  name={question.id}
-                  checked={round.choice === i}
-                  onChange={() => changeRound((r) => ({ ...r, choice: i }))}
-                />
                 <span
                   className={
                     question.question_kind === "ox"
@@ -258,9 +255,9 @@ export function QuizPlayer({
                   {question.question_kind === "ox" ? text : `${i + 1}. ${text}`}
                 </span>
                 {round.checked && i === question.answer_index ? (
-                  <Check className="size-5 shrink-0 text-brand-green-ink" aria-label="정답" />
+                  <Check className="size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
                 ) : null}
-              </label>
+              </button>
             ))}
           </fieldset>
           {round.checked ? (
@@ -279,22 +276,15 @@ export function QuizPlayer({
               </p>
             </div>
           ) : null}
-          <Button
-            size="touch"
-            className="w-full"
-            disabled={round.choice === null}
-            onClick={() =>
-              round.checked
-                ? changeRound((r) => ({ ...r, checked: false, choice: null }))
-                : checkAnswer()
-            }
-          >
-            {round.checked
-              ? round.answers.length === round.ids.length
-                ? "결과 보기"
-                : "다음 문제"
-              : "정답 확인"}
-          </Button>
+          {round.checked && (
+            <Button
+              size="touch"
+              className="w-full"
+              onClick={() => changeRound((r) => ({ ...r, checked: false, choice: null }))}
+            >
+              {round.answers.length === round.ids.length ? "결과 보기" : "다음 문제"}
+            </Button>
+          )}
         </section>
       </div>
     );
