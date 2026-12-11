@@ -32,6 +32,8 @@ export function QuizPlayer({
   const [shuffle, setShuffle] = useState(false);
   const [limit, setLimit] = useState("all");
   const heading = useRef<HTMLHeadingElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const revealNextButton = useRef(false);
   const round = state.round;
   const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
   const roundIds = round?.ids;
@@ -53,9 +55,20 @@ export function QuizPlayer({
   const completed = !!round && !round.checked && round.answers.length === round.ids.length;
   const index = round ? round.answers.length - (round.checked ? 1 : 0) : 0;
   const question = roundQuestions[index];
+  const choice = round?.choice ?? null;
   useEffect(() => {
     if (active) heading.current?.focus();
   }, [active, index, completed]);
+  useEffect(() => {
+    if (!revealNextButton.current) return;
+    revealNextButton.current = false;
+    nextButton.current?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }, [choice, question?.id]);
 
   function begin(pool: QuizQuestion[], label: string) {
     const ids = pool.map((q) => q.id);
@@ -72,9 +85,6 @@ export function QuizPlayer({
     }));
     setActive(true);
     window.scrollTo({ top: 0, behavior: "instant" });
-  }
-  function changeRound(change: (r: StudyRound) => StudyRound) {
-    update((s) => (s.round ? { ...s, round: change(s.round) } : s));
   }
   function bookmark(id: string) {
     update((s) => {
@@ -95,21 +105,32 @@ export function QuizPlayer({
       };
     });
   }
-  function submitAnswer(questionId: string, choice: number) {
+  function toggleAnswer(questionId: string, selected: number) {
     update((s) => {
       const r = s.round;
       if (!r || r.checked || r.ids[r.answers.length] !== questionId) return s;
-      const q = byId.get(questionId);
-      if (!q) return s;
+      if (r.choice !== null && r.choice !== selected) return s;
+      return { ...s, round: { ...r, choice: r.choice === selected ? null : selected } };
+    });
+  }
+  function advance(q: QuizQuestion) {
+    update((s) => {
+      const r = s.round;
+      if (!r || r.choice === null || r.ids[r.answers.length - Number(r.checked)] !== q.id) return s;
+
+      const next: StudyRound = { ...r, choice: null, checked: false };
+      // Rounds saved by older versions already recorded checked answers.
+      if (r.checked) return { ...s, round: next };
+
       const previous = s.records[q.id];
-      const correct = choice === q.answer_index;
+      const correct = r.choice === q.answer_index;
       return {
         ...s,
-        round: { ...r, answers: [...r.answers, choice], choice, checked: true },
+        round: { ...next, answers: [...r.answers, r.choice] },
         records: {
           ...s.records,
           [q.id]: {
-            choice,
+            choice: r.choice,
             correct,
             attempts: (previous?.attempts ?? 0) + 1,
             wrongAttempts: (previous?.wrongAttempts ?? 0) + Number(!correct),
@@ -233,7 +254,6 @@ export function QuizPlayer({
             {question.prompt}
           </h2>
           <fieldset
-            disabled={round.checked}
             className={question.question_kind === "ox" ? "grid grid-cols-2 gap-3" : "space-y-3"}
           >
             <legend className="sr-only">정답 선택</legend>
@@ -241,21 +261,22 @@ export function QuizPlayer({
               <button
                 key={i}
                 type="button"
-                disabled={round.checked}
-                aria-pressed={round.choice === i}
-                onClick={() => submitAnswer(question.id, i)}
+                disabled={round.checked || (choice !== null && choice !== i)}
+                aria-pressed={choice === i}
+                onClick={(event) => {
+                  revealNextButton.current = choice === null && event.detail > 0;
+                  toggleAnswer(question.id, i);
+                }}
                 className={cn(
                   "flex w-full gap-3 rounded-2xl border-2 p-4 text-left transition-colors enabled:cursor-pointer enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   question.question_kind === "ox"
                     ? "min-h-28 flex-col items-center justify-center"
                     : "min-h-14 items-start",
-                  round.checked && i === question.answer_index
+                  choice !== null && i === question.answer_index
                     ? "border-brand-green bg-accent"
-                    : round.checked && round.choice === i
+                    : choice === i
                       ? "border-destructive/60 bg-destructive/5"
-                      : round.choice === i
-                        ? "border-primary bg-secondary"
-                        : "border-border",
+                      : "border-border",
                 )}
               >
                 <span
@@ -267,37 +288,44 @@ export function QuizPlayer({
                 >
                   {question.question_kind === "ox" ? text : `${i + 1}. ${text}`}
                 </span>
-                {round.checked && i === question.answer_index ? (
+                {choice !== null && i === question.answer_index ? (
                   <Check className="size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
                 ) : null}
               </button>
             ))}
           </fieldset>
-          {round.checked ? (
-            <div role="status" className="space-y-2 rounded-2xl bg-accent p-4">
-              <p className="font-bold text-accent-foreground">
-                {round.choice === question.answer_index
-                  ? "정답이에요!"
-                  : "오답 노트에 담았어요. 해설을 확인해 보세요."}
-              </p>
-              <p className="text-sm font-semibold">
-                정답: {question.question_kind === "ox" ? "" : `${question.answer_index + 1}번 · `}
-                {question.choices[question.answer_index]}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                {question.explanation || "해설이 아직 등록되지 않았어요."}
-              </p>
-            </div>
+          {choice !== null ? (
+            <>
+              <div role="status" className="space-y-1 rounded-2xl bg-accent p-4">
+                <p className="font-bold text-accent-foreground">
+                  {choice === question.answer_index ? "정답이에요!" : "틀렸어요."}
+                </p>
+                <p className="text-sm font-semibold">
+                  정답:{" "}
+                  {question.question_kind === "ox"
+                    ? question.choices[question.answer_index]
+                    : `${question.answer_index + 1}번`}
+                </p>
+                {!round.checked ? (
+                  <p className="text-sm text-muted-foreground">고른 답을 다시 누르면 취소돼요.</p>
+                ) : null}
+              </div>
+              <Button
+                ref={nextButton}
+                size="touch"
+                className="w-full scroll-mb-2"
+                onClick={() => advance(question)}
+              >
+                {index + 1 === round.ids.length ? "결과 보기" : "다음 문제"}
+              </Button>
+              <div className="space-y-1 rounded-2xl bg-muted p-4">
+                <p className="text-sm font-bold">해설</p>
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                  {question.explanation || "해설이 아직 등록되지 않았어요."}
+                </p>
+              </div>
+            </>
           ) : null}
-          {round.checked && (
-            <Button
-              size="touch"
-              className="w-full"
-              onClick={() => changeRound((r) => ({ ...r, checked: false, choice: null }))}
-            >
-              {round.answers.length === round.ids.length ? "결과 보기" : "다음 문제"}
-            </Button>
-          )}
         </section>
       </div>
     );

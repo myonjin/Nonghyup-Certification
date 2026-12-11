@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizPlayer } from "@/components/QuizPlayer";
-import { serializeStudyState } from "@/lib/study-progress";
+import { parseStudyState, serializeStudyState } from "@/lib/study-progress";
 import { quizQuestionSchema, quizResult, type QuizQuestion } from "@/lib/quiz";
 
 beforeEach(() => localStorage.clear());
@@ -39,15 +39,28 @@ describe("quiz foundation", () => {
       wrong: [questions[1]],
     });
   });
-  it("requires a choice, locks submitted answers, shows explanations and retries only mistakes", () => {
+  it("shows feedback immediately, lets the selected answer be cleared, and retries only mistakes", () => {
     render(<QuizPlayer storageKey="test-study" questions={questions} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
     expect(screen.queryByRole("button", { name: "정답 확인" })).not.toBeInTheDocument();
     expect(screen.queryByText("테스트 해설 A")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "1. 선택 A" }));
+    const wrongChoice = screen.getByRole("button", { name: "1. 선택 A" });
+    fireEvent.click(wrongChoice);
+    expect(wrongChoice).toBeEnabled();
+    expect(wrongChoice).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeDisabled();
     expect(screen.getByText("테스트 해설 A")).toBeVisible();
+    fireEvent.click(wrongChoice);
+    expect(wrongChoice).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeEnabled();
+    expect(screen.queryByText("테스트 해설 A")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "다음 문제" })).not.toBeInTheDocument();
+    expect(parseStudyState(localStorage.getItem("test-study"), questions).records).toEqual({});
+    fireEvent.click(wrongChoice);
     fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
+    expect(
+      parseStudyState(localStorage.getItem("test-study"), questions).records[questions[0]!.id],
+    ).toMatchObject({ attempts: 1, wrongAttempts: 1 });
     expect(screen.queryByRole("button", { name: "정답 확인" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "1. 선택 C" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
@@ -91,7 +104,7 @@ describe("OX practice", () => {
 });
 
 describe("study management", () => {
-  it("resumes checked answers after remount and retains bookmarks and history on new rounds", () => {
+  it("resumes provisional answers after remount and retains bookmarks and history on new rounds", () => {
     const view = render(
       <QuizPlayer storageKey="resume-study" questions={questions} onExit={vi.fn()} />,
     );
@@ -107,6 +120,7 @@ describe("study management", () => {
     );
     expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeDisabled();
     expect(screen.getByText("테스트 해설 A")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
     fireEvent.click(screen.getByRole("button", { name: "잠시 멈추기" }));
     fireEvent.click(screen.getByRole("button", { name: /오답 풀기/ }));
     fireEvent.click(screen.getByRole("button", { name: "2. 선택 B" }));
@@ -119,6 +133,44 @@ describe("study management", () => {
     expect(screen.getByRole("button", { name: "북마크" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "잠시 멈추기" }));
     expect(screen.getByText("2회 풀이 · 누적 오답 1회 · 최근 정답")).toBeVisible();
+  });
+
+  it("advances a legacy checked answer without counting its attempt again", () => {
+    const [first, second] = questions as [QuizQuestion, QuizQuestion];
+    localStorage.setItem(
+      "legacy-study",
+      serializeStudyState(
+        {
+          records: {
+            [first.id]: {
+              choice: 0,
+              correct: false,
+              attempts: 1,
+              wrongAttempts: 1,
+              bookmarked: false,
+              updatedAt: "2026-12-11T00:00:00Z",
+            },
+          },
+          round: {
+            ids: [first.id, second.id],
+            answers: [0],
+            checked: true,
+            choice: 0,
+            label: "기존 회차",
+          },
+        },
+        questions,
+      ),
+    );
+    render(<QuizPlayer storageKey="legacy-study" questions={questions} onExit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /이어서 풀기/ }));
+    expect(screen.getByRole("button", { name: "1. 선택 A" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
+    expect(screen.getByRole("heading", { name: "테스트 문제 B" })).toBeVisible();
+    expect(
+      parseStudyState(localStorage.getItem("legacy-study"), questions).records[first.id],
+    ).toMatchObject({ attempts: 1, wrongAttempts: 1 });
   });
 });
 
