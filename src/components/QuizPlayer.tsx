@@ -1,9 +1,11 @@
+import { QuizText } from "./QuizText";
 import { QuizPracticeSkeleton } from "./StudySkeletons";
 import { StudySyncStatus } from "./StudySyncStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Check, RotateCcw, Play, ListChecks, Search } from "lucide-react";
 import { Button } from "./ui/button";
 import { quizResult, type QuizQuestion } from "@/lib/quiz";
+import { formatQuizText } from "@/lib/quiz-text";
 import { useStudyProgress, type StudyRound } from "@/lib/study-progress";
 import { cn } from "@/lib/utils";
 
@@ -213,6 +215,8 @@ export function QuizPlayer({
       );
     }
     if (!question) return <Button onClick={() => setActive(false)}>학습 관리로</Button>;
+    const prompt = formatQuizText(question.prompt);
+    const ox = question.question_kind === "ox";
     return (
       <div className="space-y-4">
         {savingNote}
@@ -249,50 +253,64 @@ export function QuizPlayer({
           <h2
             ref={heading}
             tabIndex={-1}
-            className="whitespace-pre-wrap break-words text-lg font-bold outline-none"
+            className="text-lg leading-relaxed font-semibold outline-none"
           >
-            {question.prompt}
+            <QuizText text={prompt.slice(0, 1)} />
           </h2>
-          <fieldset
-            className={question.question_kind === "ox" ? "grid grid-cols-2 gap-3" : "space-y-3"}
-          >
+          {prompt.length > 1 ? (
+            <QuizText
+              text={prompt.slice(1)}
+              className="rounded-xl bg-muted px-3.5 py-3 text-[0.9375rem] leading-relaxed"
+            />
+          ) : null}
+          <fieldset className={ox ? "grid grid-cols-2 gap-3" : "space-y-3"}>
             <legend className="sr-only">정답 선택</legend>
-            {question.choices.map((text, i) => (
-              <button
-                key={i}
-                type="button"
-                disabled={round.checked || (choice !== null && choice !== i)}
-                aria-pressed={choice === i}
-                onClick={(event) => {
-                  revealNextButton.current = choice === null && event.detail > 0;
-                  toggleAnswer(question.id, i);
-                }}
-                className={cn(
-                  "flex w-full gap-3 rounded-2xl border-2 p-4 text-left transition-colors enabled:cursor-pointer enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  question.question_kind === "ox"
-                    ? "min-h-28 flex-col items-center justify-center"
-                    : "min-h-14 items-start",
-                  choice !== null && i === question.answer_index
-                    ? "border-brand-green bg-accent"
-                    : choice === i
-                      ? "border-destructive/60 bg-destructive/5"
-                      : "border-border",
-                )}
-              >
-                <span
-                  className={
-                    question.question_kind === "ox"
-                      ? "text-4xl font-extrabold"
-                      : "min-w-0 whitespace-pre-wrap break-words text-base leading-relaxed"
-                  }
+            {question.choices.map((text, i) => {
+              const correct = choice !== null && i === question.answer_index;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={round.checked || (choice !== null && choice !== i)}
+                  aria-pressed={choice === i}
+                  onClick={(event) => {
+                    revealNextButton.current = choice === null && event.detail > 0;
+                    toggleAnswer(question.id, i);
+                  }}
+                  className={cn(
+                    "flex w-full rounded-2xl border-2 text-left transition-colors enabled:cursor-pointer enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    ox
+                      ? "min-h-28 flex-col items-center justify-center gap-2 p-4"
+                      : "min-h-14 items-start gap-2.5 px-3 py-3 sm:gap-3 sm:px-4",
+                    correct
+                      ? "border-brand-green bg-accent"
+                      : choice === i
+                        ? "border-destructive/60 bg-destructive/5"
+                        : "border-border",
+                  )}
                 >
-                  {question.question_kind === "ox" ? text : `${i + 1}. ${text}`}
-                </span>
-                {choice !== null && i === question.answer_index ? (
-                  <Check className="size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
-                ) : null}
-              </button>
-            ))}
+                  {ox ? (
+                    <span className="text-4xl font-extrabold">{text}</span>
+                  ) : (
+                    <>
+                      <span className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-background text-sm font-semibold tabular-nums">
+                        {i + 1}.
+                        {correct ? (
+                          <Check
+                            className="absolute -right-1 -bottom-0.5 size-3.5 rounded-full bg-accent text-brand-green-ink"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </span>{" "}
+                      <QuizText text={text} className="flex-1 text-base leading-7" />
+                    </>
+                  )}
+                  {ox && correct ? (
+                    <Check className="size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
+                  ) : null}
+                </button>
+              );
+            })}
           </fieldset>
           {choice !== null ? (
             <>
@@ -302,9 +320,7 @@ export function QuizPlayer({
                 </p>
                 <p className="text-sm font-semibold">
                   정답:{" "}
-                  {question.question_kind === "ox"
-                    ? question.choices[question.answer_index]
-                    : `${question.answer_index + 1}번`}
+                  {ox ? question.choices[question.answer_index] : `${question.answer_index + 1}번`}
                 </p>
                 {!round.checked ? (
                   <p className="text-sm text-muted-foreground">고른 답을 다시 누르면 취소돼요.</p>
@@ -320,9 +336,10 @@ export function QuizPlayer({
               </Button>
               <div className="space-y-1 rounded-2xl bg-muted p-4">
                 <p className="text-sm font-bold">해설</p>
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                  {question.explanation || "해설이 아직 등록되지 않았어요."}
-                </p>
+                <QuizText
+                  text={question.explanation || "해설이 아직 등록되지 않았어요."}
+                  className="text-sm leading-relaxed"
+                />
               </div>
             </>
           ) : null}
@@ -330,7 +347,7 @@ export function QuizPlayer({
       </div>
     );
   }
-  const reviewSearch = search.trim().toLocaleLowerCase();
+  const reviewSearch = search.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const reviews = questions.filter((q) => {
     const r = state.records[q.id];
     const matches =
@@ -341,7 +358,10 @@ export function QuizPlayer({
           : reviewFilter === "recovered"
             ? r?.correct === true && r.wrongAttempts > 0
             : (r?.attempts ?? 0) > 0;
-    return matches && (!reviewSearch || q.prompt.toLocaleLowerCase().includes(reviewSearch));
+    return (
+      matches &&
+      (!reviewSearch || q.prompt.replace(/\s+/g, " ").toLocaleLowerCase().includes(reviewSearch))
+    );
   });
   return (
     <div className="space-y-5">
@@ -506,7 +526,7 @@ export function QuizPlayer({
               const r = state.records[q.id]!;
               return (
                 <li key={q.id} className="space-y-2 py-4">
-                  <p className="break-words text-sm font-semibold">{q.prompt}</p>
+                  <QuizText text={q.prompt} className="text-sm leading-relaxed font-semibold" />
                   <p className="text-xs text-muted-foreground">
                     {r.attempts}회 풀이 · 누적 오답 {r.wrongAttempts}회
                     {r.correct === true
@@ -541,10 +561,12 @@ export function QuizPlayer({
                   {r.attempts > 0 ? (
                     <details className="rounded-xl bg-muted p-3 text-sm">
                       <summary className="cursor-pointer font-semibold">정답·해설 보기</summary>
-                      <p className="mt-2 font-semibold">정답: {q.choices[q.answer_index]}</p>
-                      <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">
-                        {q.explanation}
-                      </p>
+                      <p className="mt-2 font-semibold">정답</p>
+                      <QuizText
+                        text={q.choices[q.answer_index]!}
+                        className="mt-1 leading-relaxed"
+                      />
+                      <QuizText text={q.explanation} className="mt-2 leading-relaxed" />
                     </details>
                   ) : null}
                 </li>

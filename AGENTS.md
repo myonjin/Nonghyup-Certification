@@ -39,4 +39,5 @@ use the editor.
 - **Ingestion fetches only constant URLs on hosts in `OFFICIAL_HOSTS`** (`src/lib/ingest/types.ts`). Never take a URL from a request, the database or a fetched page. Parsers skip or throw on anything they cannot read; they never fill in a date.
 - **Dates are Asia/Seoul calendar dates as `YYYY-MM-DD` strings** (`src/lib/kst.ts`); never build them through local-time `Date`.
 - **Search params use a zod v4 schema passed straight to `validateSearch`** (`.default().catch()`); `@tanstack/zod-adapter` mistypes with zod 4.
+- **Quiz content follows the text formatting guide in `docs/quiz-content.md`.** Preserve source wording, choice order, and answer indexes. Use that guide when adding or updating a question bank.
 - **Vercel builds with `NITRO_PRESET=vercel`** (`vercel.json`); the cron endpoint is `GET /api/public/cron/ingest`, authorised by `CRON_SECRET`.
