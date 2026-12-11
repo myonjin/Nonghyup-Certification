@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BookOpen, Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { StudyCoursesSkeleton } from "@/components/StudySkeletons";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -116,7 +117,7 @@ function StudyPage() {
                 />
               </label>
               {query.isPending ? (
-                <p role="status">학습 자료를 불러오는 중…</p>
+                <StudyCoursesSkeleton />
               ) : query.isError && !query.data ? (
                 <div role="status">
                   <p>자료를 불러오지 못했어요.</p>

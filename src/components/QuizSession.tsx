@@ -1,5 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
+import { QuizPracticeSkeleton } from "./StudySkeletons";
 import { QuizPlayer } from "./QuizPlayer";
 import { Button } from "./ui/button";
 import { quizQuestionsQuery, type QuizSet } from "@/lib/quiz";
@@ -20,7 +21,7 @@ export function QuizSession({
       <p className="text-sm font-semibold">{set.title}</p>
       <p className="text-xs text-muted-foreground">출처: {set.source_label}</p>
       {query.isPending || !ready ? (
-        <p role="status">문제를 불러오는 중…</p>
+        <QuizPracticeSkeleton />
       ) : query.isError && !query.data ? (
         <div role="status">
           <p>문제를 불러오지 못했어요.</p>

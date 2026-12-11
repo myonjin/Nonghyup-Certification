@@ -5,6 +5,7 @@ import { BookOpen, ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { CombinedQuizButton, QuizChapterGroup } from "@/components/QuizLibraryControls";
 import linuxManifest from "@/lib/linux-study-sets.json";
+import { QuizLibrarySkeleton, QuizPracticeSkeleton } from "@/components/StudySkeletons";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
@@ -87,7 +88,12 @@ function QuizLibrary({
   const query = useQuery(certificationStudyQuery(certId));
   const selected = query.data?.find((set) => set.id === selectedId);
   if (selected) return <QuizSession key={selected.id} set={selected} onExit={() => onSelect("")} />;
-  if (query.isPending) return <p role="status">문제집을 불러오는 중…</p>;
+  if (query.isPending)
+    return selectedId ? (
+      <QuizPracticeSkeleton label="문제집을 불러오는 중…" />
+    ) : (
+      <QuizLibrarySkeleton />
+    );
   if (query.isError && !query.data)
     return (
       <div role="status">

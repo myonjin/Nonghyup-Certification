@@ -1,3 +1,4 @@
+import { QuizPracticeSkeleton } from "./StudySkeletons";
 import { StudySyncStatus } from "./StudySyncStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Check, RotateCcw, Play, ListChecks, Search } from "lucide-react";
@@ -135,7 +136,7 @@ export function QuizPlayer({
         </Button>
       </section>
     ) : (
-      <p role="status">학습 기록을 불러오는 중…</p>
+      <QuizPracticeSkeleton label="학습 기록을 불러오는 중…" />
     );
   if (active && round) {
     if (completed) {
