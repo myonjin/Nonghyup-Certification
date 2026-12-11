@@ -17,6 +17,9 @@ export const Route = createFileRoute("/training")({
     set: z.string().default("").catch(""),
     mode: z.enum(["all", "ox", "multiple_choice"]).default("all").catch("all"),
   }),
+  loader: ({ context }) => {
+    if (typeof window !== "undefined") void context.queryClient.prefetchQuery(availableStudyQuery);
+  },
   head: () => pageHead("학습", "준비된 자격증·통신연수 문제를 한곳에서 공부하세요."),
   component: StudyPage,
 });
@@ -114,7 +117,7 @@ function StudyPage() {
               </label>
               {query.isPending ? (
                 <p role="status">학습 자료를 불러오는 중…</p>
-              ) : query.isError ? (
+              ) : query.isError && !query.data ? (
                 <div role="status">
                   <p>자료를 불러오지 못했어요.</p>
                   <Button onClick={() => void query.refetch()}>다시 시도</Button>

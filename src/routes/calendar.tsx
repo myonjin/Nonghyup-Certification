@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import {
   ArrowUpRight,
@@ -52,8 +52,11 @@ function resolveMonth(y: number, m: number): { year: number; month: number } {
 export const Route = createFileRoute("/calendar")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ year: resolveMonth(search.y, search.m).year }),
-  loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(approvedScheduleQuery(deps.year)),
+  loader: ({ context, deps }) => {
+    if (typeof window !== "undefined") {
+      void context.queryClient.prefetchQuery(approvedScheduleQuery(deps.year));
+    }
+  },
   head: () =>
     pageHead("일정 달력", "자격별 원서접수 시작일과 마감일을 공식 출처와 함께 확인하세요."),
   component: CalendarPage,
@@ -113,12 +116,14 @@ function sourceHost(url: string): string {
   }
 }
 
+const EMPTY_SCHEDULE: ScheduleRow[] = [];
+
 function CalendarPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { year, month } = resolveMonth(search.y, search.m);
   const certId = CALENDAR_CERT_IDS.has(search.cert) ? search.cert : "";
-  const { data, isFetching, refetch } = useSuspenseQuery(approvedScheduleQuery(year));
+  const { data, isPending, isError, isFetching, refetch } = useQuery(approvedScheduleQuery(year));
   const [previousMonth, setPreviousMonth] = useState<number | null>(null);
   const today = kstToday();
   const todayIso = toIso(today);
@@ -127,7 +132,8 @@ function CalendarPage() {
   const selectedDay = search.day;
   const activeDay =
     !annual && selectedDay?.startsWith(monthPrefix) && parseIso(selectedDay) ? selectedDay : null;
-  const registrationRows = certId ? data.rows.filter((row) => row.cert_id === certId) : data.rows;
+  const rows = data?.rows ?? EMPTY_SCHEDULE;
+  const registrationRows = certId ? rows.filter((row) => row.cert_id === certId) : rows;
   const period = annual ? `${year}-` : monthPrefix;
   const markersByDate = new Map<string, Set<RegistrationDate>>();
   let nextDeadline: { row: ScheduleRow; date: string } | undefined;
@@ -304,8 +310,22 @@ function CalendarPage() {
             </PopoverContent>
           </Popover>
         </div>
+      </div>
 
-        {nextDeadline && deadlineDate && daysToDeadline !== null ? (
+      {!annual ? (
+        <MonthGrid
+          year={year}
+          month={month}
+          today={todayIso}
+          selectedDay={activeDay}
+          markersByDate={markersByDate}
+          onSelect={(day) => go(year, month, day)}
+          onShift={shift}
+        />
+      ) : null}
+
+      {nextDeadline && deadlineDate && daysToDeadline !== null ? (
+        <div className="mx-4 mt-3 sm:mx-5">
           <button
             type="button"
             onClick={() => go(deadlineDate.year, deadlineDate.month, toIso(deadlineDate))}
@@ -325,19 +345,7 @@ function CalendarPage() {
             </span>
             <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
           </button>
-        ) : null}
-      </div>
-
-      {!annual ? (
-        <MonthGrid
-          year={year}
-          month={month}
-          today={todayIso}
-          selectedDay={activeDay}
-          markersByDate={markersByDate}
-          onSelect={(day) => go(year, month, day)}
-          onShift={shift}
-        />
+        </div>
       ) : null}
 
       <section className="mt-5 px-4 pb-8 sm:px-5" aria-labelledby="events-heading">
@@ -358,9 +366,14 @@ function CalendarPage() {
           ) : null}
         </div>
         <p className="sr-only" role="status">
-          {listed.length}개 접수 일정
+          {isPending ? "접수 일정을 불러오는 중…" : `${listed.length}개 접수 일정`}
         </p>
-        {listed.length > 0 ? (
+        {isPending ? (
+          <div aria-hidden="true" className="mt-1 space-y-2 rounded-2xl border bg-card p-4">
+            <div className="h-4 w-2/5 rounded bg-muted" />
+            <div className="h-3 w-1/2 rounded bg-muted" />
+          </div>
+        ) : listed.length > 0 ? (
           <ul className="mt-1 grid gap-2.5">
             {listed.map(({ row }) => (
               <EventCard key={row.id} row={row} highlighted={activeDay} />
@@ -371,9 +384,7 @@ function CalendarPage() {
             data-testid="calendar-empty"
             className="mt-1 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"
           >
-            {!data.configured ? (
-              <p>일정 서버 연결 후 승인된 일정이 표시됩니다.</p>
-            ) : data.failed ? (
+            {isError || data?.failed ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p>일정을 불러오지 못했어요.</p>
                 <Button
@@ -386,6 +397,8 @@ function CalendarPage() {
                   {isFetching ? "불러오는 중" : "다시 시도"}
                 </Button>
               </div>
+            ) : !data?.configured ? (
+              <p>일정 서버 연결 후 승인된 일정이 표시됩니다.</p>
             ) : (
               <p>
                 {activeDay

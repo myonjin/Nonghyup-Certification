@@ -171,9 +171,12 @@ export function serializeStudyState(state: StudyState, questions: readonly QuizQ
 }
 
 /** Browser-local records are scoped by the caller's account, set, and selected mode. */
-function useLocalStudyProgress(storageKey: string, questions: QuizQuestion[], enabled: boolean) {
-  const signature = JSON.stringify(questions.map((q) => [q.id, questionFingerprint(q)]));
-  const stableQuestions = useMemo(() => questions, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+function useLocalStudyProgress(
+  storageKey: string,
+  stableQuestions: QuizQuestion[],
+  signature: string,
+  enabled: boolean,
+) {
   const [snapshot, setSnapshot] = useState<{
     key: string;
     signature: string;
@@ -235,12 +238,18 @@ export function useStudyProgress(
   questions: QuizQuestion[],
   cloud?: StudyCloudScope,
 ) {
-  const local = useLocalStudyProgress(storageKey, questions, !cloud);
-  const signature = JSON.stringify(questions.map((q) => [q.id, questionFingerprint(q)]));
-  const scopeKey = cloud
-    ? JSON.stringify([cloud.userId, cloud.setId, cloud.mode, storageKey, signature])
-    : "";
+  const signature = useMemo(
+    () => JSON.stringify(questions.map((q) => [q.id, questionFingerprint(q)])),
+    [questions],
+  );
+  // A refetch with identical question content should not restart local recovery or cloud sync.
   const stableQuestions = useMemo(() => questions, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+  const local = useLocalStudyProgress(storageKey, stableQuestions, signature, !cloud);
+  const { userId, setId, mode } = cloud ?? {};
+  const scopeKey = useMemo(
+    () => (userId ? JSON.stringify([userId, setId, mode, storageKey, signature]) : ""),
+    [userId, setId, mode, storageKey, signature],
+  );
   const cloudRef = useRef<StudySyncController | null>(null);
   const [remote, setRemote] = useState<{ key: string; snapshot: CloudSnapshot } | null>(null);
   useEffect(() => {

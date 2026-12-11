@@ -1,7 +1,9 @@
-import collections from "./quiz-collections.json";
-export const isQuizCollection = (id: string) => collections.some((c) => c.id === id);
+import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { getSupabase } from "./supabase";
+import collections from "./quiz-collections.json";
+
+export const isQuizCollection = (id: string) => collections.some((c) => c.id === id);
 
 export const quizQuestionSchema = z
   .object({
@@ -37,66 +39,76 @@ const countedQuizSetSchema = quizSetSchema.extend({
 });
 export type CountedQuizSet = QuizSet & { count: number };
 
-export async function loadQuizSets(certId: string): Promise<CountedQuizSet[]> {
+const QUESTION_COLUMNS = "id,question_no,prompt,choices,answer_index,explanation,question_kind";
+const collectionQuestionSchema = quizQuestionSchema.and(z.object({ set_id: z.string().uuid() }));
+type QuizMode = "all" | "ox" | "multiple_choice";
+const COLLECTION_PAGE_SIZE = 500;
+
+async function loadCollectionQuestions(
+  members: string[],
+  mode: QuizMode,
+  signal?: AbortSignal,
+): Promise<QuizQuestion[]> {
   const client = getSupabase();
   if (!client) throw new Error("서버 연결을 확인해 주세요.");
-  const { data, error } = await client
-    .from("quiz_sets")
-    .select("id,title,exam_year,source_label,quiz_questions(count)")
-    .eq("cert_id", certId)
-    .eq("area", "certification")
-    .eq("status", "published")
-    .order("exam_year", { ascending: false, nullsFirst: false })
-    .order("title", { ascending: true });
-  if (error) throw error;
-  const sets = z.array(countedQuizSetSchema).parse(data ?? []);
-  const counts = new Map(sets.map((set) => [set.id, set.quiz_questions[0]?.count ?? 0]));
-  return sets.map(({ quiz_questions, ...set }) => {
-    const collection = collections.find((item) => item.id === set.id);
-    const count = collection
-      ? collection.members.reduce((total, id) => total + (counts.get(id) ?? 0), 0)
-      : (quiz_questions[0]?.count ?? 0);
-    return { ...set, count };
-  });
+  const grouped = new Map(members.map((id) => [id, [] as QuizQuestion[]]));
+  for (let start = 0; ; start += COLLECTION_PAGE_SIZE) {
+    let request = client
+      .from("quiz_questions")
+      .select(`set_id,${QUESTION_COLUMNS}`)
+      .in("set_id", members)
+      .order("set_id")
+      .order("question_no")
+      .range(start, start + COLLECTION_PAGE_SIZE - 1);
+    if (mode !== "all") request = request.eq("question_kind", mode);
+    if (signal) request = request.abortSignal(signal);
+    const { data, error } = await request;
+    if (error) throw error;
+    const page = z.array(collectionQuestionSchema).parse(data ?? []);
+    for (const { set_id, ...question } of page) grouped.get(set_id)?.push(question);
+    if (page.length < COLLECTION_PAGE_SIZE) break;
+  }
+  return members
+    .flatMap((id) => grouped.get(id) ?? [])
+    .map((question, index) => ({ ...question, question_no: index + 1 }));
 }
+
 export async function loadQuizQuestions(
   setId: string,
-  mode: "all" | "ox" | "multiple_choice" = "all",
+  mode: QuizMode = "all",
+  signal?: AbortSignal,
 ): Promise<QuizQuestion[]> {
   const collection = collections.find((c) => c.id === setId);
-  if (collection) {
-    const parts = await Promise.all(collection.members.map((id) => loadQuizQuestions(id, mode)));
-    return parts.flat().map((question, index) => ({ ...question, question_no: index + 1 }));
-  }
+  if (collection) return loadCollectionQuestions(collection.members, mode, signal);
   const client = getSupabase();
   if (!client) throw new Error("서버 연결을 확인해 주세요.");
-  // Bounded practice sessions; large source sets can be split into named parts.
   let request = client
     .from("quiz_questions")
-    .select("id,question_no,prompt,choices,answer_index,explanation,question_kind")
+    .select(QUESTION_COLUMNS)
     .eq("set_id", setId)
     .order("question_no")
     .limit(100);
   if (mode !== "all") request = request.eq("question_kind", mode);
+  if (signal) request = request.abortSignal(signal);
   const { data, error } = await request;
   if (error) throw error;
   return z.array(quizQuestionSchema).parse(data ?? []);
 }
 
-export async function loadTrainingSets(): Promise<QuizSet[]> {
-  const client = getSupabase();
-  if (!client) throw new Error("서버에 연결하지 못했어요.");
-  const { data, error } = await client
-    .from("quiz_sets")
-    .select("id,title,exam_year,source_label")
-    .eq("area", "training")
-    .eq("status", "published")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return z.array(quizSetSchema).parse(data ?? []);
+export function quizQuestionsQuery(setId: string, mode: QuizMode = "all") {
+  return queryOptions({
+    queryKey: ["quiz-questions", setId, mode],
+    queryFn: ({ signal }) => loadQuizQuestions(setId, mode, signal),
+    staleTime: 5 * 60_000,
+  });
 }
 
-export async function loadAvailableStudySets() {
+const catalogSchema = countedQuizSetSchema.extend({
+  cert_id: z.string().nullable(),
+  area: z.enum(["certification", "training"]),
+});
+
+async function loadStudyCatalog() {
   const client = getSupabase();
   if (!client) throw new Error("서버에 연결할 수 없어요.");
   const { data, error } = await client
@@ -105,18 +117,37 @@ export async function loadAvailableStudySets() {
     .eq("status", "published")
     .order("title");
   if (error) throw error;
-  const rows = z
-    .array(
-      quizSetSchema.extend({
-        cert_id: z.string().nullable(),
-        area: z.enum(["certification", "training"]),
-        quiz_questions: z.array(z.object({ count: z.number() })),
-      }),
-    )
-    .parse(data ?? []);
-  return rows.filter((row) => (row.quiz_questions[0]?.count ?? 0) > 0);
+  return z.array(catalogSchema).parse(data ?? []);
 }
-export const availableStudyQuery = {
+
+const studyCatalogQuery = queryOptions({
   queryKey: ["available-study-sets"],
-  queryFn: loadAvailableStudySets,
+  queryFn: loadStudyCatalog,
+  staleTime: 2 * 60_000,
+});
+
+export const availableStudyQuery = {
+  ...studyCatalogQuery,
+  // Combined sets share their member questions. Leave them out of totals on the study tab.
+  select: (sets: Awaited<ReturnType<typeof loadStudyCatalog>>) =>
+    sets.filter((set) => (set.quiz_questions[0]?.count ?? 0) > 0),
 };
+
+export function certificationStudyQuery(certId: string) {
+  return {
+    ...studyCatalogQuery,
+    select: (allSets: Awaited<ReturnType<typeof loadStudyCatalog>>): CountedQuizSet[] => {
+      const sets = allSets.filter((set) => set.cert_id === certId && set.area === "certification");
+      const counts = new Map(sets.map((set) => [set.id, set.quiz_questions[0]?.count ?? 0]));
+      return sets
+        .map(({ quiz_questions, ...set }) => {
+          const collection = collections.find((item) => item.id === set.id);
+          const count = collection
+            ? collection.members.reduce((total, id) => total + (counts.get(id) ?? 0), 0)
+            : (quiz_questions[0]?.count ?? 0);
+          return { ...set, count };
+        })
+        .filter((set) => set.count > 0);
+    },
+  };
+}

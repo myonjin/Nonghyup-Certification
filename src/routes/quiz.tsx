@@ -8,7 +8,7 @@ import linuxManifest from "@/lib/linux-study-sets.json";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { getCert } from "@/lib/catalog";
-import { isQuizCollection, loadQuizSets } from "@/lib/quiz";
+import { certificationStudyQuery, isQuizCollection } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/quiz")({
@@ -84,11 +84,11 @@ function QuizLibrary({
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
-  const query = useQuery({ queryKey: ["quiz-sets", certId], queryFn: () => loadQuizSets(certId) });
+  const query = useQuery(certificationStudyQuery(certId));
   const selected = query.data?.find((set) => set.id === selectedId);
   if (selected) return <QuizSession key={selected.id} set={selected} onExit={() => onSelect("")} />;
   if (query.isPending) return <p role="status">문제집을 불러오는 중…</p>;
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <div role="status">
         <p>문제집을 불러오지 못했어요.</p>
@@ -97,7 +97,7 @@ function QuizLibrary({
         </Button>
       </div>
     );
-  if (!query.data.length)
+  if (!query.data?.length)
     return (
       <section className="rounded-3xl border bg-card px-5 py-10 text-center">
         <BookOpen className="mx-auto mb-4 size-10 text-brand-green-ink" aria-hidden="true" />

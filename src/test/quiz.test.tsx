@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizPlayer } from "@/components/QuizPlayer";
+import { serializeStudyState } from "@/lib/study-progress";
 import { quizQuestionSchema, quizResult, type QuizQuestion } from "@/lib/quiz";
 
 beforeEach(() => localStorage.clear());
@@ -119,4 +120,36 @@ describe("study management", () => {
     fireEvent.click(screen.getByRole("button", { name: "잠시 멈추기" }));
     expect(screen.getByText("2회 풀이 · 누적 오답 1회 · 최근 정답")).toBeVisible();
   });
+});
+
+it("keeps later review entries searchable and loads more on request", () => {
+  const manyQuestions = Array.from({ length: 23 }, (_, i) => ({
+    ...questions[0]!,
+    id: `review-${i + 1}`,
+    question_no: i + 1,
+    prompt: `복습 문항 ${i + 1}`,
+  }));
+  const records = Object.fromEntries(
+    manyQuestions.map((q) => [
+      q.id,
+      {
+        choice: 0,
+        correct: false,
+        attempts: 1,
+        wrongAttempts: 1,
+        bookmarked: false,
+        updatedAt: "2026-12-11T00:00:00Z",
+      },
+    ]),
+  );
+  localStorage.setItem("long-review", serializeStudyState({ records, round: null }, manyQuestions));
+  render(<QuizPlayer storageKey="long-review" questions={manyQuestions} onExit={vi.fn()} />);
+
+  expect(screen.getAllByRole("button", { name: /^다시 풀기$/ })).toHaveLength(20);
+  expect(screen.queryByText("복습 문항 23", { exact: true })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "복습 문항 23" } });
+  expect(screen.getByText("복습 문항 23", { exact: true })).toBeVisible();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: /더 보기/ }));
+  expect(screen.getByText("복습 문항 23", { exact: true })).toBeVisible();
 });

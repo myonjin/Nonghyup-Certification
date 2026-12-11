@@ -17,6 +17,9 @@ import { Toaster } from "../components/ui/sonner";
 import { AuthProvider } from "../lib/auth";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
+const FONT_STYLESHEET =
+  "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -49,9 +52,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           화면을 불러오지 못했어요
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          잠시 후 다시 시도해 주세요.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -82,10 +83,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "승진퀘스트" },
-      { name: "description", content: "자격 취득으로 쌓는 승진 점수를 레벨로 확인하고, 다음 자격과 시험 일정을 챙기는 개인용 트래커" },
+      {
+        name: "description",
+        content:
+          "자격 취득으로 쌓는 승진 점수를 레벨로 확인하고, 다음 자격과 시험 일정을 챙기는 개인용 트래커",
+      },
       { name: "theme-color", content: "#f9fbfa" },
       { property: "og:title", content: "승진퀘스트" },
-      { property: "og:description", content: "자격 취득으로 쌓는 승진 점수를 레벨로 확인하고, 다음 자격과 시험 일정을 챙기는 개인용 트래커" },
+      {
+        property: "og:description",
+        content:
+          "자격 취득으로 쌓는 승진 점수를 레벨로 확인하고, 다음 자격과 시험 일정을 챙기는 개인용 트래커",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -95,10 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      {
-        rel: "stylesheet",
-        href: "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
-      },
+      { rel: "preconnect", href: "https://cdn.jsdelivr.net", crossOrigin: "anonymous" },
     ],
   }),
   shellComponent: RootShell,
@@ -108,6 +114,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    // Paint with the system font while the optional web font loads.
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = FONT_STYLESHEET;
+    document.head.append(link);
+    return () => link.remove();
+  }, []);
+
   return (
     <html lang="ko">
       <head>
@@ -134,11 +149,19 @@ function RootComponent() {
         >
           본문으로 바로가기
         </a>
-        <div id="page-content" tabIndex={-1} className="mx-auto min-h-dvh max-w-md bg-background pb-tabbar outline-none sm:shadow-md">
+        <div
+          id="page-content"
+          tabIndex={-1}
+          className="mx-auto min-h-dvh max-w-md bg-background pb-tabbar outline-none sm:shadow-md"
+        >
           <Outlet />
         </div>
         <BottomNav />
-        <Toaster position="bottom-center" offset="5.5rem" mobileOffset="calc(5.5rem + env(safe-area-inset-bottom, 0px))" />
+        <Toaster
+          position="bottom-center"
+          offset="5.5rem"
+          mobileOffset="calc(5.5rem + env(safe-area-inset-bottom, 0px))"
+        />
       </AuthProvider>
     </QueryClientProvider>
   );
@@ -151,7 +174,10 @@ function NavigationProgress() {
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto max-w-md">
       <span className="sr-only">화면을 불러오는 중</span>
-      <span aria-hidden="true" className="navigation-progress block h-0.5 w-full origin-left bg-brand-blue" />
+      <span
+        aria-hidden="true"
+        className="navigation-progress block h-0.5 w-full origin-left bg-brand-blue"
+      />
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import { StudySyncStatus } from "./StudySyncStatus";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Check, RotateCcw, Play, ListChecks, Search } from "lucide-react";
 import { Button } from "./ui/button";
 import { quizResult, type QuizQuestion } from "@/lib/quiz";
 import { useStudyProgress, type StudyRound } from "@/lib/study-progress";
 import { cn } from "@/lib/utils";
+
+const REVIEW_PAGE_SIZE = 20;
 
 export function QuizPlayer({
   questions,
@@ -25,12 +27,21 @@ export function QuizPlayer({
   const [active, setActive] = useState(false);
   const [reviewFilter, setReviewFilter] = useState("wrong");
   const [search, setSearch] = useState("");
+  const [reviewLimit, setReviewLimit] = useState(REVIEW_PAGE_SIZE);
   const [shuffle, setShuffle] = useState(false);
   const [limit, setLimit] = useState("all");
   const heading = useRef<HTMLHeadingElement>(null);
   const round = state.round;
-  const byId = new Map(questions.map((q) => [q.id, q]));
-  const roundQuestions = round?.ids.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : [])) ?? [];
+  const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
+  const roundIds = round?.ids;
+  const roundQuestions = useMemo(
+    () =>
+      (roundIds ?? []).flatMap((id) => {
+        const question = byId.get(id);
+        return question ? [question] : [];
+      }),
+    [roundIds, byId],
+  );
   const unanswered = questions.filter((q) => !state.records[q.id]?.attempts);
   const wrong = questions.filter((q) => state.records[q.id]?.correct === false);
   const bookmarked = questions.filter((q) => state.records[q.id]?.bookmarked);
@@ -41,7 +52,6 @@ export function QuizPlayer({
   const completed = !!round && !round.checked && round.answers.length === round.ids.length;
   const index = round ? round.answers.length - (round.checked ? 1 : 0) : 0;
   const question = roundQuestions[index];
-  const result = quizResult(roundQuestions, round?.answers ?? []);
   useEffect(() => {
     if (active) heading.current?.focus();
   }, [active, index, completed]);
@@ -128,7 +138,8 @@ export function QuizPlayer({
       <p role="status">학습 기록을 불러오는 중…</p>
     );
   if (active && round) {
-    if (completed)
+    if (completed) {
+      const result = quizResult(roundQuestions, round.answers);
       return (
         <div className="space-y-4">
           {savingNote}
@@ -178,6 +189,7 @@ export function QuizPlayer({
           </section>
         </div>
       );
+    }
     if (!question) return <Button onClick={() => setActive(false)}>학습 관리로</Button>;
     return (
       <div className="space-y-4">
@@ -289,6 +301,7 @@ export function QuizPlayer({
       </div>
     );
   }
+  const reviewSearch = search.trim().toLocaleLowerCase();
   const reviews = questions.filter((q) => {
     const r = state.records[q.id];
     const matches =
@@ -299,7 +312,7 @@ export function QuizPlayer({
           : reviewFilter === "recovered"
             ? r?.correct === true && r.wrongAttempts > 0
             : (r?.attempts ?? 0) > 0;
-    return matches && q.prompt.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
+    return matches && (!reviewSearch || q.prompt.toLocaleLowerCase().includes(reviewSearch));
   });
   return (
     <div className="space-y-5">
@@ -432,7 +445,10 @@ export function QuizPlayer({
               key={value}
               variant={reviewFilter === value ? "default" : "outline"}
               aria-pressed={reviewFilter === value}
-              onClick={() => setReviewFilter(value!)}
+              onClick={() => {
+                setReviewFilter(value!);
+                setReviewLimit(REVIEW_PAGE_SIZE);
+              }}
             >
               {label}
             </Button>
@@ -447,14 +463,17 @@ export function QuizPlayer({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setReviewLimit(REVIEW_PAGE_SIZE);
+            }}
             placeholder="문제 내용으로 찾기"
             className="h-11 w-full rounded-xl border bg-background pl-9 pr-3 text-base"
           />
         </label>
         {reviews.length ? (
           <ul className="divide-y">
-            {reviews.map((q) => {
+            {reviews.slice(0, reviewLimit).map((q) => {
               const r = state.records[q.id]!;
               return (
                 <li key={q.id} className="space-y-2 py-4">
@@ -516,6 +535,15 @@ export function QuizPlayer({
                     : "문제를 풀면 학습 기록이 쌓여요."}
           </p>
         )}
+        {reviews.length > reviewLimit ? (
+          <Button
+            variant="outline"
+            className="min-h-11 w-full"
+            onClick={() => setReviewLimit((count) => count + REVIEW_PAGE_SIZE)}
+          >
+            더 보기 · {reviewLimit} / {reviews.length}문항
+          </Button>
+        ) : null}
       </section>
       <Button variant="ghost" className="w-full" onClick={onExit}>
         문제집 목록으로
