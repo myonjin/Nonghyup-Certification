@@ -3,7 +3,7 @@ import { readingSizes, readQuizSize } from "@/lib/quiz-reading";
 import { QuizText } from "./QuizText";
 import { QuizPracticeSkeleton } from "./StudySkeletons";
 import { StudySyncStatus } from "./StudySyncStatus";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Check, Pause, RotateCcw, Play, ListChecks, Search, Undo2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { quizResult, type QuizQuestion } from "@/lib/quiz";
@@ -41,7 +41,10 @@ export function QuizPlayer({
   const selectedOption = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
-  const revealNextButton = useRef(false);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const answerPanel = useRef<HTMLDivElement>(null);
+  const tapY = useRef<number | null>(null);
   const round = state.round;
   const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
   const completed = !!round && !round.checked && round.answers.length === round.ids.length;
@@ -55,16 +58,35 @@ export function QuizPlayer({
     const target = completed ? heading.current : practice.current;
     target?.scrollIntoView?.({ block: "start", behavior: "instant" });
   }, [active, index, completed, question?.id]);
-  useEffect(() => {
-    if (!revealNextButton.current) return;
-    revealNextButton.current = false;
-    nextButton.current?.scrollIntoView({
-      block: "nearest",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-  }, [choice, question?.id]);
+  useLayoutEffect(() => {
+    const y = tapY.current;
+    tapY.current = null;
+    const button = nextButton.current;
+    const panel = answerPanel.current;
+    const container = feedback.current;
+    if (y === null || !button || !panel || !container || !toolbar.current) return;
+
+    const top = toolbar.current.getBoundingClientRect().bottom;
+    const bottomPadding = parseFloat(
+      getComputedStyle(document.documentElement).scrollPaddingBottom,
+    );
+    const bottom = window.innerHeight - (bottomPadding || 0);
+    const halfHeight = button.offsetHeight / 2;
+    const center = Math.max(top + halfHeight, Math.min(y, bottom - halfHeight));
+    const gap = parseFloat(getComputedStyle(container).rowGap);
+    const spaceAbove = center - halfHeight - gap - top;
+    const spaceBelow = bottom - center - halfHeight - gap;
+    const panelHeight = panel.offsetHeight;
+    const above = panelHeight > spaceBelow && spaceAbove > spaceBelow;
+    const buttonOffset = above ? panelHeight + gap : 0;
+
+    // Reserve enough scroll range even for a one-line OX answer on a tall screen.
+    const targetTop = center - halfHeight - buttonOffset;
+    const distance = container.getBoundingClientRect().top - targetTop;
+    container.style.minHeight = `${Math.ceil(bottom - targetTop)}px`;
+    if (above) panel.style.order = "-1";
+    window.scrollBy({ top: distance, behavior: "instant" });
+  }, [choice, questionId]);
 
   function begin(pool: QuizQuestion[], label: string) {
     const ids = pool.map((q) => q.id);
@@ -227,7 +249,7 @@ export function QuizPlayer({
           )}
           aria-label="퀴즈 풀기"
         >
-          <div className="sticky top-0 z-10 bg-background pt-1">
+          <div ref={toolbar} className="sticky top-0 z-10 bg-background pt-1">
             <div className="flex items-center gap-1 pb-1">
               <Button
                 variant="ghost"
@@ -292,11 +314,11 @@ export function QuizPlayer({
                   disabled={round.checked || (choice !== null && choice !== i)}
                   aria-pressed={choice === i}
                   onClick={(event) => {
-                    revealNextButton.current = choice === null && event.detail > 0;
+                    tapY.current = choice === null && event.detail > 0 ? event.clientY : null;
                     toggleAnswer(question.id, i);
                   }}
                   className={cn(
-                    "flex w-full scroll-mt-16 rounded-2xl border-2 text-left transition-colors enabled:cursor-pointer aria-[pressed=false]:enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    "flex w-full touch-manipulation scroll-mt-16 rounded-2xl border-2 text-left transition-colors enabled:cursor-pointer aria-[pressed=false]:enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     ox
                       ? "min-h-28 flex-col items-center justify-center gap-2 p-4"
                       : "min-h-14 items-start gap-2.5 px-3 py-3 sm:gap-3 sm:px-4",
@@ -331,55 +353,64 @@ export function QuizPlayer({
             })}
           </fieldset>
           {choice !== null ? (
-            <>
-              <div
-                className={cn(
-                  "flex flex-wrap items-center justify-between gap-x-2 rounded-xl px-3 py-2",
-                  choice === question.answer_index ? "bg-accent" : "bg-destructive/5",
-                )}
-              >
-                <div role="status" className="flex flex-wrap items-baseline gap-x-2">
-                  <p
-                    className={cn(
-                      "font-bold",
-                      choice === question.answer_index
-                        ? "text-accent-foreground"
-                        : "text-destructive",
-                    )}
-                  >
-                    {choice === question.answer_index ? "정답이에요!" : "틀렸어요."}
-                  </p>
-                  <p className="text-sm font-semibold">
-                    정답:{" "}
-                    {ox
-                      ? question.choices[question.answer_index]
-                      : `${question.answer_index + 1}번`}
-                  </p>
-                </div>
-                {!round.checked ? (
-                  <Button
-                    variant="ghost"
-                    className="min-h-11 px-1"
-                    onClick={() => {
-                      const selected = selectedOption.current;
-                      toggleAnswer(question.id, choice);
-                      selected?.focus({ preventScroll: true });
-                      selected?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
-                    }}
-                  >
-                    <Undo2 aria-hidden="true" />
-                    선택 취소
-                  </Button>
-                ) : null}
-              </div>
+            <div ref={feedback} className="flex flex-col gap-3">
               <Button
                 ref={nextButton}
                 size="touch"
-                className="w-full scroll-mb-2"
+                className="w-full touch-manipulation scroll-mt-16 scroll-mb-2"
                 onClick={() => advance(question)}
               >
                 {index + 1 === round.ids.length ? "결과 보기" : "다음 문제"}
               </Button>
+              <div ref={answerPanel} className="rounded-2xl border bg-card px-4 py-2">
+                <div className="sticky top-14 flex flex-wrap items-center justify-between gap-x-2 bg-card">
+                  <div role="status" className="flex flex-wrap items-baseline gap-x-2">
+                    <p
+                      className={cn(
+                        "font-bold",
+                        choice === question.answer_index
+                          ? "text-brand-green-ink"
+                          : "text-destructive",
+                      )}
+                    >
+                      {choice === question.answer_index ? "정답이에요!" : "틀렸어요."}
+                    </p>
+                    <p className="text-sm font-semibold">
+                      정답:{" "}
+                      {ox
+                        ? question.choices[question.answer_index]
+                        : `${question.answer_index + 1}번`}
+                    </p>
+                  </div>
+                  {!round.checked ? (
+                    <Button
+                      variant="ghost"
+                      className="min-h-11 px-1"
+                      onClick={() => {
+                        const selected = selectedOption.current;
+                        toggleAnswer(question.id, choice);
+                        selected?.focus({ preventScroll: true });
+                        selected?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+                      }}
+                    >
+                      <Undo2 aria-hidden="true" />
+                      선택 취소
+                    </Button>
+                  ) : null}
+                </div>
+                {!ox ? (
+                  <div role="group" aria-label="정답 선지" className="flex gap-2 border-t py-2">
+                    <Check
+                      className="mt-1 size-5 shrink-0 text-brand-green-ink"
+                      aria-hidden="true"
+                    />
+                    <QuizText
+                      text={question.choices[question.answer_index]!}
+                      className="flex-1 leading-[1.75]"
+                    />
+                  </div>
+                ) : null}
+              </div>
               <div className="space-y-1 rounded-2xl bg-muted p-4">
                 <p className="text-sm font-bold">해설</p>
                 <QuizText
@@ -387,7 +418,7 @@ export function QuizPlayer({
                   className="leading-[1.75]"
                 />
               </div>
-            </>
+            </div>
           ) : null}
         </section>
       </div>

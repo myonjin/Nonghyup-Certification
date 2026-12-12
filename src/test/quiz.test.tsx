@@ -68,7 +68,9 @@ describe("quiz foundation", () => {
     expect(wrongChoice).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeDisabled();
     expect(screen.getByText("테스트 해설 A")).toBeVisible();
+    expect(screen.getByRole("group", { name: "정답 선지" })).toHaveTextContent("선택 B");
     fireEvent.click(wrongChoice);
+    expect(screen.queryByRole("group", { name: "정답 선지" })).not.toBeInTheDocument();
     expect(wrongChoice).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "2. 선택 B" })).toBeEnabled();
     expect(screen.queryByText("테스트 해설 A")).not.toBeInTheDocument();
@@ -81,6 +83,7 @@ describe("quiz foundation", () => {
     ).toMatchObject({ attempts: 1, wrongAttempts: 1 });
     expect(screen.queryByRole("button", { name: "정답 확인" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "1. 선택 C" }));
+    expect(screen.getByRole("group", { name: "정답 선지" })).toHaveTextContent("선택 C");
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("1 / 2 정답")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "틀린 1문제 다시 풀기" }));
