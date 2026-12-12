@@ -28,6 +28,11 @@ describe("quiz text formatting", () => {
     ]);
   });
 
+  it("keeps Korean explanations starting with a command in prose", () => {
+    const text = "ls -a는 숨김 항목을 포함해 표시합니다.";
+    expect(formatQuizText(text)).toEqual([{ kind: "prose", text }]);
+  });
+
   it("preserves command output, including indentation and empty lines in explicit blocks", () => {
     expect(
       formatQuizText("다음 명령의 결과는?\n# groupadd ihd1\ngroupadd: unable to lock group file"),

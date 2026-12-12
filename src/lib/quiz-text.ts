@@ -15,7 +15,7 @@ function formatParagraph(paragraph: string): QuizTextBlock[] {
     const line = rawLine.trim();
     if (previous?.kind === "code") {
       previous.text += `\n${rawLine}`;
-    } else if (commandLine.test(line)) {
+    } else if (commandLine.test(line) && !/[가-힣]/u.test(line)) {
       blocks.push({ kind: "code", text: rawLine });
     } else {
       // Some PDFs place several ㄱ/ㄴ statements on one physical line.

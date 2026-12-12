@@ -39,6 +39,24 @@ describe("quiz foundation", () => {
       wrong: [questions[1]],
     });
   });
+  it("highlights the question condition only and returns focus when clearing from feedback", () => {
+    const q = {
+      ...questions[0]!,
+      prompt: "다음 중 적절하지 않은 것은?",
+      choices: ["틀린 설명", "다른 설명"],
+    };
+    render(<QuizPlayer storageKey="undo" questions={[q]} onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
+    expect(screen.getByRole("heading").querySelector("mark")).toHaveTextContent("적절하지 않은");
+    const option = screen.getByRole("button", { name: "1. 틀린 설명" });
+    expect(option.querySelector("mark")).toBeNull();
+    fireEvent.click(option);
+    fireEvent.click(screen.getByRole("button", { name: "선택 취소" }));
+    expect(option).toHaveFocus();
+    expect(option).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "결과 보기" })).not.toBeInTheDocument();
+    expect(parseStudyState(localStorage.getItem("undo"), [q]).records).toEqual({});
+  });
   it("shows feedback immediately, lets the selected answer be cleared, and retries only mistakes", () => {
     render(<QuizPlayer storageKey="test-study" questions={questions} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
