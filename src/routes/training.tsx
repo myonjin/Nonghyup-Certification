@@ -212,14 +212,15 @@ function StudyPage() {
             <details className="mt-4 rounded-2xl border bg-card px-4">
               <summary className="cursor-pointer py-3 font-semibold">시험기관 공식 안내</summary>
               <ul className="divide-y">
-                {studyIssuers.map(({ id, issuer, url }) => (
-                  <li key={id}>
+                {studyIssuers.map(({ id, issuer, url, note }) => (
+                  <li key={id} className="py-3">
                     <a
                       href={url}
-                      className="block py-3 text-sm text-primary underline underline-offset-4"
+                      className="block text-sm text-primary underline underline-offset-4"
                     >
                       {getCert(id)!.name} · {issuer}
                     </a>
+                    {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
                   </li>
                 ))}
               </ul>
