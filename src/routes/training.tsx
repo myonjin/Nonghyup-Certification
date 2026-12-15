@@ -8,6 +8,7 @@ import { StudyCoursesSkeleton } from "@/components/StudySkeletons";
 import { QuizSession } from "@/components/QuizSession";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { studyIssuers } from "@/lib/study-issuers";
 import { availableStudyQuery } from "@/lib/quiz";
 import { getCert } from "@/lib/catalog";
 import { pageHead } from "@/lib/seo";
@@ -206,6 +207,23 @@ function StudyPage() {
                 </>
               )}
             </>
+          )}
+          {area === "certification" && (
+            <details className="mt-4 rounded-2xl border bg-card px-4">
+              <summary className="cursor-pointer py-3 font-semibold">시험기관 공식 안내</summary>
+              <ul className="divide-y">
+                {studyIssuers.map(({ id, issuer, url }) => (
+                  <li key={id}>
+                    <a
+                      href={url}
+                      className="block py-3 text-sm text-primary underline underline-offset-4"
+                    >
+                      {getCert(id)!.name} · {issuer}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </Tabs>
       </div>
