@@ -135,7 +135,11 @@ function QuizLibrary({
         <CombinedQuizButton
           key={set.id}
           label={isLinux ? "총문제 풀기" : "기출 전체 풀기"}
-          context={certId === "realtor" ? set.title.split(" · ", 1)[0] : undefined}
+          context={
+            certId === "realtor" || certId === "appraiser"
+              ? set.title.split(" · ", 1)[0]
+              : undefined
+          }
           set={set}
           onSelect={onSelect}
         />
