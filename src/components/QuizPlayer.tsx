@@ -66,26 +66,40 @@ export function QuizPlayer({
     const container = feedback.current;
     if (y === null || !button || !panel || !container || !toolbar.current) return;
 
-    const top = toolbar.current.getBoundingClientRect().bottom;
+    const viewport = window.visualViewport;
+    const top = Math.max(toolbar.current.getBoundingClientRect().bottom, viewport?.offsetTop ?? 0);
     const bottomPadding = parseFloat(
       getComputedStyle(document.documentElement).scrollPaddingBottom,
     );
-    const bottom = window.innerHeight - (bottomPadding || 0);
+    const bottom = viewport
+      ? Math.min(viewport.offsetTop + viewport.height, window.innerHeight - (bottomPadding || 0))
+      : window.innerHeight - (bottomPadding || 0);
     const halfHeight = button.offsetHeight / 2;
     const center = Math.max(top + halfHeight, Math.min(y, bottom - halfHeight));
-    const gap = parseFloat(getComputedStyle(container).rowGap);
+    const gap = parseFloat(getComputedStyle(container).rowGap) || 0;
     const spaceAbove = center - halfHeight - gap - top;
     const spaceBelow = bottom - center - halfHeight - gap;
     const panelHeight = panel.offsetHeight;
-    const above = panelHeight > spaceBelow && spaceAbove > spaceBelow;
-    const buttonOffset = above ? panelHeight + gap : 0;
+    // Keep the answer above the thumb and the explanation below it whenever possible.
+    // For very long choices, show the beginning of the answer, never just the last line.
+    const above =
+      panelHeight <= spaceAbove ||
+      (panelHeight > spaceBelow && spaceAbove > spaceBelow && spaceAbove >= 160);
+    if (above) {
+      panel.style.order = "-1";
+      if (panelHeight > spaceAbove) {
+        panel.style.maxHeight = `${spaceAbove}px`;
+        panel.style.overflowY = "auto";
+        panel.tabIndex = 0;
+        panel.setAttribute("aria-label", "정답 선지 전체 보기 · 위아래로 스크롤");
+      }
+    }
 
-    // Reserve enough scroll range even for a one-line OX answer on a tall screen.
-    const targetTop = center - halfHeight - buttonOffset;
-    const distance = container.getBoundingClientRect().top - targetTop;
-    container.style.minHeight = `${Math.ceil(bottom - targetTop)}px`;
-    if (above) panel.style.order = "-1";
-    window.scrollBy({ top: distance, behavior: "instant" });
+    // Short OX feedback still needs enough page height to scroll to the tapped position.
+    const offset = above ? Math.min(panelHeight, spaceAbove) + gap : 0;
+    container.style.minHeight = `${Math.ceil(window.innerHeight - center + halfHeight + offset - (bottomPadding || 0))}px`;
+    const rect = button.getBoundingClientRect();
+    window.scrollBy({ top: rect.top + rect.height / 2 - center, behavior: "instant" });
   }, [choice, questionId]);
 
   function begin(pool: QuizQuestion[], label: string) {
@@ -314,7 +328,7 @@ export function QuizPlayer({
                   disabled={round.checked || (choice !== null && choice !== i)}
                   aria-pressed={choice === i}
                   onClick={(event) => {
-                    tapY.current = choice === null && event.detail > 0 ? event.clientY : null;
+                    tapY.current = choice === null && event.clientY > 0 ? event.clientY : null;
                     toggleAnswer(question.id, i);
                   }}
                   className={cn(
@@ -357,13 +371,16 @@ export function QuizPlayer({
               <Button
                 ref={nextButton}
                 size="touch"
-                className="w-full touch-manipulation scroll-mt-16 scroll-mb-2"
+                className="h-14 w-full shrink-0 touch-manipulation scroll-mt-16 scroll-mb-2"
                 onClick={() => advance(question)}
               >
                 {index + 1 === round.ids.length ? "결과 보기" : "다음 문제"}
               </Button>
-              <div ref={answerPanel} className="rounded-2xl border bg-card px-4 py-2">
-                <div className="sticky top-14 flex flex-wrap items-center justify-between gap-x-2 bg-card">
+              <div
+                ref={answerPanel}
+                className="shrink-0 rounded-2xl border border-brand-green/30 bg-card px-4 pb-2 [&[tabindex]>div:first-child]:top-0"
+              >
+                <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-x-2 bg-card py-1">
                   <div role="status" className="flex flex-wrap items-baseline gap-x-2">
                     <p
                       className={cn(
@@ -399,7 +416,11 @@ export function QuizPlayer({
                   ) : null}
                 </div>
                 {!ox ? (
-                  <div role="group" aria-label="정답 선지" className="flex gap-2 border-t py-2">
+                  <div
+                    role="group"
+                    aria-label="정답 선지"
+                    className="flex gap-2 border-t py-2 font-semibold"
+                  >
                     <Check
                       className="mt-1 size-5 shrink-0 text-brand-green-ink"
                       aria-hidden="true"

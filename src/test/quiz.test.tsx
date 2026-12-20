@@ -57,6 +57,39 @@ describe("quiz foundation", () => {
     expect(screen.queryByRole("button", { name: "결과 보기" })).not.toBeInTheDocument();
     expect(parseStudyState(localStorage.getItem("undo"), [q]).records).toEqual({});
   });
+  it.each([
+    [150, 120, false],
+    [480, 120, true],
+    [600, 900, true],
+  ] as const)("aligns the next button at tap height %i with a %i px answer", (y, height, above) => {
+    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const sizes = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.tagName === "BUTTON" ? 56 : height;
+      });
+    const bounds = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return { top: this.tagName === "BUTTON" ? 800 : 0, bottom: 56, height: 56 } as DOMRect;
+      });
+    try {
+      render(<QuizPlayer storageKey="tap" questions={questions} onExit={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
+      fireEvent.click(screen.getByRole("button", { name: "1. 선택 A" }), { clientY: y, detail: 0 });
+      const answer = screen.getByRole("group", { name: "정답 선지" });
+      expect(answer).toHaveTextContent("선택 B");
+      expect(answer.parentElement?.style.order).toBe(above ? "-1" : "");
+      if (height === 900) expect(answer.parentElement?.style.overflowY).toBe("auto");
+      expect(scroll).toHaveBeenCalledWith({ top: 828 - y, behavior: "instant" });
+      fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
+      expect(screen.getByText("테스트 문제 B")).toBeVisible();
+    } finally {
+      scroll.mockRestore();
+      sizes.mockRestore();
+      bounds.mockRestore();
+    }
+  });
   it("shows feedback immediately, lets the selected answer be cleared, and retries only mistakes", () => {
     render(<QuizPlayer storageKey="test-study" questions={questions} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
