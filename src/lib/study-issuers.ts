@@ -13,6 +13,10 @@ export const studyIssuers: readonly StudyIssuer[] = [
     issuer: "한국정보통신진흥협회",
     url: "https://manager.ihd.or.kr/guidequestion.do",
     note: "2차 답안 공개 게시판 · 문제지가 아닌 답안 자료",
+    syllabus: {
+      label: "리눅스마스터 2급 1차 핵심 개념 가이드 (Rocky Linux 9)",
+      url: "https://manager.ihd.or.kr/noticeview.do?board_no=6169",
+    },
   },
   {
     id: "computer-2",
