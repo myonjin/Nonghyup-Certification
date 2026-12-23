@@ -33,6 +33,7 @@ import {
   type ScheduleRow,
 } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
+import { studyIssuers } from "@/lib/study-issuers";
 import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({
@@ -540,6 +541,7 @@ function MonthGrid({
 
 function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string | null }) {
   const cert = getCert(row.cert_id);
+  const application = studyIssuers.find(({ id }) => id === row.cert_id)?.application;
   return (
     <li className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
@@ -579,6 +581,17 @@ function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string
           );
         })}
       </dl>
+      {application && (
+        <a
+          href={application.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          KAIT 공식 시험접수 바로가기
+          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </a>
+      )}
       <p className="mt-2 text-xs text-muted-foreground">
         확인 {formatKstDateTime(row.source_checked_at)}
       </p>

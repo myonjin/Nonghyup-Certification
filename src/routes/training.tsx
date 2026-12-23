@@ -212,7 +212,7 @@ function StudyPage() {
             <details className="mt-4 rounded-2xl border bg-card px-4">
               <summary className="cursor-pointer py-3 font-semibold">시험기관 공식 안내</summary>
               <ul className="divide-y">
-                {studyIssuers.map(({ id, issuer, url, note, syllabus }) => (
+                {studyIssuers.map(({ id, issuer, url, note, syllabus, application }) => (
                   <li key={id} className="py-3">
                     <a
                       href={url}
@@ -221,6 +221,22 @@ function StudyPage() {
                       {getCert(id)!.name} · {issuer}
                     </a>
                     {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+                    {application && (
+                      <div className="mt-2">
+                        <a
+                          href={application.url}
+                          className="block text-sm text-primary underline underline-offset-4"
+                        >
+                          KAIT 공식 시험접수 바로가기
+                        </a>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {application.note}{" · "}
+                          <a href={application.faqUrl} className="underline underline-offset-4">
+                            접수 FAQ
+                          </a>
+                        </p>
+                      </div>
+                    )}
                     {syllabus && (
                       <a
                         href={syllabus.url}

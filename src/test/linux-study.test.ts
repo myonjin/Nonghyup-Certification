@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { quizQuestionSchema } from "@/lib/quiz";
+import { studyIssuers } from "@/lib/study-issuers";
 import sets from "../../content/linux-master/questions.json";
 import manifest from "@/lib/linux-study-sets.json";
 
@@ -22,5 +23,16 @@ describe("Linux Master 2 first exam content", () => {
       for (const q of set.questions)
         expect(quizQuestionSchema.safeParse(q).success, q.source_id).toBe(true);
     }
+  });
+});
+
+describe("Linux Master 2 issuer links", () => {
+  it("keeps official answer and study sources separate from exam registration", () => {
+    const issuer = studyIssuers.find(({ id }) => id === "linux-2");
+    expect(issuer?.url).toBe("https://manager.ihd.or.kr/guidequestion.do");
+    expect(issuer?.syllabus?.url).toBe("https://manager.ihd.or.kr/noticeview.do?board_no=6169");
+    expect(issuer?.application?.url).toBe("https://manager.ihd.or.kr/memaccept1.do");
+    expect(issuer?.application?.faqUrl).toBe("https://manager.ihd.or.kr/questionlist.do");
+    expect(issuer?.application?.note).toContain("2년");
   });
 });
