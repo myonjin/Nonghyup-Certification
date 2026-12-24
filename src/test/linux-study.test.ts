@@ -32,7 +32,11 @@ describe("Linux Master 2 issuer links", () => {
     expect(issuer?.url).toBe("https://manager.ihd.or.kr/guidequestion.do");
     expect(issuer?.syllabus?.url).toBe("https://manager.ihd.or.kr/noticeview.do?board_no=6169");
     expect(issuer?.application?.url).toBe("https://manager.ihd.or.kr/memaccept1.do");
-    expect(issuer?.application?.faqUrl).toBe("https://manager.ihd.or.kr/questionlist.do");
+    expect(issuer?.application?.label).toBe("KAIT 공식 시험접수 바로가기");
+    expect(issuer?.application?.links).toContainEqual({
+      label: "접수 FAQ",
+      url: "https://manager.ihd.or.kr/questionlist.do",
+    });
     expect(issuer?.application?.note).toContain("2년");
   });
 });

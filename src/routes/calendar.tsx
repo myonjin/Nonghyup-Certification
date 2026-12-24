@@ -588,7 +588,7 @@ function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string
           rel="noopener noreferrer"
           className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          KAIT 공식 시험접수 바로가기
+          {application.label}
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </a>
       )}

@@ -227,13 +227,18 @@ function StudyPage() {
                           href={application.url}
                           className="block text-sm text-primary underline underline-offset-4"
                         >
-                          KAIT 공식 시험접수 바로가기
+                          {application.label}
                         </a>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {application.note}{" · "}
-                          <a href={application.faqUrl} className="underline underline-offset-4">
-                            접수 FAQ
-                          </a>
+                          {application.note}
+                          {application.links.map((link) => (
+                            <span key={link.url}>
+                              {" · "}
+                              <a href={link.url} className="underline underline-offset-4">
+                                {link.label}
+                              </a>
+                            </span>
+                          ))}
                         </p>
                       </div>
                     )}

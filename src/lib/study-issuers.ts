@@ -5,7 +5,12 @@ type StudyIssuer = {
   url: string;
   note?: string;
   syllabus?: { label: string; url: string };
-  application?: { url: string; faqUrl: string; note: string };
+  application?: {
+    label: string;
+    url: string;
+    note: string;
+    links: readonly { label: string; url: string }[];
+  };
 };
 
 export const studyIssuers: readonly StudyIssuer[] = [
@@ -15,8 +20,9 @@ export const studyIssuers: readonly StudyIssuer[] = [
     url: "https://manager.ihd.or.kr/guidequestion.do",
     note: "2차 답안 공개 게시판 · 문제지가 아닌 답안 자료",
     application: {
+      label: "KAIT 공식 시험접수 바로가기",
       url: "https://manager.ihd.or.kr/memaccept1.do",
-      faqUrl: "https://manager.ihd.or.kr/questionlist.do",
+      links: [{ label: "접수 FAQ", url: "https://manager.ihd.or.kr/questionlist.do" }],
       note: "접수 전 사진 등록 필수 · 1차 합격 유효기간(2년) 내에는 2차만 접수 가능",
     },
     syllabus: {
@@ -29,6 +35,25 @@ export const studyIssuers: readonly StudyIssuer[] = [
     issuer: "대한상공회의소 자격평가사업단",
     url: "https://license.korcham.net/co/examguide02.do?cd=0103&mm=202",
     note: "공식 예제와 실기 연습 자료 · 상시시험 기출 비공개",
+    application: {
+      label: "대한상공회의소 상시시험장 조회",
+      url: "https://license.korcham.net/ex/dailyExamPlaceConf.do",
+      note: "2027년 접수 1월 4일부터 · 첫 필기·실기 시험 1월 8일부터 (지역별 개설 일정 상이)",
+      links: [
+        {
+          label: "지역별 시험장·접수 안내",
+          url: "https://license.korcham.net/customer/sangwiGuide.do",
+        },
+        {
+          label: "상시시험 접수 (로그인 필요)",
+          url: "https://license.korcham.net/ex/dailyExam_join.do",
+        },
+        {
+          label: "2027년 상시시험 시작 공지",
+          url: "https://license.korcham.net/customer/noticeview.do?num=267646",
+        },
+      ],
+    },
     syllabus: {
       label: "2027~2029년 컴활 2급 출제기준과 개편 대조표",
       url: "https://license.korcham.net/customer/materialview.do?flag=0103&num=320236",
