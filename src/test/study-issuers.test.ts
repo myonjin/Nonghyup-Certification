@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { studyIssuers } from "@/lib/study-issuers";
 
 describe("official computer skills level 2 navigation", () => {
+  it("summarizes the official 2027 syllabus changes without replacing existing practical study", () => {
+    const note = studyIssuers.find(({ id }) => id === "computer-2")?.syllabus?.note;
+    expect(note).toContain("Windows 11");
+    expect(note).toContain("AI 기초·윤리");
+    expect(note).toContain("Excel 2021과 함수 출제 범위는 유지");
+  });
+
   it("keeps the examples and syllabus separate from the public exam-center finder and registration", () => {
     const issuer = studyIssuers.find(({ id }) => id === "computer-2");
     expect(issuer?.url).toBe("https://license.korcham.net/co/examguide02.do?cd=0103&mm=202");

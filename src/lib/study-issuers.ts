@@ -4,7 +4,7 @@ type StudyIssuer = {
   issuer: string;
   url: string;
   note?: string;
-  syllabus?: { label: string; url: string };
+  syllabus?: { label: string; url: string; note?: string };
   application?: {
     label: string;
     url: string;
@@ -57,6 +57,7 @@ export const studyIssuers: readonly StudyIssuer[] = [
     syllabus: {
       label: "2027~2029년 컴활 2급 출제기준과 개편 대조표",
       url: "https://license.korcham.net/customer/materialview.do?flag=0103&num=320236",
+      note: "2027년부터 필기 컴퓨터 일반은 Windows 11 기준 및 AI 기초·윤리 추가. 실기 Excel 2021과 함수 출제 범위는 유지돼 기존 실기 연습을 이어가도 됩니다.",
     },
   },
   { id: "adsp", issuer: "한국데이터산업진흥원 데이터자격검정", url: "https://www.dataq.or.kr/" },
