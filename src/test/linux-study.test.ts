@@ -37,6 +37,11 @@ describe("Linux Master 2 issuer links", () => {
       label: "접수 FAQ",
       url: "https://manager.ihd.or.kr/questionlist.do",
     });
+    expect(issuer?.application?.links).toContainEqual({
+      label: "1차 온라인 응시 준비물·유의사항",
+      url: "https://manager.ihd.or.kr/acceptnotice1.do",
+    });
     expect(issuer?.application?.note).toContain("2년");
+    expect(issuer?.application?.note).toContain("PC·스마트폰·웹캠·마이크 및 모니터 1대");
   });
 });

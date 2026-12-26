@@ -22,8 +22,14 @@ export const studyIssuers: readonly StudyIssuer[] = [
     application: {
       label: "KAIT 공식 시험접수 바로가기",
       url: "https://manager.ihd.or.kr/memaccept1.do",
-      links: [{ label: "접수 FAQ", url: "https://manager.ihd.or.kr/questionlist.do" }],
-      note: "접수 전 사진 등록 필수 · 1차 합격 유효기간(2년) 내에는 2차만 접수 가능",
+      links: [
+        { label: "접수 FAQ", url: "https://manager.ihd.or.kr/questionlist.do" },
+        {
+          label: "1차 온라인 응시 준비물·유의사항",
+          url: "https://manager.ihd.or.kr/acceptnotice1.do",
+        },
+      ],
+      note: "접수 전 사진 등록 필수 · 1차 합격 유효기간(2년) 내에는 2차만 접수 가능 · 1차 응시: PC·스마트폰·웹캠·마이크 및 모니터 1대 필요",
     },
     syllabus: {
       label: "리눅스마스터 2급 1차 핵심 개념 가이드 (Rocky Linux 9)",
