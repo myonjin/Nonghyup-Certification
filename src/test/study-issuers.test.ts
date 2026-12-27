@@ -9,6 +9,15 @@ describe("official computer skills level 2 navigation", () => {
     expect(note).toContain("Excel 2021과 함수 출제 범위는 유지");
   });
 
+  it("distinguishes the year-end outage from local January opening times", () => {
+    const note = studyIssuers.find(({ id }) => id === "computer-2")?.application?.note;
+    expect(note).toContain("2026.12.30 18:00~2027.1.4 00:00(한국시간)");
+    expect(note).toContain("홈페이지·접수시스템·코참패스 점검 예정");
+    expect(note).toContain("서울 1/4 00:00");
+    expect(note).toContain("부산·대구·안양과천 1/4 10:00");
+    expect(note).toContain("광명 1/5 10:00 이후");
+  });
+
   it("keeps the examples and syllabus separate from the public exam-center finder and registration", () => {
     const issuer = studyIssuers.find(({ id }) => id === "computer-2");
     expect(issuer?.url).toBe("https://license.korcham.net/co/examguide02.do?cd=0103&mm=202");
@@ -30,6 +39,10 @@ describe("official computer skills level 2 navigation", () => {
       {
         label: "2027년 상시시험 시작 공지",
         url: "https://license.korcham.net/customer/noticeview.do?num=267646",
+      },
+      {
+        label: "2026년 연말 시스템 점검 공지",
+        url: "https://license.korcham.net/customer/noticeview.do?num=269326&pg=1&search=&word=",
       },
     ]);
   });

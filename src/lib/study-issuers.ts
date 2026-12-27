@@ -44,7 +44,7 @@ export const studyIssuers: readonly StudyIssuer[] = [
     application: {
       label: "대한상공회의소 상시시험장 조회",
       url: "https://license.korcham.net/ex/dailyExamPlaceConf.do",
-      note: "2027년 접수 1월 4일부터 · 첫 필기·실기 시험 1월 8일부터 (지역별 개설 일정 상이)",
+      note: "2027년 접수 1월 4일부터 · 첫 필기·실기 시험 1월 8일부터 (지역별 개설 일정 상이). 2026.12.30 18:00~2027.1.4 00:00(한국시간) 홈페이지·접수시스템·코참패스 점검 예정. 2027년 1월 시험 개설 예시: 서울 1/4 00:00, 부산·대구·안양과천 1/4 10:00, 광명 1/5 10:00 이후. 지역별 최신 공지 확인.",
       links: [
         {
           label: "지역별 시험장·접수 안내",
@@ -57,6 +57,10 @@ export const studyIssuers: readonly StudyIssuer[] = [
         {
           label: "2027년 상시시험 시작 공지",
           url: "https://license.korcham.net/customer/noticeview.do?num=267646",
+        },
+        {
+          label: "2026년 연말 시스템 점검 공지",
+          url: "https://license.korcham.net/customer/noticeview.do?num=269326&pg=1&search=&word=",
         },
       ],
     },
