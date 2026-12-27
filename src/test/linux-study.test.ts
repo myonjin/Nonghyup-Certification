@@ -44,4 +44,20 @@ describe("Linux Master 2 issuer links", () => {
     expect(issuer?.application?.note).toContain("2년");
     expect(issuer?.application?.note).toContain("PC·스마트폰·웹캠·마이크 및 모니터 1대");
   });
+
+  it("distinguishes the second-stage registration window from first-time candidate eligibility and fees", () => {
+    const application = studyIssuers.find(({ id }) => id === "linux-2")?.application;
+    expect(application?.note).toContain("2/1~2/12(18:00 마감, 한국시간)");
+    expect(application?.note).toContain("2/3 합격 확인 후 2차 별도 접수 필요");
+    expect(application?.note).toContain("1차 33,000원 + 2차 55,000원 = 88,000원");
+    expect(application?.note).toContain("결제 정보이용료 별도");
+    expect(application?.links).toContainEqual({
+      label: "2027년 공식 시험일정",
+      url: "https://manager.ihd.or.kr/guidecert1.do",
+    });
+    expect(application?.links).toContainEqual({
+      label: "검정수수료·응시자격",
+      url: "https://manager.ihd.or.kr/introducesubject1.do",
+    });
+  });
 });
