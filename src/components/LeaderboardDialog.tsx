@@ -5,9 +5,16 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
+import { leaderboardLabel } from "@/lib/leaderboard-name";
 import { formatPoints } from "@/lib/level";
 
-type Entry = { rank: number; alias: string; points: number; is_me: boolean };
+type Entry = {
+  rank: number;
+  alias: string;
+  masked_name?: string | null;
+  points: number;
+  is_me: boolean;
+};
 type Board = { entries: Entry[]; total: number; mine: Entry | null };
 export function LeaderboardDialog() {
   const { user, ready } = useAuth();
@@ -73,7 +80,8 @@ export function LeaderboardDialog() {
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">
-                전체 {query.data.total}명 · 개인정보 대신 익명 별명으로 표시해요.
+                전체 {query.data.total}명 · 공개를 선택한 회원은 마스킹된 이름, 그 외에는 익명
+                별명으로 표시돼요. 내정보의 프로필에서 설정할 수 있어요.
               </p>
               {query.data.entries.length ? (
                 <ol className="divide-y" aria-label="점수순 전체 순위">
@@ -86,7 +94,7 @@ export function LeaderboardDialog() {
                         {entry.rank}위
                       </span>
                       <span className="min-w-0 flex-1 break-all text-sm">
-                        {entry.alias}
+                        {leaderboardLabel(entry)}
                         {entry.is_me ? " · 나" : ""}
                       </span>
                       <span className="shrink-0 text-sm font-bold text-brand-green-ink">
