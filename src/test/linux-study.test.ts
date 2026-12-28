@@ -41,6 +41,10 @@ describe("Linux Master 2 issuer links", () => {
       label: "1차 온라인 응시 준비물·유의사항",
       url: "https://manager.ihd.or.kr/acceptnotice1.do",
     });
+    expect(issuer?.application?.note).toContain(
+      "2701회 1차: 2027.1.8 18:00(한국시간)까지 접수·결제 완료",
+    );
+    expect(issuer?.application?.note).toContain("접수 전 사진 등록 필수");
     expect(issuer?.application?.note).toContain("2년");
     expect(issuer?.application?.note).toContain("PC·스마트폰·웹캠·마이크 및 모니터 1대");
   });
