@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { CATALOG, getCert } from "@/lib/catalog";
 import { describeCert } from "@/lib/cert-guide";
 import { computeStanding, computeGain, isEligible } from "@/lib/level";
-import { CALENDAR_CERT_IDS, firstCalendarDate, type ScheduleRow } from "@/lib/schedule";
+import {
+  CALENDAR_CERT_IDS,
+  firstCalendarDate,
+  uniqueSessions,
+  type ScheduleRow,
+} from "@/lib/schedule";
 import { parseIso } from "@/lib/kst";
 
 describe("employee qualification rules", () => {
@@ -42,6 +47,18 @@ describe("employee qualification rules", () => {
   });
 });
 describe("2027 calendar", () => {
+  it("shows a TOEIC session once, but keeps rows whose dates differ", () => {
+    const session = (cert_id: string, round_label: string, reg_end: string) =>
+      ({ cert_id, round_label, reg_start: "2026-11-30", reg_end }) as ScheduleRow;
+    const rows = [
+      session("toeic-800", "제587회", "2027-01-04"),
+      session("toeic-600", "제587회", "2027-01-04"),
+      session("toeic-600", "제588회", "2027-01-18"),
+      session("toeic-800", "제588회", "2027-01-19"),
+      session("sqld", "제587회", "2027-01-04"),
+    ];
+    expect(uniqueSessions(rows)).toEqual([rows[0], rows[2], rows[3], rows[4]]);
+  });
   it("includes the full CBT interval across months", () => {
     const row = {
       reg_start: "2027-01-18",

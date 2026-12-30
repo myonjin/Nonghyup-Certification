@@ -1,0 +1,15 @@
+{
+  "name": "승진퀘스트",
+  "short_name": "승진퀘스트",
+  "description": "자격 취득으로 쌓는 승진 점수를 레벨로 확인하고, 다음 자격과 시험 일정을 챙겨요",
+  "lang": "ko",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f5f3",
+  "theme_color": "#f2f5f3",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

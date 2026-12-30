@@ -1,16 +1,47 @@
-import { QuizReadingSize } from "./QuizReadingSize";
-import { readingSizes, readQuizSize } from "@/lib/quiz-reading";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  ALargeSmall,
+  Bookmark,
+  Check,
+  ChevronDown,
+  ListChecks,
+  Pause,
+  Play,
+  RotateCcw,
+  Search,
+  Undo2,
+  X,
+} from "lucide-react";
+import { ProgressBar } from "./ProgressBar";
 import { QuizText } from "./QuizText";
-import { QuizPracticeSkeleton } from "./StudySkeletons";
+import { Segmented } from "./Segmented";
+import { QuizPracticeBones } from "./Skeletons";
 import { StudySyncStatus } from "./StudySyncStatus";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Check, Pause, RotateCcw, Play, ListChecks, Search, Undo2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { quizResult, type QuizQuestion } from "@/lib/quiz";
+import { readQuizSize, readingSizes, saveQuizSize, type ReadingSize } from "@/lib/quiz-reading";
 import { formatQuizText } from "@/lib/quiz-text";
 import { useStudyProgress, type StudyRound } from "@/lib/study-progress";
 import { cn } from "@/lib/utils";
 
+const READING_OPTIONS = (Object.keys(readingSizes) as ReadingSize[]).map(
+  (size) => [size, size] as const,
+);
+const REVIEW_FILTERS = [
+  ["wrong", "남은 오답"],
+  ["bookmarked", "북마크"],
+  ["recovered", "복습 완료"],
+  ["all", "풀이 기록"],
+] as const;
+type ReviewFilter = (typeof REVIEW_FILTERS)[number][0];
 const REVIEW_PAGE_SIZE = 20;
 
 export function QuizPlayer({
@@ -18,24 +49,39 @@ export function QuizPlayer({
   onExit,
   storageKey,
   cloud,
+  active: controlledActive,
+  onActiveChange,
+  signIn,
 }: {
   questions: QuizQuestion[];
   onExit: () => void;
   storageKey: string;
   cloud?: { userId: string; setId: string; mode: "all" | "ox" | "multiple_choice" };
+  /** 문제를 푸는 중인지. 주지 않으면 이 안에서 기억한다 */
+  active?: boolean;
+  onActiveChange?: (active: boolean) => void;
+  /** 비회원에게 보여 줄 로그인 링크 */
+  signIn?: ReactNode;
 }) {
   const { state, update, loaded, saveError, syncStatus, retrySync, loadError } = useStudyProgress(
     storageKey,
     questions,
     cloud,
   );
-  const [active, setActive] = useState(false);
-  const [reviewFilter, setReviewFilter] = useState("wrong");
+  const [localActive, setLocalActive] = useState(false);
+  const active = controlledActive ?? localActive;
+  const setActive = (next: boolean) => {
+    if (next === active) return;
+    (onActiveChange ?? setLocalActive)(next);
+  };
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("wrong");
   const [search, setSearch] = useState("");
   const [reviewLimit, setReviewLimit] = useState(REVIEW_PAGE_SIZE);
   const [shuffle, setShuffle] = useState(false);
   const [limit, setLimit] = useState("all");
   const [readingSize, setReadingSize] = useState(readQuizSize);
+  const [sizing, setSizing] = useState(false);
+  const sizingId = useId();
   const dashboard = useRef<HTMLElement>(null);
   const practice = useRef<HTMLElement>(null);
   const selectedOption = useRef<HTMLButtonElement>(null);
@@ -58,6 +104,17 @@ export function QuizPlayer({
     const target = completed ? heading.current : practice.current;
     target?.scrollIntoView?.({ block: "start", behavior: "instant" });
   }, [active, index, completed, question?.id]);
+  // 풀기를 멈추고 돌아오면 초점을 학습 현황에 둔다. 주소로 오갈 때는 라우터가 보던 자리를 되돌린다.
+  const wasActive = useRef(active);
+  const keepsScroll = controlledActive !== undefined;
+  useEffect(() => {
+    if (wasActive.current && !active) {
+      dashboard.current?.focus({ preventScroll: true });
+      if (!keepsScroll)
+        dashboard.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
+    }
+    wasActive.current = active;
+  }, [active, keepsScroll]);
   useLayoutEffect(() => {
     const y = tapY.current;
     tapY.current = null;
@@ -117,13 +174,7 @@ export function QuizPlayer({
     }));
     setActive(true);
   }
-  function showDashboard() {
-    setActive(false);
-    requestAnimationFrame(() => {
-      dashboard.current?.focus({ preventScroll: true });
-      dashboard.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
-    });
-  }
+  const showDashboard = () => setActive(false);
   function bookmark(id: string) {
     update((s) => {
       const previous = s.records[id];
@@ -152,6 +203,7 @@ export function QuizPlayer({
     });
   }
   function advance(q: QuizQuestion) {
+    setSizing(false);
     update((s) => {
       const r = s.round;
       if (!r || r.choice === null || r.ids[r.answers.length - Number(r.checked)] !== q.id) return s;
@@ -180,22 +232,29 @@ export function QuizPlayer({
     });
   }
   const savingNote = (
-    <StudySyncStatus status={syncStatus} saveError={saveError} onRetry={retrySync} />
+    <StudySyncStatus
+      status={syncStatus}
+      saveError={saveError}
+      onRetry={retrySync}
+      signIn={signIn}
+    />
   );
+  // 푸는 동안에는 문제만 보인다. 저장에 문제가 생겼을 때만 알린다.
+  const savingProblem = syncStatus === "error" || saveError ? savingNote : null;
   if (!loaded)
     return loadError ? (
-      <section className="space-y-3 rounded-3xl border bg-card p-5">
+      <section className="space-y-3 rounded-2xl bg-card p-5">
         <h2 className="font-bold">학습 기록을 확인할 수 없어요</h2>
         <p className="text-sm text-muted-foreground">
           이전에 저장한 기록을 보호하기 위해 계정 연결 후 학습을 시작해요.
         </p>
         {savingNote}
-        <Button variant="ghost" onClick={onExit}>
+        <Button variant="ghost" className="text-primary" onClick={onExit}>
           문제집 목록으로
         </Button>
       </section>
     ) : (
-      <QuizPracticeSkeleton label="학습 기록을 불러오는 중…" />
+      <QuizPracticeBones label="학습 기록" />
     );
   if (active && round) {
     if (completed) {
@@ -203,47 +262,50 @@ export function QuizPlayer({
         round.ids.map((id) => byId.get(id)!),
         round.answers,
       );
+      const percent = Math.round((result.correct / result.total) * 100);
       return (
-        <div className="space-y-4">
-          {savingNote}
-          <section aria-label="퀴즈 결과" className="space-y-4 rounded-3xl border bg-card p-5">
-            <span className="inline-flex rounded-full bg-accent px-3 py-1 text-sm font-bold text-brand-green-ink">
-              이번 회차 완료
-            </span>
-            <h2 ref={heading} tabIndex={-1} className="text-2xl font-extrabold outline-none">
+        <div className="space-y-3 pt-[calc(env(safe-area-inset-top,0px)+16px)]">
+          {savingProblem}
+          <section aria-label="퀴즈 결과" className="rounded-2xl bg-card p-5">
+            <p className="text-sm font-bold text-brand-green-ink">이번 회차 완료</p>
+            <h2
+              ref={heading}
+              tabIndex={-1}
+              className="mt-1 text-2xl font-extrabold tracking-tight outline-none"
+            >
               한 걸음 더 익혔어요!
             </h2>
-            <p className="text-4xl font-extrabold text-brand-green-ink">
+            <p className="mt-4 text-4xl font-extrabold tracking-tight text-brand-green-ink tabular-nums">
               {result.correct} / {result.total} 정답
             </p>
-            <p className="text-sm text-muted-foreground">
+            <ProgressBar label="정답률" value={percent} className="mt-3" />
+            <p className="mt-3 text-sm text-muted-foreground">
               이번 회차 결과예요. 승진 점수·통신연수 통과 기록에는 반영되지 않아요.
             </p>
-            {result.wrong.length ? (
+            <div className="mt-5 grid gap-2">
+              {result.wrong.length ? (
+                <Button size="touch" onClick={() => begin(result.wrong, "이번 회차 오답 복습")}>
+                  틀린 {result.wrong.length}문제 다시 풀기
+                </Button>
+              ) : (
+                <p className="rounded-xl bg-accent p-4 text-center font-bold text-accent-foreground">
+                  모두 맞혔어요!
+                </p>
+              )}
               <Button
+                variant="secondary"
                 size="touch"
-                className="w-full"
-                onClick={() => begin(result.wrong, "이번 회차 오답 복습")}
+                onClick={() => begin(questions, "전체 새로 풀기")}
               >
-                틀린 {result.wrong.length}문제 다시 풀기
+                전체 다시 풀기
               </Button>
-            ) : (
-              <p className="font-bold text-brand-green-ink">모두 맞혔어요!</p>
-            )}
-            <Button
-              variant="outline"
-              size="touch"
-              className="w-full"
-              onClick={() => begin(questions, "전체 새로 풀기")}
-            >
-              전체 다시 풀기
-            </Button>
-            <Button size="touch" variant="secondary" className="w-full" onClick={showDashboard}>
-              학습 관리로
-            </Button>
-            <Button size="touch" variant="ghost" className="w-full" onClick={onExit}>
-              문제집 목록으로
-            </Button>
+              <Button size="touch" variant="ghost" className="bg-muted" onClick={showDashboard}>
+                학습 관리로
+              </Button>
+              <Button size="touch" variant="ghost" className="text-primary" onClick={onExit}>
+                문제집 목록으로
+              </Button>
+            </div>
           </section>
         </div>
       );
@@ -251,198 +313,230 @@ export function QuizPlayer({
     if (!question) return <Button onClick={showDashboard}>학습 관리로</Button>;
     const prompt = formatQuizText(question.prompt);
     const ox = question.question_kind === "ox";
+    const bookmarkedNow = !!state.records[question.id]?.bookmarked;
     return (
-      <div className="space-y-4">
-        {savingNote}
-        <p className="text-sm font-semibold text-brand-green-ink">{round.label}</p>
-        <section
-          ref={practice}
-          className={cn(
-            "min-h-[calc(100dvh-5rem-env(safe-area-inset-bottom,0px))] space-y-4 pb-4",
-            readingSizes[readingSize],
-          )}
-          aria-label="퀴즈 풀기"
+      <section
+        ref={practice}
+        className={cn(
+          "min-h-[calc(100dvh-var(--tabbar))] space-y-4 pb-4",
+          readingSizes[readingSize],
+        )}
+        aria-label="퀴즈 풀기"
+      >
+        <div
+          ref={toolbar}
+          className="sticky top-0 z-10 -mx-4 bg-background px-4 pt-[calc(env(safe-area-inset-top,0px)+4px)]"
         >
-          <div ref={toolbar} className="sticky top-0 z-10 bg-background pt-1">
-            <div className="flex items-center gap-1 pb-1">
-              <Button
-                variant="ghost"
-                className="size-11 [&_svg]:size-5"
-                aria-label="잠시 멈추기"
-                title="잠시 멈추기"
-                onClick={showDashboard}
-              >
-                <Pause className="size-5" aria-hidden="true" />
-              </Button>
-              <p className="mr-auto text-sm font-semibold tabular-nums text-muted-foreground">
-                <span className="text-base font-bold text-brand-green-ink">{index + 1}</span> /{" "}
-                {round.ids.length} 문제
-              </p>
-              <QuizReadingSize size={readingSize} onChange={setReadingSize} />
-              <Button
-                variant="ghost"
-                className="size-11 [&_svg]:size-5 aria-pressed:text-brand-green-ink"
-                aria-label="북마크"
-                title="북마크"
-                aria-pressed={!!state.records[question.id]?.bookmarked}
-                onClick={() => bookmark(question.id)}
-              >
-                <Bookmark
-                  className={cn("size-5", state.records[question.id]?.bookmarked && "fill-current")}
-                  aria-hidden="true"
-                />
-              </Button>
-            </div>
-            <progress
-              className="block h-1 w-full appearance-none overflow-hidden rounded-full bg-track [&::-webkit-progress-bar]:bg-track [&::-webkit-progress-value]:bg-brand-green [&::-moz-progress-bar]:bg-brand-green"
-              value={index + 1}
-              max={round.ids.length}
-              aria-label="현재 문제"
+          <div className="flex items-center gap-1 pb-1">
+            <Button
+              variant="ghost"
+              size="touch-icon"
+              className="-ml-2 [&_svg]:size-6"
+              aria-label="잠시 멈추기"
+              title="잠시 멈추기"
+              onClick={showDashboard}
+            >
+              <Pause aria-hidden="true" />
+            </Button>
+            <p className="mr-auto min-w-0 text-sm leading-tight font-semibold text-muted-foreground tabular-nums">
+              <span className="text-base font-bold text-brand-green-ink">{index + 1}</span> /{" "}
+              {round.ids.length} 문제
+              <span className="block text-xs font-medium">{round.label}</span>
+            </p>
+            <Button
+              variant="ghost"
+              size="touch-icon"
+              className={cn("[&_svg]:size-6", sizing && "bg-secondary text-primary")}
+              aria-label="글자 크기"
+              title="글자 크기"
+              aria-expanded={sizing}
+              aria-controls={sizingId}
+              onClick={() => setSizing((open) => !open)}
+            >
+              <ALargeSmall aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="touch-icon"
+              className={cn("-mr-2", bookmarkedNow && "text-brand-gold-ink")}
+              aria-label="북마크"
+              title="북마크"
+              aria-pressed={bookmarkedNow}
+              onClick={() => bookmark(question.id)}
+            >
+              <Bookmark className={cn(bookmarkedNow && "fill-brand-gold")} aria-hidden="true" />
+            </Button>
+          </div>
+          <div id={sizingId} hidden={!sizing} className="pop-in pb-2">
+            <Segmented
+              label="글자 크기"
+              value={readingSize}
+              options={READING_OPTIONS}
+              onChange={(size) => {
+                setReadingSize(size);
+                saveQuizSize(size);
+              }}
             />
           </div>
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className="text-[1.125em] leading-relaxed font-bold text-balance outline-none"
-          >
-            <QuizText text={prompt.slice(0, 1)} highlightQuestion />
-          </h2>
-          {prompt.length > 1 ? (
-            <QuizText
-              text={prompt.slice(1)}
-              className={cn(
-                "leading-[1.75]",
-                prompt[1]?.kind !== "code" && "rounded-xl bg-muted px-3.5 py-3",
-              )}
-            />
-          ) : null}
-          <fieldset className={cn("min-w-0", ox ? "grid grid-cols-2 gap-3" : "space-y-3")}>
-            <legend className="sr-only">정답 선택</legend>
-            {question.choices.map((text, i) => {
-              const correct = choice !== null && i === question.answer_index;
-              return (
-                <button
-                  key={i}
-                  ref={choice === i ? selectedOption : undefined}
-                  type="button"
-                  disabled={round.checked || (choice !== null && choice !== i)}
-                  aria-pressed={choice === i}
-                  onClick={(event) => {
-                    tapY.current = choice === null && event.clientY > 0 ? event.clientY : null;
-                    toggleAnswer(question.id, i);
-                  }}
-                  className={cn(
-                    "flex w-full touch-manipulation scroll-mt-16 rounded-2xl border-2 text-left transition-colors enabled:cursor-pointer aria-[pressed=false]:enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    ox
-                      ? "min-h-28 flex-col items-center justify-center gap-2 p-4"
-                      : "min-h-14 items-start gap-2.5 px-3 py-3 sm:gap-3 sm:px-4",
-                    correct
-                      ? "border-brand-green bg-accent"
-                      : choice === i
-                        ? "border-destructive/60 bg-destructive/5"
-                        : "border-border bg-card",
-                  )}
-                >
-                  {ox ? (
-                    <span className="text-4xl font-extrabold">{text}</span>
-                  ) : (
-                    <>
-                      <span className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-background text-sm font-semibold tabular-nums">
-                        {i + 1}.
-                        {correct ? (
-                          <Check
-                            className="absolute -right-1 -bottom-0.5 size-3.5 rounded-full bg-accent text-brand-green-ink"
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                      </span>{" "}
-                      <QuizText text={text} className="flex-1 leading-[1.75]" />
-                    </>
-                  )}
-                  {ox && correct ? (
-                    <Check className="size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
-                  ) : null}
-                </button>
-              );
-            })}
-          </fieldset>
-          {choice !== null ? (
-            <div ref={feedback} className="flex flex-col gap-3">
-              <Button
-                ref={nextButton}
-                size="touch"
-                className="h-14 w-full shrink-0 touch-manipulation scroll-mt-16 scroll-mb-2"
-                onClick={() => advance(question)}
+          <ProgressBar
+            label="현재 문제"
+            value={((index + 1) / round.ids.length) * 100}
+            valueText={`${round.ids.length}문제 중 ${index + 1}번째`}
+            className="h-1"
+          />
+        </div>
+        {savingProblem}
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="text-[1.125em] leading-relaxed font-bold text-balance outline-none"
+        >
+          <QuizText text={prompt.slice(0, 1)} highlightQuestion />
+        </h2>
+        {prompt.length > 1 ? (
+          <QuizText
+            text={prompt.slice(1)}
+            className={cn(
+              "leading-[1.75]",
+              prompt[1]?.kind !== "code" && "rounded-xl bg-card px-4 py-3",
+            )}
+          />
+        ) : null}
+        <fieldset className={cn("min-w-0", ox ? "grid grid-cols-2 gap-3" : "space-y-2.5")}>
+          <legend className="sr-only">정답 선택</legend>
+          {question.choices.map((text, i) => {
+            const correct = choice !== null && i === question.answer_index;
+            const wrong = choice === i && !correct;
+            const Mark = correct ? Check : X;
+            return (
+              <button
+                key={i}
+                ref={choice === i ? selectedOption : undefined}
+                type="button"
+                disabled={round.checked || (choice !== null && choice !== i)}
+                aria-pressed={choice === i}
+                onClick={(event) => {
+                  tapY.current = choice === null && event.clientY > 0 ? event.clientY : null;
+                  toggleAnswer(question.id, i);
+                }}
+                className={cn(
+                  "press flex w-full scroll-mt-16 rounded-2xl border-2 text-left [--press:0.985]",
+                  ox
+                    ? "min-h-28 flex-col items-center justify-center gap-2 p-4"
+                    : "min-h-14 items-start gap-2.5 px-3 py-3",
+                  correct
+                    ? "border-brand-green bg-accent text-accent-foreground"
+                    : wrong
+                      ? "border-destructive bg-destructive-weak"
+                      : "border-transparent bg-card",
+                )}
               >
-                {index + 1 === round.ids.length ? "결과 보기" : "다음 문제"}
-              </Button>
-              <div
-                ref={answerPanel}
-                className="shrink-0 rounded-2xl border border-brand-green/30 bg-card px-4 pb-2 [&[tabindex]>div:first-child]:top-0"
-              >
-                <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-x-2 bg-card py-1">
-                  <div role="status" className="flex flex-wrap items-baseline gap-x-2">
-                    <p
-                      className={cn(
-                        "font-bold",
-                        choice === question.answer_index
-                          ? "text-brand-green-ink"
-                          : "text-destructive",
-                      )}
-                    >
-                      {choice === question.answer_index ? "정답이에요!" : "틀렸어요."}
-                    </p>
-                    <p className="text-sm font-semibold">
-                      정답:{" "}
-                      {ox
-                        ? question.choices[question.answer_index]
-                        : `${question.answer_index + 1}번`}
-                    </p>
-                  </div>
-                  {!round.checked ? (
-                    <Button
-                      variant="ghost"
-                      className="min-h-11 px-1"
-                      onClick={() => {
-                        const selected = selectedOption.current;
-                        toggleAnswer(question.id, choice);
-                        selected?.focus({ preventScroll: true });
-                        selected?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
-                      }}
-                    >
-                      <Undo2 aria-hidden="true" />
-                      선택 취소
-                    </Button>
-                  ) : null}
-                </div>
-                {!ox ? (
-                  <div
-                    role="group"
-                    aria-label="정답 선지"
-                    className="flex gap-2 border-t py-2 font-semibold"
+                {ox ? (
+                  <span className="text-4xl font-extrabold">{text}</span>
+                ) : (
+                  <>
+                    <span className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-foreground tabular-nums">
+                      {i + 1}.
+                      {correct || wrong ? (
+                        <Mark
+                          className={cn(
+                            "absolute -right-1.5 -bottom-1 size-4 rounded-full p-0.5 text-on-fill",
+                            correct ? "bg-hero" : "bg-destructive-fill",
+                          )}
+                          strokeWidth={4}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </span>{" "}
+                    <QuizText text={text} className="flex-1 leading-[1.75]" />
+                  </>
+                )}
+                {ox && (correct || wrong) ? (
+                  <Mark
+                    className={cn(
+                      "size-5 shrink-0",
+                      correct ? "text-brand-green-ink" : "text-destructive",
+                    )}
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </fieldset>
+        {choice !== null ? (
+          <div ref={feedback} className="flex flex-col gap-3">
+            <Button
+              ref={nextButton}
+              size="touch"
+              className="min-h-14 w-full shrink-0 scroll-mt-16 scroll-mb-2"
+              onClick={() => advance(question)}
+            >
+              {index + 1 === round.ids.length ? "결과 보기" : "다음 문제"}
+            </Button>
+            <div
+              ref={answerPanel}
+              className="shrink-0 rounded-2xl bg-card px-4 pb-2 [&[tabindex]>div:first-child]:top-0"
+            >
+              <div className="sticky top-[calc(env(safe-area-inset-top,0px)+56px)] z-10 flex flex-wrap items-center justify-between gap-x-2 bg-card py-1">
+                <div role="status" className="flex flex-wrap items-baseline gap-x-2">
+                  <p
+                    className={cn(
+                      "font-bold",
+                      choice === question.answer_index
+                        ? "text-brand-green-ink"
+                        : "text-destructive",
+                    )}
                   >
-                    <Check
-                      className="mt-1 size-5 shrink-0 text-brand-green-ink"
-                      aria-hidden="true"
-                    />
-                    <QuizText
-                      text={question.choices[question.answer_index]!}
-                      className="flex-1 leading-[1.75]"
-                    />
-                  </div>
+                    {choice === question.answer_index ? "정답이에요!" : "틀렸어요."}
+                  </p>
+                  <p className="text-sm font-semibold">
+                    정답:{" "}
+                    {ox
+                      ? question.choices[question.answer_index]
+                      : `${question.answer_index + 1}번`}
+                  </p>
+                </div>
+                {!round.checked ? (
+                  <Button
+                    variant="ghost"
+                    className="-mr-2 px-2 text-primary"
+                    onClick={() => {
+                      const selected = selectedOption.current;
+                      toggleAnswer(question.id, choice);
+                      selected?.focus({ preventScroll: true });
+                      selected?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+                    }}
+                  >
+                    <Undo2 aria-hidden="true" />
+                    선택 취소
+                  </Button>
                 ) : null}
               </div>
-              <div className="space-y-1 rounded-2xl bg-muted p-4">
-                <p className="text-sm font-bold">해설</p>
-                <QuizText
-                  text={question.explanation || "해설이 아직 등록되지 않았어요."}
-                  className="leading-[1.75]"
-                />
-              </div>
+              {!ox ? (
+                <div
+                  role="group"
+                  aria-label="정답 선지"
+                  className="flex gap-2 border-t py-2 font-semibold"
+                >
+                  <Check className="mt-1 size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
+                  <QuizText
+                    text={question.choices[question.answer_index]!}
+                    className="flex-1 leading-[1.75]"
+                  />
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </section>
-      </div>
+            <div className="space-y-1 rounded-2xl bg-card p-4">
+              <p className="text-sm font-bold text-muted-foreground">해설</p>
+              <QuizText
+                text={question.explanation || "해설이 아직 등록되지 않았어요."}
+                className="leading-[1.75]"
+              />
+            </div>
+          </div>
+        ) : null}
+      </section>
     );
   }
   const unanswered = questions.filter((q) => !state.records[q.id]?.attempts);
@@ -469,88 +563,67 @@ export function QuizPlayer({
     );
   });
   return (
-    <div className="space-y-5">
-      {savingNote}
+    <div className="fade-in space-y-6">
       <section
         ref={dashboard}
         tabIndex={-1}
         aria-label="내 학습 현황"
-        className="scroll-mt-4 rounded-3xl bg-[#087548] p-5 text-white outline-none"
+        className="scroll-mt-4 rounded-2xl bg-hero p-5 text-hero-foreground outline-none"
       >
-        <p className="text-sm font-semibold text-white/85">내 학습 현황</p>
-        <h2 className="mt-2 text-2xl font-extrabold">
+        <p className="text-sm font-semibold text-hero-sub">내 학습 현황</p>
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight">
           {solved ? "익숙한 문제를 늘려가요" : "한 문제부터 시작해 볼까요?"}
         </h2>
-        <p className="mt-3 text-sm">
+        <p className="mt-2 text-sm text-hero-sub">
           {questions.length}문제 중 {solved}문제 학습 · 최근 정답 {solved - wrong.length}문제
         </p>
-        <progress
-          aria-label="전체 학습 진도"
-          value={solved}
-          max={questions.length}
-          className="mt-3 h-2 w-full accent-[#FFC10E]"
+        <ProgressBar
+          label="전체 학습 진도"
+          value={(solved / questions.length) * 100}
+          valueText={`${questions.length}문제 중 ${solved}문제 학습`}
+          className="mt-3 h-2 bg-hero-fill"
+          barClassName="bg-brand-gold"
         />
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[
-            ["안 푼 문제", unanswered.length],
-            ["남은 오답", wrong.length],
-            ["복습 완료", recovered],
-          ].map(([label, count]) => (
-            <div key={label} className="rounded-xl bg-white/10 p-2">
-              <strong className="block text-xl">{count}</strong>
-              <span className="text-xs">{label}</span>
+          {(
+            [
+              ["안 푼 문제", unanswered.length],
+              ["남은 오답", wrong.length],
+              ["복습 완료", recovered],
+            ] as const
+          ).map(([label, count]) => (
+            <div key={label} className="rounded-xl bg-hero-fill px-1 py-2.5">
+              <strong className="block text-xl tabular-nums">{count}</strong>
+              <span className="block text-xs text-hero-sub">{label}</span>
             </div>
           ))}
         </div>
         {round && !completed ? (
           <Button
             size="touch"
-            className="mt-4 w-full bg-[#FFC10E] text-[#3f3500] hover:bg-[#ffd24b]"
+            className="mt-4 w-full bg-brand-gold text-on-gold hover:bg-brand-gold/90"
             onClick={() => setActive(true)}
           >
-            <Play aria-hidden="true" />
+            <Play className="fill-current" aria-hidden="true" />
             이어서 풀기 · {index + 1}/{round.ids.length}
           </Button>
         ) : null}
         {completed ? (
           <Button
             size="touch"
-            variant="secondary"
-            className="mt-4 w-full"
+            className="mt-4 w-full bg-hero-fill text-hero-foreground hover:bg-hero-fill/90"
             onClick={() => setActive(true)}
           >
             지난 회차 결과 보기
           </Button>
         ) : null}
       </section>
+      <div className="-mt-3">{savingNote}</div>
       <section aria-labelledby="practice-heading" className="space-y-3">
-        <h2 id="practice-heading" className="text-lg font-extrabold">
+        <h2 id="practice-heading" className="px-1 text-lg font-extrabold tracking-tight">
           어떻게 공부할까요?
         </h2>
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted p-3 text-sm">
-          <label className="flex min-h-11 items-center gap-2">
-            <span>한 번에</span>
-            <select
-              aria-label="한 번에 풀 문제 수"
-              value={limit}
-              onChange={(e) => setLimit(e.target.value)}
-              className="rounded-lg border bg-card px-2 py-2"
-            >
-              <option value="all">전체</option>
-              <option value="10">최대 10문제</option>
-            </select>
-          </label>
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={shuffle}
-              onChange={(e) => setShuffle(e.target.checked)}
-              className="size-4 accent-primary"
-            />
-            순서 섞기
-          </label>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {[
             { label: "안 푼 문제", pool: unanswered, Icon: Play, desc: "새 개념부터 차근차근" },
             { label: "오답 풀기", pool: wrong, Icon: RotateCcw, desc: "다시 맞히면 복습 완료" },
@@ -572,70 +645,90 @@ export function QuizPlayer({
               key={label}
               disabled={!pool.length}
               onClick={() => begin(pool, label)}
-              className="rounded-2xl border bg-card p-4 text-left transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring"
+              className="press rounded-2xl bg-card p-4 text-left disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Icon className="mb-3 size-6 text-primary" aria-hidden="true" />
-              <span className="block font-bold">{label}</span>
-              <span className="mt-1 block text-sm text-primary">{pool.length}문제</span>
-              <span className="mt-2 block text-xs text-muted-foreground">{desc}</span>
+              <Icon className="mb-2.5 size-6 text-primary" aria-hidden="true" />
+              <span className="block text-15 font-bold">{label}</span>
+              <span className="mt-0.5 block text-sm font-semibold text-primary tabular-nums">
+                {pool.length}문제
+              </span>
+              <span className="mt-1.5 block text-xs text-muted-foreground">{desc}</span>
             </button>
           ))}
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          새 회차를 시작하면 기존 회차의 이어풀기는 대체돼요. 누적 풀이·오답·북마크는 그대로
-          남습니다.
+        <div className="divide-y rounded-2xl bg-card px-4 text-15">
+          <label className="flex min-h-13 items-center justify-between gap-3">
+            <span>한 번에 풀 문제</span>
+            <span className="relative">
+              <select
+                aria-label="한 번에 풀 문제 수"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                className="min-h-11 appearance-none bg-transparent pr-6 text-right text-base font-semibold text-primary"
+              >
+                <option value="all">전체</option>
+                <option value="10">최대 10문제</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2 text-primary"
+                aria-hidden="true"
+              />
+            </span>
+          </label>
+          <label className="flex min-h-13 cursor-pointer items-center justify-between gap-3">
+            <span>순서 섞기</span>
+            <input
+              type="checkbox"
+              checked={shuffle}
+              onChange={(e) => setShuffle(e.target.checked)}
+              className="size-6 accent-primary-fill"
+            />
+          </label>
+        </div>
+        <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+          새로 시작하면 풀던 회차의 이어풀기는 바뀌어요. 지금까지의 풀이·오답·북마크는 그대로
+          남아요.
         </p>
       </section>
-      <section
-        aria-labelledby="review-heading"
-        className="space-y-3 rounded-3xl border bg-card p-4"
-      >
-        <h2 id="review-heading" className="text-lg font-extrabold">
+      <section aria-labelledby="review-heading" className="rounded-2xl bg-card p-4">
+        <h2 id="review-heading" className="px-1 text-lg font-extrabold tracking-tight">
           나의 복습 노트
         </h2>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="복습 기록 분류">
-          {[
-            ["wrong", "남은 오답"],
-            ["bookmarked", "북마크"],
-            ["recovered", "복습 완료"],
-            ["all", "풀이 기록"],
-          ].map(([value, label]) => (
-            <Button
-              key={value}
-              variant={reviewFilter === value ? "default" : "outline"}
-              aria-pressed={reviewFilter === value}
-              onClick={() => {
-                setReviewFilter(value!);
-                setReviewLimit(REVIEW_PAGE_SIZE);
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <label className="relative block">
+        <Segmented
+          className="mt-3"
+          label="복습 기록 분류"
+          value={reviewFilter}
+          options={REVIEW_FILTERS}
+          minWidth="4.9em"
+          onChange={(value) => {
+            setReviewFilter(value);
+            setReviewLimit(REVIEW_PAGE_SIZE);
+          }}
+        />
+        <label className="relative mt-2 block">
           <span className="sr-only">복습 문제 검색</span>
           <Search
-            className="absolute left-3 top-3.5 size-4 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
             type="search"
+            enterKeyHint="search"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setReviewLimit(REVIEW_PAGE_SIZE);
             }}
             placeholder="문제 내용으로 찾기"
-            className="h-11 w-full rounded-xl border bg-background pl-9 pr-3 text-base"
+            className="min-h-12 w-full rounded-xl bg-muted pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
           />
         </label>
         {reviews.length ? (
-          <ul className="divide-y">
+          <ul className="mt-1 divide-y">
             {reviews.slice(0, reviewLimit).map((q) => {
               const r = state.records[q.id]!;
               return (
-                <li key={q.id} className={cn("space-y-2 py-4", readingSizes[readingSize])}>
+                <li key={q.id} className={cn("space-y-2 px-1 py-4", readingSizes[readingSize])}>
                   <QuizText
                     text={q.prompt}
                     className="leading-relaxed font-semibold"
@@ -650,37 +743,40 @@ export function QuizPlayer({
                         : ""}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="min-h-11"
-                      onClick={() => begin([q], "한 문제 복습")}
-                    >
+                    <Button variant="secondary" onClick={() => begin([q], "한 문제 복습")}>
                       다시 풀기
                     </Button>
                     <Button
                       variant="ghost"
-                      className="min-h-11"
+                      className={cn("text-muted-foreground", r.bookmarked && "text-brand-gold-ink")}
                       aria-label={`문제 ${q.question_no} 북마크`}
                       aria-pressed={r.bookmarked}
                       onClick={() => bookmark(q.id)}
                     >
                       <Bookmark
-                        className={cn("size-4", r.bookmarked && "fill-current")}
+                        className={cn(r.bookmarked && "fill-brand-gold")}
                         aria-hidden="true"
                       />
                       {r.bookmarked ? "북마크 해제" : "북마크"}
                     </Button>
                   </div>
                   {r.attempts > 0 ? (
-                    <details className="rounded-xl bg-muted p-3">
-                      <summary className="cursor-pointer font-semibold">정답·해설 보기</summary>
-                      <p className="mt-2 font-semibold">정답</p>
-                      <QuizText
-                        text={q.choices[q.answer_index]!}
-                        className="mt-1 leading-relaxed"
-                      />
-                      <QuizText text={q.explanation} className="mt-2 leading-relaxed" />
+                    <details className="group rounded-xl bg-muted px-4">
+                      <summary className="flex min-h-11 list-none items-center justify-between gap-2 text-15 font-semibold [&::-webkit-details-marker]:hidden">
+                        정답·해설 보기
+                        <ChevronDown
+                          className="size-5 text-faint group-open:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="pb-3">
+                        <p className="font-semibold">정답</p>
+                        <QuizText
+                          text={q.choices[q.answer_index]!}
+                          className="mt-1 leading-relaxed"
+                        />
+                        <QuizText text={q.explanation} className="mt-2 leading-relaxed" />
+                      </div>
                     </details>
                   ) : null}
                 </li>
@@ -688,7 +784,7 @@ export function QuizPlayer({
             })}
           </ul>
         ) : (
-          <p className="py-5 text-center text-sm leading-relaxed text-muted-foreground">
+          <p className="px-1 py-5 text-center text-sm leading-relaxed text-muted-foreground">
             {search.trim()
               ? "검색 결과가 없어요."
               : reviewFilter === "wrong"
@@ -702,17 +798,14 @@ export function QuizPlayer({
         )}
         {reviews.length > reviewLimit ? (
           <Button
-            variant="outline"
-            className="min-h-11 w-full"
+            variant="ghost"
+            className="w-full bg-muted text-primary"
             onClick={() => setReviewLimit((count) => count + REVIEW_PAGE_SIZE)}
           >
             더 보기 · {reviewLimit} / {reviews.length}문항
           </Button>
         ) : null}
       </section>
-      <Button variant="ghost" className="w-full" onClick={onExit}>
-        문제집 목록으로
-      </Button>
     </div>
   );
 }

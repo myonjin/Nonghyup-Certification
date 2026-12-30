@@ -15,4 +15,35 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              // TanStack Start preloads only the direct imports of the entry and the route. A small
+              // shared file two levels down is found late, and every screen waits one more round
+              // trip before it can run. Grouping shared code leaves nothing to find late:
+              // - vendor: libraries. Rarely changes, so phones keep it cached across deploys.
+              // - app: our code that every screen loads.
+              // - shared: our code that two or more screens use.
+              codeSplitting: {
+                groups: [
+                  {
+                    name: "vendor",
+                    // Start's own client entry imports the app, so it must stay out of this group.
+                    test: /[\\/]node_modules[\\/](?!@tanstack[\\/](?:react-)?start)/,
+                    tags: ["$initial"],
+                    priority: 3,
+                  },
+                  { name: "app", test: /[\\/]src[\\/]/, tags: ["$initial"], priority: 2 },
+                  { name: "shared", minShareCount: 2, priority: 1 },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 });

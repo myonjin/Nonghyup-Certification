@@ -20,6 +20,14 @@ export function defaultScheduleYear(today = kstToday()): number {
   return Math.max(2027, today.year);
 }
 
+// The month the calendar shows: the address wins, then this month, then January of the planning year.
+export function resolveMonth(y: number, m: number): { year: number; month: number } {
+  const today = kstToday();
+  const year = y >= 2000 && y <= 2100 ? y : defaultScheduleYear(today);
+  const month = m >= 1 && m <= 12 ? m : year === today.year ? today.month : 1;
+  return { year, month };
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function toIso({ year, month, day }: Ymd): string {

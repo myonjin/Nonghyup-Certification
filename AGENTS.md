@@ -39,5 +39,8 @@ use the editor.
 - **Ingestion fetches only constant URLs on hosts in `OFFICIAL_HOSTS`** (`src/lib/ingest/types.ts`). Never take a URL from a request, the database or a fetched page. Parsers skip or throw on anything they cannot read; they never fill in a date.
 - **Dates are Asia/Seoul calendar dates as `YYYY-MM-DD` strings** (`src/lib/kst.ts`); never build them through local-time `Date`.
 - **Search params use a zod v4 schema passed straight to `validateSearch`** (`.default().catch()`); `@tanstack/zod-adapter` mistypes with zod 4.
+- **Screens follow `docs/design-rules.md`** (design, speed and motion rules, in Korean). Colors and font sizes come only from the tokens in `src/styles.css`; `src/test/design-tokens.test.ts` fails on hard-coded ones and on contrast below 4.5:1. UI copy and new code comments are Korean.
+- **A route with search defaults also needs `stripSearchParams`** in `search.middlewares`. Why: without it every visit gets a 307 redirect that only adds the defaults to the address.
+- **Never put per-visitor or per-day content in HTML that uses `sharedHtml()`** (`src/lib/shared-html.ts`): the CDN serves that HTML to everyone.
 - **Quiz content follows the text formatting guide in `docs/quiz-content.md`.** Preserve source wording, choice order, and answer indexes. Use that guide when adding or updating a question bank.
 - **Vercel builds with `NITRO_PRESET=vercel`** (`vercel.json`); the cron endpoint is `GET /api/public/cron/ingest`, authorised by `CRON_SECRET`.

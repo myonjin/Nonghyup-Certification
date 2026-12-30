@@ -24,7 +24,8 @@ the tables and turn on the schedule pipeline.
 ## 2. Vercel
 
 1. Import the Git repository. `vercel.json` already sets the build command
-   (`NITRO_PRESET=vercel bun run build`) and the daily cron.
+   (`NITRO_PRESET=vercel bun run build`), the function region (Seoul, `icn1`, next to the
+   users and the Supabase project) and the daily cron.
 2. Add the environment variables listed in `.env.example` (Production and Preview).
    `VITE_*` values are baked in at build time, so redeploy after changing them.
 3. Deploy. The cron `0 21 * * *` (UTC) calls `/api/public/cron/ingest` every day at 06:00 KST

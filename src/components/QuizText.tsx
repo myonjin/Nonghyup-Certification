@@ -11,7 +11,7 @@ function highlightCondition(text: string) {
   return (
     <>
       {text.slice(0, match.index)}
-      <mark className="inline-block max-w-full bg-brand-gold-soft text-inherit underline decoration-brand-gold decoration-2 underline-offset-4">
+      <mark className="inline-block max-w-full rounded-sm bg-brand-gold-soft text-inherit underline decoration-brand-gold decoration-2 underline-offset-4">
         {match[0]}
       </mark>
       {text.slice(match.index + match[0].length)}

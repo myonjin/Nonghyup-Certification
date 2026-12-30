@@ -15,6 +15,24 @@ export function scheduleId(id: string) {
 export function scheduleTitle(id: string) {
   return scheduleId(id) === "toeic-800" ? "TOEIC 정기시험" : (getCert(id)?.name ?? id);
 }
+// The same session is stored once per score band. Show it once, unless the saved dates differ.
+export function uniqueSessions(rows: readonly ScheduleRow[]): ScheduleRow[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const key = [
+      scheduleId(row.cert_id),
+      row.round_label,
+      row.reg_start,
+      row.reg_end,
+      row.exam_start,
+      row.exam_end,
+      row.result_date,
+    ].join("|");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 const dateOrNull = z
   .string()
