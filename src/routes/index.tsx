@@ -332,7 +332,11 @@ function MyLevelPage() {
                 <NextStep
                   icon={<CalendarDays />}
                   title="접수 일정 보기"
-                  detail="담은 퀘스트에 다가오는 접수가 아직 없어요"
+                  detail={
+                    hasDatedQuest
+                      ? "담은 퀘스트에 다가오는 접수가 아직 없어요"
+                      : "담은 퀘스트는 달력에 일정이 없어요"
+                  }
                 />
               </Link>
             )}
