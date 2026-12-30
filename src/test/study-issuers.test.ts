@@ -18,6 +18,14 @@ describe("official computer skills level 2 navigation", () => {
     expect(note).toContain("광명 1/5 10:00 이후");
   });
 
+  it("states the rolling registration deadline without promising a seat or a fixed closing hour", () => {
+    const note = studyIssuers.find(({ id }) => id === "computer-2")?.application?.note;
+    expect(note).toContain("선착순 마감");
+    expect(note).toContain("시험일 최소 4일 전까지");
+    expect(note).toContain("1월 8일 시험이 해당 지역에 개설되고 자리가 남아 있다면 1월 4일까지");
+    expect(note).not.toContain("1월 4일 18:00");
+  });
+
   it("keeps the examples and syllabus separate from the public exam-center finder and registration", () => {
     const issuer = studyIssuers.find(({ id }) => id === "computer-2");
     expect(issuer?.url).toBe("https://license.korcham.net/co/examguide02.do?cd=0103&mm=202");
@@ -31,6 +39,10 @@ describe("official computer skills level 2 navigation", () => {
       {
         label: "지역별 시험장·접수 안내",
         url: "https://license.korcham.net/customer/sangwiGuide.do",
+      },
+      {
+        label: "공식 원서접수 방법·접수 기한",
+        url: "https://license.korcham.net/ex/examInfo1.do",
       },
       {
         label: "상시시험 접수 (로그인 필요)",
