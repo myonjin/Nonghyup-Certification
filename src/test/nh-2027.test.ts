@@ -60,9 +60,9 @@ describe("2027 calendar", () => {
     ).toEqual([]);
     expect(shown("sqld asset-manager realtor sqlp")).toHaveLength(4);
   });
-  it("leaves exams worth 1.5 points or more off", () => {
-    expect(CALENDAR_CERTS.length).toBeGreaterThan(0);
-    expect(CALENDAR_CERTS.filter((cert) => cert.points >= 1.5)).toEqual([]);
+  it("leaves exams worth 1.5 points or more off, except 여신심사역 and 신용분석사", () => {
+    const kept = CALENDAR_CERTS.filter((cert) => cert.points >= 1.5).map((cert) => cert.id);
+    expect(kept).toEqual(["loan-officer-kbi", "credit-analyst-kbi"]);
   });
   it("shows a TOEIC session once, but keeps rows whose dates differ", () => {
     const session = (cert_id: string, round_label: string, reg_end: string) =>
