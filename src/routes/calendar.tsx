@@ -31,6 +31,7 @@ import {
   firstCalendarDate,
   scheduleId,
   scheduleTitle,
+  uniqueSessions,
   type ScheduleRow,
 } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
@@ -155,9 +156,9 @@ function CalendarPage() {
   const activeDay =
     !annual && selectedDay?.startsWith(monthPrefix) && parseIso(selectedDay) ? selectedDay : null;
   const rows = data?.rows ?? EMPTY_SCHEDULE;
-  const filteredRows = certId
-    ? rows.filter((row) => scheduleId(row.cert_id) === scheduleId(certId))
-    : rows;
+  const filteredRows = uniqueSessions(
+    certId ? rows.filter((row) => scheduleId(row.cert_id) === scheduleId(certId)) : rows,
+  );
   const period = annual ? `${year}-` : monthPrefix;
   const firstDay = `${monthPrefix}-01`;
   const lastDay = toIso({ year, month, day: daysInMonth(year, month) });
