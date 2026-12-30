@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth";
 import { getSupabase } from "./supabase";
 
-export type CredentialRow = { cert_id: string };
+export type CredentialRow = { cert_id: string; acquired_on: string | null };
 
 function client() {
   const supabase = getSupabase();
@@ -19,7 +19,7 @@ export function useCredentials() {
     queryFn: async (): Promise<CredentialRow[]> => {
       const { data, error } = await client()
         .from("user_credentials")
-        .select("cert_id")
+        .select("cert_id, acquired_on")
         .order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
       return (data ?? []) as CredentialRow[];
@@ -86,13 +86,13 @@ export function useUserMutations() {
   };
 
   const saveCredential = useMutation({
-    mutationFn: async (certId: string) => {
+    mutationFn: async ({ certId, acquiredOn }: { certId: string; acquiredOn: string | null }) => {
       const supabase = client();
       const { error } = await supabase
         .from("user_credentials")
         .upsert(
-          { user_id: userId(), cert_id: certId },
-          { onConflict: "user_id,cert_id", ignoreDuplicates: true },
+          { user_id: userId(), cert_id: certId, acquired_on: acquiredOn },
+          { onConflict: "user_id,cert_id", ignoreDuplicates: !acquiredOn },
         );
       if (error) throw new Error(error.message);
       // An acquired certification is a finished quest.

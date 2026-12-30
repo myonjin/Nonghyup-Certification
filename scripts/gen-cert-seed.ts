@@ -18,5 +18,8 @@ on conflict (id) do update set
   family = excluded.family,
   sort_order = excluded.sort_order;
 `;
-writeFileSync(new URL("../supabase/migrations/20261202000100_seed_certifications.sql", import.meta.url), sql);
+writeFileSync(
+  new URL("../supabase/migrations/20261230000100_seed_certifications.sql", import.meta.url),
+  sql,
+);
 console.log(`wrote ${rows.length} certifications`);

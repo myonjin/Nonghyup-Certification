@@ -14,7 +14,6 @@ import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { getCert } from "@/lib/catalog";
 import {
   daysInMonth,
   defaultScheduleYear,
@@ -29,6 +28,9 @@ import { formatPoints } from "@/lib/level";
 import {
   CALENDAR_CERTS,
   CALENDAR_CERT_IDS,
+  firstCalendarDate,
+  scheduleId,
+  scheduleTitle,
   approvedScheduleQuery,
   type ScheduleRow,
 } from "@/lib/schedule";
@@ -59,7 +61,7 @@ export const Route = createFileRoute("/calendar")({
     }
   },
   head: () =>
-    pageHead("일정 달력", "자격별 원서접수 시작일과 마감일을 공식 출처와 함께 확인하세요."),
+    pageHead("일정 달력", "자격별 접수 시작·마감, 시험일과 발표일을 공식 출처와 함께 확인하세요."),
   component: CalendarPage,
   errorComponent: CalendarError,
   notFoundComponent: () => <p className="p-5 text-base">일정을 찾을 수 없습니다.</p>,
@@ -88,7 +90,7 @@ function CalendarError({ reset }: ErrorComponentProps) {
 }
 
 const CALENDAR_TIERS = [...new Set(CALENDAR_CERTS.map((cert) => cert.points))];
-const REGISTRATION_DATES = [
+const CALENDAR_DATES = [
   {
     key: "reg_start",
     label: "접수 시작",
@@ -101,8 +103,20 @@ const REGISTRATION_DATES = [
     color: "bg-brand-gold",
     badge: "bg-brand-gold-soft text-brand-gold-ink",
   },
+  {
+    key: "exam_start",
+    label: "시험일",
+    color: "bg-red-600",
+    badge: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-200",
+  },
+  {
+    key: "result_date",
+    label: "발표일",
+    color: "bg-blue-500",
+    badge: "bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
+  },
 ] as const;
-type RegistrationDate = (typeof REGISTRATION_DATES)[number];
+type CalendarDate = (typeof CALENDAR_DATES)[number];
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -134,19 +148,30 @@ function CalendarPage() {
   const activeDay =
     !annual && selectedDay?.startsWith(monthPrefix) && parseIso(selectedDay) ? selectedDay : null;
   const rows = data?.rows ?? EMPTY_SCHEDULE;
-  const registrationRows = certId ? rows.filter((row) => row.cert_id === certId) : rows;
+  const filteredRows = certId
+    ? rows.filter((row) => scheduleId(row.cert_id) === scheduleId(certId))
+    : rows;
   const period = annual ? `${year}-` : monthPrefix;
-  const markersByDate = new Map<string, Set<RegistrationDate>>();
+  const markersByDate = new Map<string, Set<CalendarDate>>();
   let nextDeadline: { row: ScheduleRow; date: string } | undefined;
 
-  const listed = registrationRows
+  const monthDays = daysInMonth(year, month);
+  const lastDay = toIso({ year, month, day: monthDays });
+  const listed = filteredRows
     .flatMap((row) => {
-      for (const marker of REGISTRATION_DATES) {
-        const date = row[marker.key];
-        if (!date?.startsWith(monthPrefix)) continue;
-        const markers = markersByDate.get(date) ?? new Set<RegistrationDate>();
-        markers.add(marker);
-        markersByDate.set(date, markers);
+      for (const marker of CALENDAR_DATES) {
+        if (annual) break;
+        const start = row[marker.key];
+        if (!start) continue;
+        const end = marker.key === "exam_start" ? (row.exam_end ?? start) : start;
+        if (end < monthPrefix || start > lastDay) continue;
+        for (let day = 1; day <= monthDays; day++) {
+          const date = toIso({ year, month, day });
+          if (date < start || date > end) continue;
+          const markers = markersByDate.get(date) ?? new Set<CalendarDate>();
+          markers.add(marker);
+          markersByDate.set(date, markers);
+        }
       }
 
       const deadline = row.reg_end;
@@ -158,9 +183,7 @@ function CalendarPage() {
         nextDeadline = { row, date: deadline };
       }
 
-      const date = REGISTRATION_DATES.map(({ key }) => row[key]).find(
-        (value) => value && (activeDay ? value === activeDay : value.startsWith(period)),
-      );
+      const date = firstCalendarDate(row, activeDay ?? period);
       return date ? [{ row, date }] : [];
     })
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -193,7 +216,7 @@ function CalendarPage() {
 
   return (
     <main>
-      <PageHeader title="일정 달력" description="원서접수 시작일과 마감일" />
+      <PageHeader title="일정 달력" description="접수 시작·마감, 시험일과 발표일" />
       <div className="grid gap-2.5 px-4 sm:px-5">
         <div
           className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1"
@@ -338,7 +361,7 @@ function CalendarPage() {
                 가장 가까운 접수 마감 · {formatKoreanDate(nextDeadline.date)}
               </span>
               <span className="block truncate text-sm font-bold">
-                {getCert(nextDeadline.row.cert_id)?.name ?? nextDeadline.row.cert_id}
+                {scheduleTitle(nextDeadline.row.cert_id)}
               </span>
             </span>
             <span className="shrink-0 rounded-full bg-card px-2 py-1 text-xs font-bold tabular-nums">
@@ -353,7 +376,7 @@ function CalendarPage() {
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
           <h2 id="events-heading" className="text-lg font-bold tracking-tight">
             {annual ? `${year}년 연간` : activeDay ? formatKoreanDate(activeDay) : `${month}월`}{" "}
-            접수 일정
+            접수·시험·발표 일정
           </h2>
           {activeDay ? (
             <Button
@@ -367,7 +390,9 @@ function CalendarPage() {
           ) : null}
         </div>
         <p className="sr-only" role="status">
-          {isPending ? "접수 일정을 불러오는 중…" : `${listed.length}개 접수 일정`}
+          {isPending
+            ? "접수·시험·발표 일정을 불러오는 중…"
+            : `${listed.length}개 접수·시험·발표 일정`}
         </p>
         {isPending ? (
           <div aria-hidden="true" className="mt-1 space-y-2 rounded-2xl border bg-card p-4">
@@ -403,8 +428,8 @@ function CalendarPage() {
             ) : (
               <p>
                 {activeDay
-                  ? "이날에는 접수 시작·마감 일정이 없어요."
-                  : "이 기간에 공개된 접수 일정이 없어요."}
+                  ? "이날에는 접수·시험·발표 일정이 없어요."
+                  : "이 기간에 공개된 접수·시험·발표 일정이 없어요."}
               </p>
             )}
           </div>
@@ -427,7 +452,7 @@ function MonthGrid({
   month: number;
   today: string;
   selectedDay: string | null;
-  markersByDate: ReadonlyMap<string, ReadonlySet<RegistrationDate>>;
+  markersByDate: ReadonlyMap<string, ReadonlySet<CalendarDate>>;
   onSelect: (date: string | null) => void;
   onShift: (delta: number) => void;
 }) {
@@ -492,9 +517,7 @@ function MonthGrid({
           if (day < 1 || day > days) return <span key={index} aria-hidden="true" />;
 
           const date = toIso({ year, month, day });
-          const markers = REGISTRATION_DATES.filter((marker) =>
-            markersByDate.get(date)?.has(marker),
-          );
+          const markers = CALENDAR_DATES.filter((marker) => markersByDate.get(date)?.has(marker));
           const selected = selectedDay === date;
           return (
             <button
@@ -506,10 +529,12 @@ function MonthGrid({
               onClick={() => onSelect(selected ? null : date)}
               className={cn(
                 "relative flex h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold tabular-nums transition-colors hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring",
-                index % 7 === 0 && "text-destructive",
+                index % 7 === 0 && "text-muted-foreground",
                 index % 7 === 6 && "text-secondary-foreground",
                 markers.length > 0 && "bg-brand-green/10",
                 markers.some(({ key }) => key === "reg_end") && "bg-brand-gold/20",
+                markers.some(({ key }) => key === "exam_start") &&
+                  "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-200",
                 date === today && "font-bold ring-1 ring-inset ring-primary",
                 selected && "bg-brand-blue text-white ring-0 hover:bg-brand-blue",
               )}
@@ -528,7 +553,7 @@ function MonthGrid({
         })}
       </div>
       <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-border px-2 py-2.5 text-xs font-medium text-muted-foreground">
-        {REGISTRATION_DATES.map(({ key, label, color }) => (
+        {CALENDAR_DATES.map(({ key, label, color }) => (
           <li key={key} className="flex items-center gap-1.5">
             <span className={cn("size-2 rounded-full", color)} aria-hidden="true" />
             {label}
@@ -540,13 +565,12 @@ function MonthGrid({
 }
 
 function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string | null }) {
-  const cert = getCert(row.cert_id);
   const application = studyIssuers.find(({ id }) => id === row.cert_id)?.application;
   return (
     <li className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-base leading-snug font-bold">{cert?.name ?? row.cert_id}</p>
+          <p className="text-base leading-snug font-bold">{scheduleTitle(row.cert_id)}</p>
           {row.round_label ? (
             <p className="mt-0.5 text-sm text-muted-foreground">{row.round_label}</p>
           ) : null}
@@ -563,7 +587,7 @@ function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string
         </a>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2">
-        {REGISTRATION_DATES.map(({ key, label, badge }) => {
+        {CALENDAR_DATES.map(({ key, label, badge }) => {
           const date = row[key];
           if (!date) return null;
           return (
@@ -572,11 +596,22 @@ function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string
               className={cn(
                 "rounded-xl px-2.5 py-2",
                 badge,
-                highlighted === date && "ring-1 ring-current",
+                (highlighted === date ||
+                  (key === "exam_start" &&
+                    highlighted &&
+                    row.exam_end &&
+                    date <= highlighted &&
+                    highlighted <= row.exam_end)) &&
+                  "ring-1 ring-current",
               )}
             >
               <dt className="text-xs font-semibold">{label}</dt>
-              <dd className="text-sm font-bold tabular-nums">{formatKoreanDate(date)}</dd>
+              <dd className="text-sm font-bold tabular-nums">
+                {formatKoreanDate(date)}
+                {key === "exam_start" && row.exam_end && row.exam_end !== date
+                  ? " ~ " + formatKoreanDate(row.exam_end)
+                  : ""}
+              </dd>
             </div>
           );
         })}

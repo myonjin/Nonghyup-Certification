@@ -5,12 +5,13 @@ import type { AdapterResult, ScheduleAdapter, StagedSchedule } from "./types";
 export const DATAQ_SCHEDULE_URL = "https://www.dataq.or.kr/www/accept/schedule.do";
 
 const NAME_TO_CERT: Record<string, string> = {
-  "데이터분석전문가": "adp",
-  "데이터분석준전문가": "adsp",
-  "SQL전문가": "sqlp",
-  "SQL개발자": "sqld",
-  "데이터아키텍처전문가": "dap",
-  "데이터아키텍처준전문가": "dasp",
+  빅데이터분석기사: "bigdata-engineer",
+  데이터분석전문가: "adp",
+  데이터분석준전문가: "adsp",
+  SQL전문가: "sqlp",
+  SQL개발자: "sqld",
+  데이터아키텍처전문가: "dap",
+  데이터아키텍처준전문가: "dasp",
 };
 
 function cellText(html: string): string {
@@ -69,7 +70,9 @@ export function parseDataqSchedule(html: string): AdapterResult {
   let round = "";
   // Rows are split on "<tr" because the page nests an unclosed row.
   for (const chunk of body.split(/<tr\b/).slice(1)) {
-    const cells = [...chunk.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((c) => cellText(c[1] ?? ""));
+    const cells = [...chunk.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((c) =>
+      cellText(c[1] ?? ""),
+    );
     if (cells.length === 1) {
       name = cells[0] ?? "";
       continue;

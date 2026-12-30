@@ -2,9 +2,17 @@ import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { getCert, searchCatalog, type Cert } from "@/lib/catalog";
-import { formatPoints } from "@/lib/level";
+import { kstTodayIso } from "@/lib/kst";
+import { formatPoints, isEligible } from "@/lib/level";
 import { useUserMutations } from "@/lib/user-data";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +31,12 @@ export function CredentialDialog({
   const [certId, setCertId] = useState("");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [passed, setPassed] = useState("");
   const listId = useId();
 
   useEffect(() => {
     if (!state) return;
+    setPassed("");
     setCertId(state.certId ?? "");
     setQuery("");
     setActive(0);
@@ -35,8 +45,13 @@ export function CredentialDialog({
   const fixedCert = state?.certId ? getCert(state.certId) : undefined;
   const selectedId = fixedCert?.id ?? certId;
   const showSuggestions = !fixedCert && !certId && query.trim().length > 0;
-  const matches = showSuggestions ? searchCatalog({ q: query }).filter((cert) => !ownedIds.includes(cert.id)) : [];
-  const canSave = !!getCert(selectedId) && !ownedIds.includes(selectedId) && !saveCredential.isPending;
+  const matches = showSuggestions
+    ? searchCatalog({ q: query }).filter((cert) => !ownedIds.includes(cert.id))
+    : [];
+  const language = getCert(selectedId)?.category === "어학";
+  const valid = !language || isEligible({ cert_id: selectedId, acquired_on: passed });
+  const canSave =
+    valid && !!getCert(selectedId) && !ownedIds.includes(selectedId) && !saveCredential.isPending;
 
   const choose = (cert: Cert) => {
     setCertId(cert.id);
@@ -47,7 +62,7 @@ export function CredentialDialog({
     event.preventDefault();
     if (!canSave) return;
     saveCredential.mutate(
-      selectedId,
+      { certId: selectedId, acquiredOn: language ? passed : null },
       {
         onSuccess: () => {
           toast.success("취득 자격을 등록했습니다.");
@@ -71,16 +86,23 @@ export function CredentialDialog({
 
           {fixedCert ? null : (
             <div className="grid gap-1.5">
-              <label htmlFor={`${listId}-input`} className="text-base font-semibold">자격 검색</label>
+              <label htmlFor={`${listId}-input`} className="text-base font-semibold">
+                자격 검색
+              </label>
               <div className="relative">
-                <Search aria-hidden="true" className="pointer-events-none absolute top-4 left-3 size-4 text-muted-foreground" />
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-4 left-3 size-4 text-muted-foreground"
+                />
                 <input
                   id={`${listId}-input`}
                   role="combobox"
                   aria-autocomplete="list"
                   aria-controls={listId}
                   aria-expanded={showSuggestions && matches.length > 0}
-                  aria-activedescendant={showSuggestions && matches[active] ? `${listId}-${active}` : undefined}
+                  aria-activedescendant={
+                    showSuggestions && matches[active] ? `${listId}-${active}` : undefined
+                  }
                   value={query}
                   autoComplete="off"
                   placeholder="예: SQLD, 컴퓨터활용능력"
@@ -96,12 +118,17 @@ export function CredentialDialog({
                       event.preventDefault();
                       const match = matches[active];
                       if (match) choose(match);
-                    } else if (matches.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                    } else if (
+                      matches.length &&
+                      (event.key === "ArrowDown" || event.key === "ArrowUp")
+                    ) {
                       event.preventDefault();
                       const step = event.key === "ArrowDown" ? 1 : -1;
                       const index = (active + step + matches.length) % matches.length;
                       setActive(index);
-                      document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: "nearest" });
+                      document
+                        .getElementById(`${listId}-${index}`)
+                        ?.scrollIntoView({ block: "nearest" });
                     }
                   }}
                 />
@@ -129,22 +156,45 @@ export function CredentialDialog({
                       onClick={() => choose(cert)}
                     >
                       <span className="min-w-0 break-words font-medium">{cert.name}</span>
-                      <span className="shrink-0 text-xs font-semibold text-muted-foreground">{formatPoints(cert.points)}점</span>
+                      <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+                        {formatPoints(cert.points)}점
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
               {showSuggestions && matches.length === 0 ? (
-                <p role="status" className="px-2 text-sm text-muted-foreground">등록할 수 있는 자격이 없어요.</p>
+                <p role="status" className="px-2 text-sm text-muted-foreground">
+                  등록할 수 있는 자격이 없어요.
+                </p>
               ) : null}
               {certId ? (
-                <p role="status" className="flex items-center gap-1 text-sm font-semibold text-brand-green-ink">
+                <p
+                  role="status"
+                  className="flex items-center gap-1 text-sm font-semibold text-brand-green-ink"
+                >
                   <Check className="size-4" aria-hidden="true" /> 선택됨
                 </p>
               ) : null}
             </div>
           )}
 
+          {language && (
+            <label className="grid gap-1 text-sm font-semibold">
+              어학 합격일 · 합격일부터 3년간 인정
+              <input
+                type="date"
+                required
+                max={kstTodayIso()}
+                className="rounded-lg border bg-background p-2"
+                value={passed}
+                onChange={(e) => setPassed(e.target.value)}
+              />
+              {passed && !valid && (
+                <span className="text-destructive">최근 3년 이내의 합격일을 입력하세요.</span>
+              )}
+            </label>
+          )}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" size="touch" onClick={onClose}>
               취소

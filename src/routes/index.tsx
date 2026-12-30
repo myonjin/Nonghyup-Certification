@@ -29,6 +29,7 @@ import { useAuth } from "@/lib/auth";
 import { FAMILIES, getCert } from "@/lib/catalog";
 import { defaultScheduleYear, formatKoreanDate, kstTodayIso, parseIso } from "@/lib/kst";
 import {
+  isEligible,
   MAX_LEVEL,
   MAX_POINTS,
   computeGain,
@@ -36,7 +37,12 @@ import {
   formatPoints,
   type Standing,
 } from "@/lib/level";
-import { CALENDAR_CERT_IDS, approvedScheduleQuery, type ScheduleRow } from "@/lib/schedule";
+import {
+  CALENDAR_CERT_IDS,
+  scheduleId,
+  approvedScheduleQuery,
+  type ScheduleRow,
+} from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { useCredentials, useProfile, useUserMutations, useWishlist } from "@/lib/user-data";
 
@@ -76,7 +82,8 @@ function findRegistrations(
   const next = new Map<string, Registration>();
 
   for (const row of rows) {
-    if (!eligibleIds.has(row.cert_id)) continue;
+    const matching = [...eligibleIds].filter((id) => scheduleId(id) === scheduleId(row.cert_id));
+    if (!matching.length) continue;
     const deadline = row.reg_end ?? row.reg_start;
     if (!deadline || deadline < today) continue;
 
@@ -86,9 +93,11 @@ function findRegistrations(
     if (!date) continue;
 
     const candidate: Registration = { row, state, nextDate, year: date.year, month: date.month };
-    const previous = next.get(row.cert_id);
-    if (!previous || compareRegistrations(candidate, previous) < 0) {
-      next.set(row.cert_id, candidate);
+    for (const id of matching) {
+      const previous = next.get(id);
+      if (!previous || compareRegistrations(candidate, previous) < 0) {
+        next.set(id, { ...candidate, row: { ...row, cert_id: id } });
+      }
     }
   }
 
@@ -121,7 +130,9 @@ function MyLevelPage() {
   const requireSignIn = useSignInGate();
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
 
-  const ownedIds = (credentials.data ?? []).map((credential) => credential.cert_id);
+  const ownedIds = (credentials.data ?? [])
+    .filter((row) => isEligible(row))
+    .map((credential) => credential.cert_id);
   const ownedSet = new Set(ownedIds);
   const questIds = (wishlist.data ?? []).filter((id) => getCert(id) && !ownedSet.has(id));
   const standing = computeStanding(ownedIds);
@@ -410,6 +421,14 @@ function MyLevelPage() {
                                 >
                                   <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
                                   {registrationLabel(registration)}
+                                  {registration.row.exam_start && (
+                                    <span className="block font-semibold text-red-700 dark:text-red-300">
+                                      시험 {formatKoreanDate(registration.row.exam_start)}
+                                      {registration.row.exam_end &&
+                                        registration.row.exam_end !== registration.row.exam_start &&
+                                        " ~ " + formatKoreanDate(registration.row.exam_end)}
+                                    </span>
+                                  )}
                                 </Link>
                               ) : null}
                               <Button
@@ -481,6 +500,14 @@ function NextRegistration({ registration }: { registration: Registration }) {
           </span>
           <span className="block text-sm text-muted-foreground">
             {registrationLabel(registration)}
+            {registration.row.exam_start && (
+              <span className="block font-semibold text-red-700 dark:text-red-300">
+                시험 {formatKoreanDate(registration.row.exam_start)}
+                {registration.row.exam_end &&
+                  registration.row.exam_end !== registration.row.exam_start &&
+                  " ~ " + formatKoreanDate(registration.row.exam_end)}
+              </span>
+            )}
           </span>
         </span>
         {active ? (
@@ -527,7 +554,7 @@ function CountedCredentials({ standing }: { standing: Standing }) {
             <span className="min-w-0">
               <span className="block text-sm font-semibold break-words">{cert.name}</span>
               <span className="block text-xs text-muted-foreground">
-                {cert.family ? FAMILIES[cert.family] : "같은 계열"}의 상위 등급 반영
+                {cert.family ? FAMILIES[cert.family] : "같은 계열"} 계통 점수 반영 중
               </span>
             </span>
             <span className="text-xs font-semibold text-muted-foreground">미반영</span>

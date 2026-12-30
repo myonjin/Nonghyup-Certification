@@ -25,7 +25,10 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
-    meta: [...pageHead("일정 관리", "수집된 시험 일정을 검토하고 승인합니다.").meta, { name: "robots", content: "noindex" }],
+    meta: [
+      ...pageHead("일정 관리", "수집된 시험 일정을 검토하고 승인합니다.").meta,
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: AdminPage,
 });
@@ -42,7 +45,9 @@ function AdminPage() {
       <main>
         <PageHeader title="일정 관리" />
         <div className="mx-5 rounded-2xl border border-dashed border-border p-5">
-          <p className="text-base text-muted-foreground">관리자 권한이 있는 계정만 사용할 수 있습니다.</p>
+          <p className="text-base text-muted-foreground">
+            관리자 권한이 있는 계정만 사용할 수 있습니다.
+          </p>
           <Button asChild size="touch" variant="outline" className="mt-4 w-full">
             <Link to="/me">내정보로 돌아가기</Link>
           </Button>
@@ -65,7 +70,10 @@ function ReviewQueue() {
   const queryClient = useQueryClient();
   const [year, setYear] = useState<number | null>(() => defaultScheduleYear());
   const currentYear = defaultScheduleYear();
-  const queue = useQuery({ queryKey: ["admin", "review-queue", year], queryFn: () => fetchReviewQueue(year) });
+  const queue = useQuery({
+    queryKey: ["admin", "review-queue", year],
+    queryFn: () => fetchReviewQueue(year),
+  });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin"] });
     void queryClient.invalidateQueries({ queryKey: ["schedule"] });
@@ -96,15 +104,25 @@ function ReviewQueue() {
       </h2>
       <label className="mt-3 grid gap-1 text-sm font-semibold">
         검토 연도
-        <select className={fieldClass} value={year ?? ""} onChange={e => setYear(e.target.value ? Number(e.target.value) : null)}>
-          {[currentYear - 1, currentYear, currentYear + 1].map(y => <option key={y} value={y}>{y}년</option>)}
+        <select
+          className={fieldClass}
+          value={year ?? ""}
+          onChange={(e) => setYear(e.target.value ? Number(e.target.value) : null)}
+        >
+          {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+            <option key={y} value={y}>
+              {y}년
+            </option>
+          ))}
           <option value="">전체 연도</option>
         </select>
       </label>
       {queue.isPending ? (
         <p className="mt-3 text-base text-muted-foreground">불러오는 중…</p>
       ) : queue.isError ? (
-        <p className="mt-3 rounded-2xl bg-muted p-4 text-base text-destructive">검토 목록을 불러오지 못했습니다.</p>
+        <p className="mt-3 rounded-2xl bg-muted p-4 text-base text-destructive">
+          검토 목록을 불러오지 못했습니다.
+        </p>
       ) : items.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-border p-5 text-base text-muted-foreground">
           검토할 일정이 없습니다.
@@ -143,7 +161,12 @@ function ReviewCard({
   return (
     <li className="rounded-2xl border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-full px-2.5 py-1 text-sm font-bold", current ? "bg-brand-gold-soft text-brand-gold-ink" : "bg-accent text-accent-foreground")}>
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-1 text-sm font-bold",
+            current ? "bg-brand-gold-soft text-brand-gold-ink" : "bg-accent text-accent-foreground",
+          )}
+        >
           {current ? "변경" : "신규"}
         </span>
         <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-semibold text-muted-foreground">
@@ -153,26 +176,56 @@ function ReviewCard({
       <p className="mt-2 text-[1.0625rem] leading-snug font-semibold">
         {getCert(pending.cert_id)?.name ?? pending.cert_id} · {pending.year}년
       </p>
+      {pending.review_note && (
+        <p className="mt-2 break-all rounded-lg bg-brand-gold-soft p-2 text-sm text-brand-gold-ink">
+          {pending.review_note}
+        </p>
+      )}
       <table className="mt-3 w-full table-fixed border-collapse text-sm">
         <thead>
           <tr className="text-left text-muted-foreground">
-            <th scope="col" className="w-[26%] py-1 font-semibold">항목</th>
-            <th scope="col" className="py-1 font-semibold">기존</th>
-            <th scope="col" className="py-1 font-semibold">새 값</th>
+            <th scope="col" className="w-[26%] py-1 font-semibold">
+              항목
+            </th>
+            <th scope="col" className="py-1 font-semibold">
+              기존
+            </th>
+            <th scope="col" className="py-1 font-semibold">
+              새 값
+            </th>
           </tr>
         </thead>
         <tbody>
           {lines.map((line) => (
-            <tr key={line.label} className={cn("border-t border-border align-top", line.changed && "bg-brand-gold-soft")}>
-              <th scope="row" className="py-1.5 pr-1 text-left font-semibold">{line.label}</th>
-              <td className={cn("py-1.5 pr-1 break-all tabular-nums", line.changed && "line-through")}>{line.before ?? "—"}</td>
-              <td className={cn("py-1.5 break-all tabular-nums", line.changed && "font-bold")}>{line.after ?? "—"}</td>
+            <tr
+              key={line.label}
+              className={cn(
+                "border-t border-border align-top",
+                line.changed && "bg-brand-gold-soft",
+              )}
+            >
+              <th scope="row" className="py-1.5 pr-1 text-left font-semibold">
+                {line.label}
+              </th>
+              <td
+                className={cn("py-1.5 pr-1 break-all tabular-nums", line.changed && "line-through")}
+              >
+                {line.before ?? "—"}
+              </td>
+              <td className={cn("py-1.5 break-all tabular-nums", line.changed && "font-bold")}>
+                {line.after ?? "—"}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <a href={pending.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2">
+        <a
+          href={pending.source_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2"
+        >
           출처 열기
           <ExternalLink className="size-3.5" aria-hidden="true" />
         </a>
@@ -180,7 +233,12 @@ function ReviewCard({
       </p>
       <label className="mt-3 grid gap-1 text-sm font-semibold">
         반려 사유(선택)
-        <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={cn(fieldClass, "h-11")} />
+        <input
+          value={note}
+          maxLength={500}
+          onChange={(e) => setNote(e.target.value)}
+          className={cn(fieldClass, "h-11")}
+        />
       </label>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="outline" size="touch" disabled={busy} onClick={() => onReject(note)}>
@@ -221,10 +279,18 @@ function ManualForm({ userId }: { userId: string }) {
     },
     onError: (e) => toast.error(e.message),
   });
-  const dateField = (label: string, key: "regStart" | "regEnd" | "examStart" | "examEnd" | "resultDate") => (
+  const dateField = (
+    label: string,
+    key: "regStart" | "regEnd" | "examStart" | "examEnd" | "resultDate",
+  ) => (
     <label className="grid gap-1.5 text-base font-semibold">
       {label}
-      <input type="date" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className={fieldClass} />
+      <input
+        type="date"
+        value={form[key]}
+        onChange={(e) => set({ [key]: e.target.value })}
+        className={fieldClass}
+      />
     </label>
   );
 
@@ -245,7 +311,12 @@ function ManualForm({ userId }: { userId: string }) {
       >
         <label className="grid gap-1.5 text-base font-semibold">
           자격
-          <select value={form.certId} onChange={(e) => set({ certId: e.target.value })} className={fieldClass} required>
+          <select
+            value={form.certId}
+            onChange={(e) => set({ certId: e.target.value })}
+            className={fieldClass}
+            required
+          >
             <option value="">선택하세요</option>
             {TIERS.map((tier) => (
               <optgroup key={tier} label={`${formatPoints(tier)}점`}>
@@ -261,11 +332,26 @@ function ManualForm({ userId }: { userId: string }) {
         <div className="grid grid-cols-2 gap-3">
           <label className="grid gap-1.5 text-base font-semibold">
             연도
-            <input type="number" inputMode="numeric" min={2000} max={2100} value={String(form.year)} onChange={(e) => set({ year: e.target.value })} className={fieldClass} required />
+            <input
+              type="number"
+              inputMode="numeric"
+              min={2000}
+              max={2100}
+              value={String(form.year)}
+              onChange={(e) => set({ year: e.target.value })}
+              className={fieldClass}
+              required
+            />
           </label>
           <label className="grid gap-1.5 text-base font-semibold">
             회차
-            <input value={form.roundLabel} maxLength={120} placeholder="예: 제1회 필기" onChange={(e) => set({ roundLabel: e.target.value })} className={fieldClass} />
+            <input
+              value={form.roundLabel}
+              maxLength={120}
+              placeholder="예: 제1회 필기"
+              onChange={(e) => set({ roundLabel: e.target.value })}
+              className={fieldClass}
+            />
           </label>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -277,7 +363,16 @@ function ManualForm({ userId }: { userId: string }) {
         {dateField("합격자 발표", "resultDate")}
         <label className="grid gap-1.5 text-base font-semibold">
           출처 주소
-          <input type="url" inputMode="url" value={form.sourceUrl} placeholder="https://" maxLength={500} onChange={(e) => set({ sourceUrl: e.target.value })} className={fieldClass} required />
+          <input
+            type="url"
+            inputMode="url"
+            value={form.sourceUrl}
+            placeholder="https://"
+            maxLength={500}
+            onChange={(e) => set({ sourceUrl: e.target.value })}
+            className={fieldClass}
+            required
+          />
         </label>
         <Button type="submit" size="touch" disabled={register.isPending}>
           {register.isPending ? "등록 중…" : "검토 대기에 등록"}
@@ -290,14 +385,21 @@ function ManualForm({ userId }: { userId: string }) {
 function Runs() {
   const runs = useQuery({ queryKey: ["admin", "runs"], queryFn: fetchRuns });
   const rows = runs.data ?? [];
-  const label: Record<string, string> = { ok: "정상", skipped: "건너뜀", error: "오류", running: "진행 중" };
+  const label: Record<string, string> = {
+    ok: "정상",
+    skipped: "건너뜀",
+    error: "오류",
+    running: "진행 중",
+  };
   return (
     <section className="mt-8 px-5" aria-labelledby="runs-heading">
       <h2 id="runs-heading" className="text-xl font-bold">
         자동 수집 기록
       </h2>
       {runs.isError ? (
-        <p className="mt-3 rounded-2xl bg-muted p-4 text-base text-destructive">기록을 불러오지 못했습니다.</p>
+        <p className="mt-3 rounded-2xl bg-muted p-4 text-base text-destructive">
+          기록을 불러오지 못했습니다.
+        </p>
       ) : rows.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-border p-5 text-base text-muted-foreground">
           아직 실행 기록이 없습니다. 매일 오전 6시(한국 시간)에 공식 출처를 확인합니다.
@@ -307,15 +409,25 @@ function Runs() {
           {rows.map((run) => (
             <li key={run.id} className="p-4">
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
-                <span className={cn("rounded-full px-2.5 py-0.5 text-sm font-bold", run.status === "error" ? "bg-muted text-destructive" : "bg-accent text-accent-foreground")}>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-sm font-bold",
+                    run.status === "error"
+                      ? "bg-muted text-destructive"
+                      : "bg-accent text-accent-foreground",
+                  )}
+                >
                   {label[run.status] ?? run.status}
                 </span>
                 {run.adapter_id}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {formatKstDateTime(run.started_at)} · 읽음 {run.fetched_count} · 새로 대기 {run.staged_count} · 변동 없음 {run.unchanged_count}
+                {formatKstDateTime(run.started_at)} · 읽음 {run.fetched_count} · 새로 대기{" "}
+                {run.staged_count} · 변동 없음 {run.unchanged_count}
               </p>
-              {run.message ? <p className="mt-1 text-sm break-words text-muted-foreground">{run.message}</p> : null}
+              {run.message ? (
+                <p className="mt-1 text-sm break-words text-muted-foreground">{run.message}</p>
+              ) : null}
             </li>
           ))}
         </ul>

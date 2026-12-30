@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { getCert } from "@/lib/catalog";
 import { maskLeaderboardName } from "@/lib/leaderboard-name";
-import { computeStanding, formatPoints } from "@/lib/level";
+import { isEligible, computeStanding, formatPoints } from "@/lib/level";
 import { pageHead } from "@/lib/seo";
 import { getSupabase } from "@/lib/supabase";
 import { useCredentials, useIsAdmin, useProfile, useUserMutations } from "@/lib/user-data";
@@ -95,7 +95,7 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
   const nameChanged = name.trim() !== savedName || showMaskedName !== savedShowName;
 
   const rows = credentials.data ?? [];
-  const ownedIds = rows.map((r) => r.cert_id);
+  const ownedIds = rows.filter((row) => isEligible(row)).map((r) => r.cert_id);
   const standing = computeStanding(ownedIds);
   const countedIds = new Set(standing.counted.map((c) => c.id));
   const deletingCert = deleting ? getCert(deleting) : undefined;
@@ -175,9 +175,13 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
                   <div className="min-w-0">
                     <p className="text-[1.0625rem] leading-snug font-semibold">{cert.name}</p>
                     <p className="mt-0.5 text-xs font-semibold text-brand-green-ink">
-                      {countedIds.has(cert.id)
-                        ? `${formatPoints(cert.points)}점 반영`
-                        : "상위 등급 점수 반영 중"}
+                      {!isEligible(row)
+                        ? row.acquired_on
+                          ? "어학 인정기간 만료 · 재등록 가능"
+                          : "합격일 미입력 · 재등록 필요"
+                        : countedIds.has(cert.id)
+                          ? `${formatPoints(cert.points)}점 반영`
+                          : "같은 계통 점수 반영 중"}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1">

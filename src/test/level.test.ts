@@ -4,19 +4,21 @@ import { CATALOG, searchCatalog } from "@/lib/catalog";
 import { computeGain, computeStanding, levelFromPoints } from "@/lib/level";
 
 describe("catalog", () => {
-  it("has 66 entries with unique ids, split 5/5/8/25/23 by points", () => {
-    expect(CATALOG).toHaveLength(66);
-    expect(new Set(CATALOG.map((c) => c.id)).size).toBe(66);
+  it("has 69 entries with unique ids, split 5/5/8/28/23 by points", () => {
+    expect(CATALOG).toHaveLength(69);
+    expect(new Set(CATALOG.map((c) => c.id)).size).toBe(69);
     const count = (p: number) => CATALOG.filter((c) => c.points === p).length;
-    expect([count(3), count(2), count(1.5), count(1), count(0.5)]).toEqual([5, 5, 8, 25, 23]);
+    expect([count(3), count(2), count(1.5), count(1), count(0.5)]).toEqual([5, 5, 8, 28, 23]);
   });
 
   it("matches the database seed", () => {
-    const sql = readFileSync("supabase/migrations/20261202000100_seed_certifications.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/20261230000100_seed_certifications.sql", "utf8");
     for (const c of CATALOG) {
-      expect(sql).toContain(`('${c.id}', '${c.name}', ${c.points.toFixed(1)}, '${c.category}', ${c.family ? `'${c.family}'` : "null"},`);
+      expect(sql).toContain(
+        `('${c.id}', '${c.name}', ${c.points.toFixed(1)}, '${c.category}', ${c.family ? `'${c.family}'` : "null"},`,
+      );
     }
-    expect(sql.match(/^  \('/gm)).toHaveLength(66);
+    expect(sql.match(/^ {2}\('/gm)).toHaveLength(69);
   });
 
   it("searches by name or alias and filters by points", () => {
@@ -44,11 +46,11 @@ describe("level", () => {
     expect(computeStanding(["toeic-800", "toeic-600"]).points).toBe(1);
   });
 
-  it("keeps distinct issuers and 외환전문역 1종/2종 separate", () => {
-    expect(computeStanding(["frm-garp", "frm-kofia"]).points).toBe(2.5);
+  it("applies family caps except for the two KBI FX classes", () => {
+    expect(computeStanding(["frm-garp", "frm-kofia"]).points).toBe(1.5);
     expect(computeStanding(["fx-kbi-1", "fx-kbi-2"]).points).toBe(1);
-    expect(computeStanding(["fx-kbi-1", "fx-kbi-2", "fx-nh"]).points).toBe(2);
-    expect(computeStanding(["loan-officer-nh", "loan-officer-kbi"]).points).toBe(3);
+    expect(computeStanding(["fx-kbi-1", "fx-kbi-2", "fx-nh"]).points).toBe(1);
+    expect(computeStanding(["loan-officer-nh", "loan-officer-kbi"]).points).toBe(1.5);
   });
 
   it("caps the total at 10 points", () => {
@@ -61,12 +63,26 @@ describe("level", () => {
   it("shows the incremental gain with family and cap applied", () => {
     expect(computeGain([], "sqld")).toMatchObject({ points: 0.5, levels: 5, reason: "full" });
     // 기사(1) held, 기술사(3) replaces it: +2, not +3.
-    expect(computeGain(["engineer"], "professional-engineer")).toMatchObject({ points: 2, levels: 20, reason: "upgrade" });
+    expect(computeGain(["engineer"], "professional-engineer")).toMatchObject({
+      points: 2,
+      levels: 20,
+      reason: "upgrade",
+    });
     // A lower grade adds nothing.
-    expect(computeGain(["engineer"], "industrial-engineer")).toMatchObject({ points: 0, reason: "shadowed" });
+    expect(computeGain(["engineer"], "industrial-engineer")).toMatchObject({
+      points: 0,
+      reason: "shadowed",
+    });
     // 9 points held, a 3-point cert only adds 1.
-    expect(computeGain(["phd", "lawyer", "kicpa"], "architect")).toMatchObject({ points: 1, levels: 10, reason: "partial" });
-    expect(computeGain(["phd", "lawyer", "kicpa", "architect"], "cfa")).toMatchObject({ points: 0, reason: "capped" });
+    expect(computeGain(["phd", "lawyer", "kicpa"], "architect")).toMatchObject({
+      points: 1,
+      levels: 10,
+      reason: "partial",
+    });
+    expect(computeGain(["phd", "lawyer", "kicpa", "architect"], "cfa")).toMatchObject({
+      points: 0,
+      reason: "capped",
+    });
     expect(computeGain(["sqld"], "sqld").reason).toBe("owned");
   });
 });
