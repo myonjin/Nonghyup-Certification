@@ -1,10 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { CATALOG, getCert } from "./catalog";
+import { CATALOG, getCert, type Category } from "./catalog";
 import { getSupabase } from "./supabase";
 
+/**
+ * 달력에 올리는 시험. 학위와 사내제안은 시험일이 없고, 어학과 국가기술자격(기사·산업기사)은 달력에서 뺐다.
+ * 국가기술자격 가운데 기술사와 인간공학기사만 남긴다. 점수 계산과 자격 등록에는 영향이 없다.
+ */
+const OFF_CALENDAR: readonly Category[] = ["학위", "사내제안", "어학", "국가기술"];
+const KEPT_ON_CALENDAR = ["professional-engineer", "ergonomics-engineer"];
 export const CALENDAR_CERTS = CATALOG.filter(
-  (cert) => !["학위", "사내제안"].includes(cert.category),
+  (cert) => KEPT_ON_CALENDAR.includes(cert.id) || !OFF_CALENDAR.includes(cert.category),
 );
 export const CALENDAR_CERT_IDS = new Set(CALENDAR_CERTS.map((cert) => cert.id));
 

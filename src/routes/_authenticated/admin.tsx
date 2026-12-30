@@ -22,10 +22,11 @@ import {
   type ReviewItem,
 } from "@/lib/admin-schedule";
 import { useAuth } from "@/lib/auth";
-import { CATALOG, TIERS, getCert } from "@/lib/catalog";
+import { TIERS, getCert } from "@/lib/catalog";
 import { friendlyError } from "@/lib/friendly-error";
 import { defaultScheduleYear, formatKstDateTime } from "@/lib/kst";
 import { formatPoints } from "@/lib/level";
+import { CALENDAR_CERTS } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { useIsAdmin } from "@/lib/user-data";
 import { cn } from "@/lib/utils";
@@ -514,7 +515,7 @@ function ManualForm({ userId }: { userId: string }) {
             <option value="">선택하세요</option>
             {TIERS.map((tier) => (
               <optgroup key={tier} label={`${formatPoints(tier)}점`}>
-                {CATALOG.filter((c) => c.points === tier).map((c) => (
+                {CALENDAR_CERTS.filter((c) => c.points === tier).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>

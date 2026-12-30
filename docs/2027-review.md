@@ -23,4 +23,13 @@
 | [금융투자협회](https://license.kofia.or.kr/examInfo/examYearly.do) | 15 | [토마토패스](https://www.tomatopass.com/examplan/category/38.do) 및 [와우패스](https://tp.wowpass.com/FINANCE/Notice/267200) 참고. 공식 회차 재확인 필요 |
 | [DataQ](https://www.dataq.or.kr/www/accept/schedule.do) | 18 | [위탁 자료](https://work.00data.kr/projects/R26BK01875752)와 [SQLD 회차표](https://cert.bbrrdream.com/c/SQLD.html) 등 참고. 3월 SQL 접수 마감 2월 5일과 10일 불일치. 검토용 값은 5일, 공식 확인 전 승인 보류 |
 
+2026-12-30에 대기 중인 일정을 다시 대조했다.
+
+- 금융투자협회 15건과 금융연수원 10건(외환전문역 6, 여신심사역 2, 국제금융역 1, CRA 1)은 위 두 기관의 공식 2027년 일정표와 모두 일치한다. 연수원 표의 11월 외환전문역 Ⅰ종은 59회로 적혀 있으나 Ⅱ종과 순서로 보아 60회다.
+- DataQ 12건은 공식 사이트가 자동 접근을 막아, 2026-11-27 시행 공고를 옮긴 [모아픽](https://moa-pick.com/exam/office/data-pro)과 [클럽스터디](https://weareclubstudy.com/tools/exam-schedule/sqld) 등 시험마다 두 곳 이상과 비교했다. 모두 대기 값과 같다. 2026-12-03에 넣어 공개한 값(예: SQLD 64회 접수 2월 15~19일)은 어디와도 맞지 않는다. 공식 표는 사람이 한 번 확인한다.
+- 리눅스마스터 2급 2702회 2차 접수는 [클럽스터디](https://weareclubstudy.com/tools/exam-schedule/linux-master-2)의 5월 3~14일과 대기 값이 같다.
+- 인간공학기사는 1~3회 모두 시행되고 접수·필기·발표일이 일치한다. 제3회 실기는 종목에 따라 11월 6일과 14일로 나뉘므로 시행계획 별첨 2에서 11월 6일이 맞는지 확인한다.
+
+달력과 검토 대기 목록에는 어학과 국가기술자격을 올리지 않는다. 국가기술자격 가운데 기술사와 인간공학기사만 남긴다(`src/lib/schedule.ts`의 `CALENDAR_CERTS`). 빅데이터분석기사 4건은 pending 상태로 DB에 남아 있다.
+
 [변액보험 IBT](https://exam.insure.or.kr/vrb/cbt/schd/overview)와 ARPS의 구체적 시험일은 미확인이다. [컴퓨터활용능력](https://license.korcham.net/co/examguide03.do?cd=0103&mm=202)은 개별 시험장 상시 일정으로 연간 고정일을 부여하지 않았다.
