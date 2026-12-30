@@ -5,6 +5,7 @@ import { SCHEDULE_COLUMNS, scheduleRowSchema, type ScheduleRow } from "./schedul
 import { getSupabase } from "./supabase";
 
 export const revisionSchema = scheduleRowSchema.extend({
+  review_note: z.string().nullable().optional(),
   origin: z.enum(["ingest", "manual"]),
   adapter_id: z.string().nullable(),
   status: z.enum(["pending", "approved", "rejected", "superseded"]),
@@ -12,7 +13,7 @@ export const revisionSchema = scheduleRowSchema.extend({
 });
 export type Revision = z.infer<typeof revisionSchema>;
 
-const REVISION_COLUMNS = `${SCHEDULE_COLUMNS}, origin, adapter_id, status, created_at`;
+const REVISION_COLUMNS = `${SCHEDULE_COLUMNS}, review_note, origin, adapter_id, status, created_at`;
 
 export type RunRow = {
   id: string;
@@ -41,9 +42,7 @@ export async function fetchReviewQueue(year: number | null): Promise<ReviewItem[
     .select(REVISION_COLUMNS)
     .eq("status", "pending");
   if (year !== null) request = request.eq("year", year);
-  const { data, error } = await request
-    .order("created_at", { ascending: true })
-    .limit(500);
+  const { data, error } = await request.order("created_at", { ascending: true }).limit(500);
   if (error) throw new Error(error.message);
   const pending = z.array(revisionSchema).parse(data);
   if (pending.length === 0) return [];
@@ -57,14 +56,19 @@ export async function fetchReviewQueue(year: number | null): Promise<ReviewItem[
   const approved = z.array(revisionSchema).parse(approvedData);
   return pending.map((p) => ({
     pending: p,
-    current: approved.find((a) => a.cert_id === p.cert_id && a.year === p.year && a.round_key === p.round_key) ?? null,
+    current:
+      approved.find(
+        (a) => a.cert_id === p.cert_id && a.year === p.year && a.round_key === p.round_key,
+      ) ?? null,
   }));
 }
 
 export async function fetchRuns(): Promise<RunRow[]> {
   const { data, error } = await client()
     .from("ingestion_runs")
-    .select("id, adapter_id, started_at, status, fetched_count, staged_count, unchanged_count, message")
+    .select(
+      "id, adapter_id, started_at, status, fetched_count, staged_count, unchanged_count, message",
+    )
     .order("started_at", { ascending: false })
     .limit(20);
   if (error) throw new Error(error.message);
@@ -77,7 +81,10 @@ export async function approveRevision(id: string): Promise<void> {
 }
 
 export async function rejectRevision(input: { id: string; note: string }): Promise<void> {
-  const { error } = await client().rpc("reject_schedule_revision", { _id: input.id, _note: input.note });
+  const { error } = await client().rpc("reject_schedule_revision", {
+    _id: input.id,
+    _note: input.note,
+  });
   if (error) throw new Error(error.message);
 }
 
@@ -91,7 +98,12 @@ const DIFF_FIELDS = [
   ["source_url", "출처"],
 ] as const satisfies readonly (readonly [keyof ScheduleRow, string])[];
 
-export type DiffLine = { label: string; before: string | null; after: string | null; changed: boolean };
+export type DiffLine = {
+  label: string;
+  before: string | null;
+  after: string | null;
+  changed: boolean;
+};
 
 // Old value next to new value for every field; `before` is null when nothing is approved yet.
 export function diffRevision(current: ScheduleRow | null, next: ScheduleRow): DiffLine[] {
@@ -143,27 +155,34 @@ export function roundKeyFromLabel(label: string): string {
 }
 
 // Manual entries are saved as waiting revisions: they go public only after approval.
-export async function registerManualSchedule(input: ManualScheduleInput, userId: string): Promise<void> {
+export async function registerManualSchedule(
+  input: ManualScheduleInput,
+  userId: string,
+): Promise<void> {
   const parsed = manualScheduleSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "입력을 확인하세요.");
   const v = parsed.data;
-  const { error } = await client().from("schedule_revisions").insert({
-    cert_id: v.certId,
-    year: v.year,
-    round_key: roundKeyFromLabel(v.roundLabel),
-    round_label: v.roundLabel,
-    reg_start: v.regStart,
-    reg_end: v.regEnd,
-    exam_start: v.examStart,
-    exam_end: v.examEnd,
-    result_date: v.resultDate,
-    source_url: v.sourceUrl,
-    source_checked_at: new Date().toISOString(),
-    origin: "manual",
-    status: "pending",
-    created_by: userId,
-  });
+  const { error } = await client()
+    .from("schedule_revisions")
+    .insert({
+      cert_id: v.certId,
+      year: v.year,
+      round_key: roundKeyFromLabel(v.roundLabel),
+      round_label: v.roundLabel,
+      reg_start: v.regStart,
+      reg_end: v.regEnd,
+      exam_start: v.examStart,
+      exam_end: v.examEnd,
+      result_date: v.resultDate,
+      source_url: v.sourceUrl,
+      source_checked_at: new Date().toISOString(),
+      origin: "manual",
+      status: "pending",
+      created_by: userId,
+    });
   if (error) {
-    throw new Error(error.code === "23505" ? "같은 내용의 일정이 이미 등록되어 있습니다." : error.message);
+    throw new Error(
+      error.code === "23505" ? "같은 내용의 일정이 이미 등록되어 있습니다." : error.message,
+    );
   }
 }

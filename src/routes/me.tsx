@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { getCert } from "@/lib/catalog";
-import { computeStanding, formatPoints } from "@/lib/level";
+import { isEligible, computeStanding, formatPoints } from "@/lib/level";
 import { pageHead } from "@/lib/seo";
 import { getSupabase } from "@/lib/supabase";
 import { useCredentials, useIsAdmin, useProfile, useUserMutations } from "@/lib/user-data";
@@ -36,15 +36,26 @@ function MePage() {
     <main>
       <PageHeader title="내정보" action={<LeaderboardDialog />} />
       {!ready ? (
-        <p role="status" className="px-5 text-base text-muted-foreground">계정을 확인하고 있어요…</p>
+        <p role="status" className="px-5 text-base text-muted-foreground">
+          계정을 확인하고 있어요…
+        </p>
       ) : user ? (
-        <SignedIn key={user.id} accountName={typeof user.app_metadata["username"] === "string" ? user.app_metadata["username"] : user.email} />
+        <SignedIn
+          key={user.id}
+          accountName={
+            typeof user.app_metadata["username"] === "string"
+              ? user.app_metadata["username"]
+              : user.email
+          }
+        />
       ) : (
         <section className="mx-5 rounded-3xl border bg-card p-5">
           <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
             <UserRound className="size-5" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold">{configured ? "내 자격을 한곳에" : "계정 서버 연결 대기 중"}</h2>
+          <h2 className="text-xl font-bold">
+            {configured ? "내 자격을 한곳에" : "계정 서버 연결 대기 중"}
+          </h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {configured
               ? "로그인하고 보유 자격을 등록하면 승진 점수를 바로 확인할 수 있어요."
@@ -79,7 +90,7 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
   const nameChanged = name.trim() !== savedName;
 
   const rows = credentials.data ?? [];
-  const ownedIds = rows.map((r) => r.cert_id);
+  const ownedIds = rows.filter((row) => isEligible(row)).map((r) => r.cert_id);
   const standing = computeStanding(ownedIds);
   const countedIds = new Set(standing.counted.map((c) => c.id));
   const deletingCert = deleting ? getCert(deleting) : undefined;
@@ -99,10 +110,15 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
 
   return (
     <>
-      <section className="mx-5 overflow-hidden rounded-3xl border bg-card" aria-labelledby="creds-heading">
+      <section
+        className="mx-5 overflow-hidden rounded-3xl border bg-card"
+        aria-labelledby="creds-heading"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-accent/65 px-4 py-4">
           <div className="min-w-0">
-            <h2 id="creds-heading" className="text-xl font-bold">취득한 자격</h2>
+            <h2 id="creds-heading" className="text-xl font-bold">
+              취득한 자격
+            </h2>
             {credentials.data ? (
               <p className="mt-0.5 text-sm font-medium text-accent-foreground">
                 {rows.length}개 등록 · Lv.{standing.level} · {formatPoints(standing.points)}점
@@ -117,16 +133,29 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
           ) : null}
         </div>
         {credentials.isPending ? (
-          <p role="status" className="p-5 text-sm text-muted-foreground">취득 자격을 불러오는 중…</p>
+          <p role="status" className="p-5 text-sm text-muted-foreground">
+            취득 자격을 불러오는 중…
+          </p>
         ) : credentials.isError ? (
           <div className="p-4">
-            <p role="status" className="text-sm text-destructive">취득 자격을 불러오지 못했어요.</p>
-            <Button variant="outline" size="touch" className="mt-2" onClick={() => void credentials.refetch()}>다시 시도</Button>
+            <p role="status" className="text-sm text-destructive">
+              취득 자격을 불러오지 못했어요.
+            </p>
+            <Button
+              variant="outline"
+              size="touch"
+              className="mt-2"
+              onClick={() => void credentials.refetch()}
+            >
+              다시 시도
+            </Button>
           </div>
         ) : rows.length === 0 ? (
           <div className="flex items-start gap-3 px-4 py-5">
             <Award className="mt-0.5 size-5 shrink-0 text-brand-green-ink" aria-hidden="true" />
-            <p className="text-sm text-muted-foreground">취득한 자격을 등록하면 내 레벨에 점수가 반영돼요.</p>
+            <p className="text-sm text-muted-foreground">
+              취득한 자격을 등록하면 내 레벨에 점수가 반영돼요.
+            </p>
           </div>
         ) : (
           <ul className="divide-y">
@@ -134,11 +163,20 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
               const cert = getCert(row.cert_id);
               if (!cert) return null;
               return (
-                <li key={row.cert_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-4 py-3">
+                <li
+                  key={row.cert_id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-4 py-3"
+                >
                   <div className="min-w-0">
                     <p className="text-[1.0625rem] leading-snug font-semibold">{cert.name}</p>
                     <p className="mt-0.5 text-xs font-semibold text-brand-green-ink">
-                      {countedIds.has(cert.id) ? `${formatPoints(cert.points)}점 반영` : "상위 등급 점수 반영 중"}
+                      {!isEligible(row)
+                        ? row.acquired_on
+                          ? "어학 인정기간 만료 · 재등록 가능"
+                          : "합격일 미입력 · 재등록 필요"
+                        : countedIds.has(cert.id)
+                          ? `${formatPoints(cert.points)}점 반영`
+                          : "같은 계통 점수 반영 중"}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1">
@@ -159,9 +197,16 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
         )}
       </section>
 
-      <section className="mx-5 mt-5 rounded-3xl border bg-card p-4" aria-labelledby="profile-heading">
-        <h2 id="profile-heading" className="text-lg font-bold">프로필</h2>
-        {accountName ? <p className="mt-0.5 break-all text-sm text-muted-foreground">{accountName}</p> : null}
+      <section
+        className="mx-5 mt-5 rounded-3xl border bg-card p-4"
+        aria-labelledby="profile-heading"
+      >
+        <h2 id="profile-heading" className="text-lg font-bold">
+          프로필
+        </h2>
+        {accountName ? (
+          <p className="mt-0.5 break-all text-sm text-muted-foreground">{accountName}</p>
+        ) : null}
         <form
           className="mt-3 grid gap-2"
           onSubmit={(e) => {
@@ -188,9 +233,21 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
             />
           </label>
           {profile.isError ? (
-            <Button type="button" variant="outline" size="touch" onClick={() => void profile.refetch()}>프로필 다시 불러오기</Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              onClick={() => void profile.refetch()}
+            >
+              프로필 다시 불러오기
+            </Button>
           ) : (
-            <Button type="submit" variant="outline" size="touch" disabled={!profile.data || !nameChanged || saveDisplayName.isPending}>
+            <Button
+              type="submit"
+              variant="outline"
+              size="touch"
+              disabled={!profile.data || !nameChanged || saveDisplayName.isPending}
+            >
               {saveDisplayName.isPending ? "저장 중…" : "이름 저장"}
             </Button>
           )}
@@ -206,7 +263,12 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
             </Link>
           </Button>
         ) : null}
-        <Button variant="ghost" size="touch" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+        <Button
+          variant="ghost"
+          size="touch"
+          disabled={signOut.isPending}
+          onClick={() => signOut.mutate()}
+        >
           <LogOut aria-hidden="true" />
           {signOut.isPending ? "로그아웃 중…" : "로그아웃"}
         </Button>

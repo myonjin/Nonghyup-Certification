@@ -1,0 +1,77 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { CATALOG, getCert } from "@/lib/catalog";
+import { describeCert } from "@/lib/cert-guide";
+import { computeStanding, computeGain, isEligible } from "@/lib/level";
+import { CALENDAR_CERT_IDS, firstCalendarDate, type ScheduleRow } from "@/lib/schedule";
+import { parseIso } from "@/lib/kst";
+
+describe("employee qualification rules", () => {
+  it.each([
+    ["cfp afpk cpb fp", 1.5],
+    ["kicpa aicpa cma financial-manager accounting-1", 3],
+    ["loan-officer-nh loan-officer-kbi credit-analyst-kbi credit-manager", 2],
+    ["research-analyst investment-analyst-kr", 0.5],
+    ["information-engineer bigdata-engineer ergonomics-engineer", 2],
+    ["fund-adviser derivatives-adviser securities-adviser", 3],
+    ["computer-1 fund-adviser linux-2 adsp sqld dasp arps", 4.5],
+    ["fx-kbi-1 fx-kbi-2 intl-finance-kbi fx-nh", 1],
+  ] as const)("scores %s", (ids, expected) => {
+    expect(computeStanding(ids.split(" ")).points).toBe(expected);
+    expect(computeStanding(ids.split(" ").reverse()).points).toBe(expected);
+  });
+  it("allows a second FX class without replacing the first", () => {
+    expect(computeGain(["fx-kbi-1"], "fx-kbi-2")).toEqual({
+      points: 0.5,
+      levels: 5,
+      reason: "full",
+    });
+  });
+  it("requires an in-period language result", () => {
+    const eligible = (acquired_on: string | null) =>
+      isEligible({ cert_id: "toeic-800", acquired_on }, "2027-02-28");
+    expect(eligible(null)).toBe(false);
+    expect(eligible("2024-02-29")).toBe(false);
+    expect(eligible("2024-03-01")).toBe(true);
+    expect(eligible("2027-03-01")).toBe(false);
+    expect(isEligible({ cert_id: "adsp", acquired_on: null })).toBe(true);
+  });
+  it("documents every entry", () => {
+    expect(CATALOG.filter((c) => !describeCert(c))).toEqual([]);
+    expect(getCert("mk-test")).toBeUndefined();
+  });
+});
+describe("2027 calendar", () => {
+  it("includes the full CBT interval across months", () => {
+    const row = {
+      reg_start: "2027-01-18",
+      reg_end: "2027-01-21",
+      exam_start: "2027-02-12",
+      exam_end: "2027-03-02",
+      result_date: "2027-03-10",
+    } as ScheduleRow;
+    expect(firstCalendarDate(row, "2027-03")).toBe("2027-03-01");
+    expect(firstCalendarDate(row, "2027-02-28")).toBe("2027-02-28");
+    expect(firstCalendarDate(row, "2027-03-03")).toBeUndefined();
+    expect(firstCalendarDate(row, "2027-03-10")).toBe("2027-03-10");
+    expect(firstCalendarDate(row, "2027-01-21")).toBe("2027-01-21");
+  });
+  it("stages unique reviewable rows with valid KST dates", () => {
+    const sql = readFileSync("supabase/migrations/20261230000300_schedule_2027_review.sql", "utf8");
+    const rows = sql.split("\n").filter((line) => line.startsWith("  ('"));
+    const keys = new Set<string>();
+    for (const line of rows) {
+      const [cert, round] = line.match(/^ {2}\('([^']+)', 2027, '([^']+)'/)!.slice(1);
+      expect(CALENDAR_CERT_IDS.has(cert!)).toBe(true);
+      keys.add(cert + ":" + round);
+      expect(line).toContain("'manual', 'pending'");
+      expect(line).toContain("'https://");
+      const dates = [...line.matchAll(/'(\d{4}-\d{2}-\d{2})'/g)].map((m) => m[1]!);
+      expect(dates.length).toBeGreaterThanOrEqual(3);
+      expect(dates.every((date) => parseIso(date))).toBe(true);
+      expect(dates).toEqual([...dates].sort());
+    }
+    expect(keys.size).toBe(97);
+    expect(rows.length).toBe(keys.size);
+  });
+});

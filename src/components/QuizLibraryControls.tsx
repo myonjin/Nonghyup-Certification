@@ -9,7 +9,7 @@ export function CombinedQuizButton({
   onSelect,
 }: {
   label: string;
-  context?: string;
+  context?: string | undefined;
   set: CountedQuizSet;
   onSelect: (id: string) => void;
 }) {

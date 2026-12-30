@@ -1,19 +1,25 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { CATALOG } from "./catalog";
+import { CATALOG, getCert } from "./catalog";
 import { getSupabase } from "./supabase";
 
 export const CALENDAR_CERTS = CATALOG.filter(
-  (cert) =>
-    (cert.points === 1.5 || cert.points === 0.5) &&
-    cert.category !== "어학" &&
-    cert.category !== "전문자격" &&
-    cert.id !== "engineer" &&
-    cert.id !== "professional-engineer",
+  (cert) => !["학위", "사내제안"].includes(cert.category),
 );
 export const CALENDAR_CERT_IDS = new Set(CALENDAR_CERTS.map((cert) => cert.id));
 
-const dateOrNull = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
+// One test session can qualify for either language score band.
+export function scheduleId(id: string) {
+  return id === "toeic-600" ? "toeic-800" : id;
+}
+export function scheduleTitle(id: string) {
+  return scheduleId(id) === "toeic-800" ? "TOEIC 정기시험" : (getCert(id)?.name ?? id);
+}
+
+const dateOrNull = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .nullable();
 
 export const scheduleRowSchema = z.object({
   id: z.string(),
@@ -72,19 +78,37 @@ export type ScheduleEvent = { row: ScheduleRow; kind: EventKind; start: string; 
 
 export function eventsOf(row: ScheduleRow): ScheduleEvent[] {
   const events: ScheduleEvent[] = [];
-  if (row.reg_start) events.push({ row, kind: "registration", start: row.reg_start, end: row.reg_end ?? row.reg_start });
-  if (row.exam_start) events.push({ row, kind: "exam", start: row.exam_start, end: row.exam_end ?? row.exam_start });
-  if (row.result_date) events.push({ row, kind: "result", start: row.result_date, end: row.result_date });
+  if (row.reg_start)
+    events.push({
+      row,
+      kind: "registration",
+      start: row.reg_start,
+      end: row.reg_end ?? row.reg_start,
+    });
+  if (row.exam_start)
+    events.push({ row, kind: "exam", start: row.exam_start, end: row.exam_end ?? row.exam_start });
+  if (row.result_date)
+    events.push({ row, kind: "result", start: row.result_date, end: row.result_date });
   return events;
 }
 
 // Events that touch the given month, optionally for one certification, in date order.
-export function eventsInMonth(rows: ScheduleRow[], year: number, month: number, certId?: string): ScheduleEvent[] {
+export function eventsInMonth(
+  rows: ScheduleRow[],
+  year: number,
+  month: number,
+  certId?: string,
+): ScheduleEvent[] {
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
   return eventsInPeriod(rows, `${prefix}-01`, `${prefix}-31`, certId);
 }
 
-export function eventsInPeriod(rows: ScheduleRow[], first: string, last: string, certId?: string): ScheduleEvent[] {
+export function eventsInPeriod(
+  rows: ScheduleRow[],
+  first: string,
+  last: string,
+  certId?: string,
+): ScheduleEvent[] {
   return rows
     .filter((row) => !certId || row.cert_id === certId)
     .flatMap(eventsOf)
@@ -94,4 +118,17 @@ export function eventsInPeriod(rows: ScheduleRow[], first: string, last: string,
 
 export function eventCoversDay(event: ScheduleEvent, iso: string): boolean {
   return event.start <= iso && iso <= event.end;
+}
+
+// Match an ISO day, month or year. Registration is marked only at its endpoints.
+export function firstCalendarDate(row: ScheduleRow, period: string): string | undefined {
+  const first =
+    period.length === 5 ? period + "01-01" : period.length === 7 ? period + "-01" : period;
+  const exam =
+    row.exam_start && row.exam_start < first && row.exam_end && row.exam_end >= first
+      ? first
+      : row.exam_start;
+  return [row.reg_start, row.reg_end, exam, row.result_date]
+    .filter((value): value is string => !!value && value.startsWith(period))
+    .sort()[0];
 }

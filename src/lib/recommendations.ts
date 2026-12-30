@@ -279,7 +279,7 @@ export const RECOMMENDATION_SCOPE = CATALOG.filter(
     (cert.points === 0.5 || cert.points === 1) &&
     cert.category !== "어학" &&
     cert.category !== "전문자격" &&
-    cert.id !== "engineer",
+    !(cert.category === "국가기술" && cert.points === 1),
 );
 
 const REVIEW_REASONS: Record<string, string> = {
