@@ -64,6 +64,8 @@ function ResetPasswordPage() {
             className="grid gap-4 rounded-2xl bg-card p-5"
             aria-busy={busy}
           >
+            {/* 휴대폰의 암호 앱이 어느 계정의 비밀번호인지 알게 한다 (화면에는 안 보인다) */}
+            <input type="text" autoComplete="username" value={user.email ?? ""} readOnly hidden />
             <label className="grid gap-1.5 text-sm font-semibold">
               새 비밀번호
               <input

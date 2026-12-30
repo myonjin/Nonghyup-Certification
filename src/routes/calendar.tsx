@@ -478,7 +478,7 @@ function MonthGrid({
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-y-0.5 px-1.5 pb-1.5">
+        <div className="grid grid-cols-7 gap-0.5 px-1.5 pb-1.5">
           {Array.from({ length: cells }, (_, index) => {
             const day = index - leading + 1;
             if (day < 1 || day > days) return <span key={index} aria-hidden="true" />;
