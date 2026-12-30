@@ -30,6 +30,6 @@
 - 리눅스마스터 2급 2702회 2차 접수는 [클럽스터디](https://weareclubstudy.com/tools/exam-schedule/linux-master-2)의 5월 3~14일과 대기 값이 같다.
 - 인간공학기사는 1~3회 모두 시행되고 접수·필기·발표일이 일치한다. 제3회 실기는 종목에 따라 11월 6일과 14일로 나뉘므로 시행계획 별첨 2에서 11월 6일이 맞는지 확인한다.
 
-달력과 검토 대기 목록에는 어학과 국가기술자격을 올리지 않는다. 국가기술자격 가운데 기술사와 인간공학기사만 남긴다(`src/lib/schedule.ts`의 `CALENDAR_CERTS`). 빅데이터분석기사 4건은 pending 상태로 DB에 남아 있다.
+달력과 검토 대기 목록에는 1점 이하 자격만 올린다. 1.5점 이상 자격과, 점수와 관계없이 어학·국가기술자격(기술사·기사·산업기사)은 뺀다(`src/lib/schedule.ts`의 `CALENDAR_CERTS`). DB에는 빅데이터분석기사 4건이 pending 상태로, 나머지가 approved 상태로 남아 있다. 인간공학기사를 다시 올리려면 위의 제3회 실기 날짜부터 확인한다.
 
 [변액보험 IBT](https://exam.insure.or.kr/vrb/cbt/schd/overview)와 ARPS의 구체적 시험일은 미확인이다. [컴퓨터활용능력](https://license.korcham.net/co/examguide03.do?cd=0103&mm=202)은 개별 시험장 상시 일정으로 연간 고정일을 부여하지 않았다.

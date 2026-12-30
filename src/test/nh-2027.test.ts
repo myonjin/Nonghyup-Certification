@@ -4,6 +4,7 @@ import { CATALOG, getCert } from "@/lib/catalog";
 import { describeCert } from "@/lib/cert-guide";
 import { computeStanding, computeGain, isEligible } from "@/lib/level";
 import {
+  CALENDAR_CERTS,
   CALENDAR_CERT_IDS,
   firstCalendarDate,
   uniqueSessions,
@@ -47,17 +48,21 @@ describe("employee qualification rules", () => {
   });
 });
 describe("2027 calendar", () => {
-  it("leaves language and engineer exams off, except 인간공학기사", () => {
+  it("leaves language and national technical exams off", () => {
     const shown = (ids: string) => ids.split(" ").filter((id) => CALENDAR_CERT_IDS.has(id));
-    expect(shown("toeic-800 toeic-600 jpt-650 jpt-550 hsk-5 hsk-4")).toEqual([]);
+    expect(shown("toeic-800 toeic-600 jpt-650 jpt-550 hsk-5 hsk-4 phd proposal-master")).toEqual(
+      [],
+    );
     expect(
       shown(
-        "engineer information-engineer bigdata-engineer industrial-engineer phd proposal-master",
+        "professional-engineer engineer information-engineer bigdata-engineer ergonomics-engineer industrial-engineer",
       ),
     ).toEqual([]);
-    expect(
-      shown("ergonomics-engineer professional-engineer sqld asset-manager tax-accountant"),
-    ).toHaveLength(5);
+    expect(shown("sqld asset-manager realtor sqlp")).toHaveLength(4);
+  });
+  it("leaves exams worth 1.5 points or more off", () => {
+    expect(CALENDAR_CERTS.length).toBeGreaterThan(0);
+    expect(CALENDAR_CERTS.filter((cert) => cert.points >= 1.5)).toEqual([]);
   });
   it("shows a TOEIC session once, but keeps rows whose dates differ", () => {
     const session = (cert_id: string, round_label: string, reg_end: string) =>
