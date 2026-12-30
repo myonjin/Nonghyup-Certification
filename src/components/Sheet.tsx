@@ -37,6 +37,8 @@ export function Sheet({
     if (open && !dialog.open) {
       dialog.showModal();
       initialFocus?.current?.focus();
+      // 글자를 크게 키우면 창이 화면보다 길다. 초점을 따라 내려가지 않고 제목부터 보이게 한다
+      dialog.scrollTop = 0;
     } else if (!open && dialog.open) {
       dialog.close();
     }
