@@ -4,6 +4,10 @@ import { getSupabase } from "./supabase";
 
 export const TRAINING_TARGET = 5;
 export type TrainingCourse = { id: string; course_name: string; passed: boolean };
+type TrainingAction =
+  | { kind: "add"; name: string }
+  | { kind: "toggle"; id: string; passed: boolean }
+  | { kind: "delete"; id: string };
 export function trainingStanding(courses: readonly TrainingCourse[]) {
   const passed = courses.filter((c) => c.passed).length;
   return {
@@ -36,13 +40,11 @@ export function useTrainingCourses() {
 export function useTrainingMutation() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const queryKey = ["me", user?.id ?? null, "training"];
+  const mutationKey = [...queryKey, "change"];
   return useMutation({
-    mutationFn: async (
-      action:
-        | { kind: "add"; name: string }
-        | { kind: "toggle"; id: string; passed: boolean }
-        | { kind: "delete"; id: string },
-    ) => {
+    mutationKey,
+    mutationFn: async (action: TrainingAction) => {
       if (!user) throw new Error("로그인이 필요해요.");
       const table = client().from("user_training_courses");
       const name = action.kind === "add" ? action.name.trim().replace(/\s+/g, " ") : "";
@@ -64,7 +66,27 @@ export function useTrainingMutation() {
             : "저장하지 못했어요. 다시 시도해 주세요.",
         );
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["me", user?.id ?? null, "training"] }),
+    // 체크와 삭제는 화면을 먼저 바꾸고, 실패하면 되돌린다.
+    onMutate: async (action) => {
+      if (action.kind === "add") return undefined;
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<TrainingCourse[]>(queryKey);
+      queryClient.setQueryData<TrainingCourse[]>(queryKey, (courses) =>
+        action.kind === "delete"
+          ? courses?.filter((course) => course.id !== action.id)
+          : courses?.map((course) =>
+              course.id === action.id ? { ...course, passed: action.passed } : course,
+            ),
+      );
+      return { previous };
+    },
+    onError: (_error, _action, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+    },
+    // 연달아 체크하는 중이면 마지막 것이 끝난 뒤에만 새로 받는다 (중간에 받으면 체크가 깜빡인다)
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey }) === 1
+        ? queryClient.invalidateQueries({ queryKey })
+        : undefined,
   });
 }

@@ -27,6 +27,11 @@ function readConfig(): { url: string; key: string } | null {
   return resolveSupabaseConfig(import.meta.env);
 }
 
+/** 데이터 서버의 주소. 화면이 뜨기 전에 미리 연결해 두는 데 쓴다. */
+export function supabaseOrigin(): string | null {
+  return readConfig()?.url ?? null;
+}
+
 export function isSupabaseConfigured(): boolean {
   return readConfig() !== null;
 }

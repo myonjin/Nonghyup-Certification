@@ -1,279 +1,340 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, stripSearchParams, useRouter } from "@tanstack/react-router";
+import { ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
-import { BookOpen, Search } from "lucide-react";
+import { BackLink } from "@/components/BackLink";
 import { PageHeader } from "@/components/PageHeader";
-import { StudyCoursesSkeleton } from "@/components/StudySkeletons";
 import { QuizSession } from "@/components/QuizSession";
+import { Segmented } from "@/components/Segmented";
+import { STUDY_NOTE, StudyCoursesBones, StudySkeleton } from "@/components/Skeletons";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { studyIssuers } from "@/lib/study-issuers";
-import { availableStudyQuery } from "@/lib/quiz";
+import { leaveTo } from "@/lib/app-history";
 import { getCert } from "@/lib/catalog";
+import { availableStudyQuery } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
+import { sharedHtml } from "@/lib/shared-html";
+import { studyIssuers } from "@/lib/study-issuers";
+import { prefetchStudySession } from "@/lib/study-prefetch";
 
 export const Route = createFileRoute("/training")({
   validateSearch: z.object({
     area: z.enum(["certification", "training"]).default("certification").catch("certification"),
     set: z.string().default("").catch(""),
     mode: z.enum(["all", "ox", "multiple_choice"]).default("all").catch("all"),
+    // 문제를 푸는 중 (src/routes/quiz.tsx와 같다)
+    play: z.boolean().default(false).catch(false),
   }),
-  loader: ({ context }) => {
-    if (typeof window !== "undefined") void context.queryClient.prefetchQuery(availableStudyQuery);
+  search: {
+    middlewares: [stripSearchParams({ area: "certification", set: "", mode: "all", play: false })],
+  },
+  headers: sharedHtml,
+  loaderDeps: ({ search }) => ({ set: search.set, mode: search.mode }),
+  loader: ({ context, deps, cause }) => {
+    if (typeof window === "undefined" || cause === "stay") return;
+    void context.queryClient.prefetchQuery(availableStudyQuery);
+    if (deps.set) prefetchStudySession(context.queryClient, deps.set, deps.mode);
   },
   head: () => pageHead("학습", "준비된 자격증·통신연수 문제를 한곳에서 공부하세요."),
+  pendingComponent: StudySkeleton,
   component: StudyPage,
 });
+
+const AREAS = [
+  ["certification", "자격증"],
+  ["training", "통신연수"],
+] as const;
+const MODES = [
+  ["all", "전체 유형"],
+  ["ox", "OX"],
+  ["multiple_choice", "객관식"],
+] as const;
+
+const ROW =
+  "press-row flex min-h-18 items-center gap-3 px-4 py-3 first:rounded-t-2xl last:rounded-b-2xl";
+
 function StudyPage() {
-  const { area, set: selectedId, mode } = Route.useSearch();
+  const { area, set: selectedId, mode, play } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const router = useRouter();
   const query = useQuery(availableStudyQuery);
   const [search, setSearch] = useState("");
-  const selectSet = (id: string) => {
-    void navigate({ search: (previous) => ({ ...previous, set: id }), resetScroll: true });
-  };
-  const setMode = (value: "all" | "ox" | "multiple_choice") => {
-    void navigate({
-      search: (previous) => ({ ...previous, mode: value }),
-      replace: true,
-      resetScroll: false,
-    });
-  };
+  const keyword = search.trim().toLocaleLowerCase();
   const sets = query.data ?? [];
   const selected =
     area === "training"
       ? sets.find((set) => set.area === "training" && set.id === selectedId)
       : undefined;
-  const certIds = [
+
+  if (selected) {
+    const list = { to: "/training", search: { area, mode } } as const;
+    const dashboard = { to: "/training", search: { area, mode, set: selected.id } } as const;
+    return (
+      <main>
+        {play ? null : (
+          <PageHeader
+            title={selected.title}
+            back={<BackLink {...list} replace label="연수 자료 목록으로" />}
+          />
+        )}
+        <div className="px-4">
+          <QuizSession
+            key={selected.id + mode}
+            set={selected}
+            mode={mode}
+            playing={play}
+            onPlayingChange={(playing) => {
+              if (playing)
+                void router.navigate({
+                  ...dashboard,
+                  search: { ...dashboard.search, play: true },
+                });
+              else leaveTo(router, router.buildLocation(dashboard).href);
+            }}
+            onExit={() => leaveTo(router, router.buildLocation(list).href)}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  const certs = [
     ...new Set(
-      sets
-        .filter((s) => s.area === "certification" && s.cert_id && getCert(s.cert_id))
-        .map((s) => s.cert_id!),
+      sets.flatMap((s) =>
+        s.area === "certification" && s.cert_id && getCert(s.cert_id) ? [s.cert_id] : [],
+      ),
     ),
-  ];
-  const certs = certIds.filter((id) =>
-    getCert(id)!.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  );
+  ]
+    .map((id) => ({
+      id,
+      name: getCert(id)!.name,
+      count: sets
+        .filter((s) => s.area === "certification" && s.cert_id === id)
+        .reduce((sum, s) => sum + (s.quiz_questions[0]?.count ?? 0), 0),
+    }))
+    .filter(({ name }) => name.toLocaleLowerCase().includes(keyword));
   const training = sets.filter(
-    (s) =>
-      s.area === "training" &&
-      s.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+    (s) => s.area === "training" && s.title.toLocaleLowerCase().includes(keyword),
   );
+
   return (
     <main>
-      <PageHeader title="학습" description="지금 공부할 수 있는 문제를 한곳에서" />
-      <div className="space-y-5 px-4 pb-8 sm:px-5">
-        <section className="rounded-3xl bg-[#087548] p-5 text-white">
-          <p className="text-sm font-semibold text-white/85">승진 준비 학습실</p>
-          <h2 className="mt-2 text-2xl font-extrabold">
-            자격증도, 통신연수도
-            <br />
-            하나씩 차근차근
-          </h2>
-          <p className="mt-3 text-sm text-white/90">문제가 등록된 과정만 보여드려요.</p>
-        </section>
-        <Tabs
+      <PageHeader title="학습" description={STUDY_NOTE} />
+      <div className="px-4">
+        <Segmented
+          label="학습 종류"
           value={area}
-          onValueChange={(value) => {
+          options={AREAS}
+          onChange={(value) => {
             setSearch("");
-            void navigate({
-              search: { area: value as "certification" | "training", set: "", mode },
-              replace: true,
-            });
+            void navigate({ search: { area: value, mode }, replace: true, resetScroll: false });
           }}
-        >
-          <TabsList className="grid h-12 w-full grid-cols-2">
-            <TabsTrigger value="certification">자격증</TabsTrigger>
-            <TabsTrigger value="training">통신연수</TabsTrigger>
-          </TabsList>
-          {selected ? (
-            <div className="mt-5 space-y-4">
-              <Button variant="ghost" onClick={() => selectSet("")}>
-                자료 목록으로
-              </Button>
-              <QuizSession
-                key={selected.id + mode}
-                set={selected}
-                mode={mode}
-                onExit={() => selectSet("")}
-              />
-            </div>
+        />
+        <label className="relative my-3 block">
+          <span className="sr-only">학습 자료 검색</span>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                event.currentTarget.blur();
+            }}
+            placeholder={area === "certification" ? "공부할 자격증 검색" : "연수 자료 이름 검색"}
+            className="min-h-12 w-full rounded-xl bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+          />
+        </label>
+
+        {query.isPending ? (
+          <StudyCoursesBones />
+        ) : query.isError && !query.data ? (
+          <div role="status" className="rounded-2xl bg-card p-5">
+            <p className="text-15">자료를 불러오지 못했어요.</p>
+            <Button
+              variant="outline"
+              className="mt-3"
+              pending={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              다시 시도
+            </Button>
+          </div>
+        ) : area === "certification" ? (
+          certs.length ? (
+            <ul className="fade-in divide-y rounded-2xl bg-card">
+              {certs.map(({ id, name, count }) => (
+                <li key={id}>
+                  <Link
+                    to="/quiz"
+                    search={{ cert: id }}
+                    preload="intent"
+                    preloadDelay={0}
+                    className={ROW}
+                  >
+                    <StudyIcon />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base leading-snug font-bold wrap-anywhere">
+                        {name}
+                        {id === "linux-2" ? " · 1차" : ""}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted-foreground">
+                        {count.toLocaleString("ko-KR")}문항 · 해설과 오답 재도전
+                      </span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <>
-              <label className="relative my-4 block">
-                <span className="sr-only">학습 자료 검색</span>
-                <Search
-                  className="absolute left-3 top-3.5 size-5 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={
-                    area === "certification" ? "공부할 자격증 검색" : "연수 자료 이름 검색"
+            <EmptyStudy searching={!!keyword} />
+          )
+        ) : (
+          <div className="space-y-3">
+            {training.length ? (
+              <>
+                <Segmented
+                  label="문제 유형"
+                  value={mode}
+                  options={MODES}
+                  onChange={(value) =>
+                    void navigate({
+                      search: (previous) => ({ ...previous, mode: value }),
+                      replace: true,
+                      resetScroll: false,
+                    })
                   }
-                  className="h-12 w-full rounded-xl border bg-card pl-10 pr-3 text-base focus-visible:outline-2 focus-visible:outline-ring"
                 />
-              </label>
-              {query.isPending ? (
-                <StudyCoursesSkeleton />
-              ) : query.isError && !query.data ? (
-                <div role="status">
-                  <p>자료를 불러오지 못했어요.</p>
-                  <Button onClick={() => void query.refetch()}>다시 시도</Button>
-                </div>
-              ) : (
-                <>
-                  <TabsContent value="certification" className="space-y-3">
-                    {certs.length ? (
-                      certs.map((id) => {
-                        const count = sets
-                          .filter((s) => s.area === "certification" && s.cert_id === id)
-                          .reduce((sum, s) => sum + (s.quiz_questions[0]?.count ?? 0), 0);
-                        return (
-                          <Link
-                            key={id}
-                            to="/quiz"
-                            search={{ cert: id }}
-                            className="block rounded-2xl border bg-card p-5 focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <BookOpen className="mb-3 size-6 text-primary" aria-hidden="true" />
-                            <h3 className="text-lg font-bold">
-                              {getCert(id)!.name}
-                              {id === "linux-2" ? " · 1차" : ""}
-                            </h3>
-                            <p className="mt-2 text-sm text-muted-foreground">
-                              {count}문항 · 해설과 오답 재도전
-                            </p>
-                            <span className="mt-3 block text-sm font-bold text-primary">
-                              공부하기
-                            </span>
-                          </Link>
-                        );
-                      })
-                    ) : (
-                      <EmptyStudy search={search} />
-                    )}
-                  </TabsContent>
-                  <TabsContent value="training" className="space-y-3">
-                    {training.length ? (
-                      <>
-                        <div role="group" aria-label="학습 유형" className="flex gap-2">
-                          {(
-                            [
-                              ["all", "전체 유형"],
-                              ["ox", "OX"],
-                              ["multiple_choice", "객관식"],
-                            ] as const
-                          ).map(([value, label]) => (
-                            <Button
-                              key={value}
-                              variant={mode === value ? "default" : "outline"}
-                              aria-pressed={mode === value}
-                              onClick={() => setMode(value)}
-                            >
-                              {label}
-                            </Button>
-                          ))}
-                        </div>
-                        {training.map((set) => (
-                          <button
-                            key={set.id}
-                            type="button"
-                            onClick={() => selectSet(set.id)}
-                            className="block w-full rounded-2xl border bg-card p-5 text-left focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <span className="block font-bold">{set.title}</span>
-                            <span className="mt-2 block text-sm text-muted-foreground">
-                              {set.quiz_questions[0]?.count}문항 · {set.source_label}
-                            </span>
-                            <span className="mt-3 block text-sm font-bold text-primary">
-                              학습 관리
-                            </span>
-                          </button>
-                        ))}
-                      </>
-                    ) : (
-                      <EmptyStudy search={search} />
-                    )}
-                    <Button asChild variant="outline" className="w-full">
-                      <Link to="/" search={{ section: "training" }}>
-                        내 통신연수 통과 기록 보기
+                <ul className="fade-in divide-y rounded-2xl bg-card">
+                  {training.map((set) => (
+                    <li key={set.id}>
+                      <Link
+                        to="/training"
+                        search={{ area, mode, set: set.id }}
+                        preload="intent"
+                        preloadDelay={0}
+                        className={ROW}
+                      >
+                        <StudyIcon />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-base leading-snug font-bold wrap-anywhere">
+                            {set.title}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-muted-foreground">
+                            {set.quiz_questions[0]?.count}문항 · {set.source_label}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
                       </Link>
-                    </Button>
-                  </TabsContent>
-                </>
-              )}
-            </>
-          )}
-          {area === "certification" && (
-            <details className="mt-4 rounded-2xl border bg-card px-4">
-              <summary className="cursor-pointer py-3 font-semibold">시험기관 공식 안내</summary>
-              <ul className="divide-y">
-                {studyIssuers.map(({ id, issuer, url, note, syllabus, application }) => (
-                  <li key={id} className="py-3">
-                    <a
-                      href={url}
-                      className="block text-sm text-primary underline underline-offset-4"
-                    >
-                      {getCert(id)!.name} · {issuer}
-                    </a>
-                    {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
-                    {application && (
-                      <div className="mt-2">
-                        <a
-                          href={application.url}
-                          className="block text-sm text-primary underline underline-offset-4"
-                        >
-                          {application.label}
-                        </a>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {application.note}
-                          {application.links.map((link) => (
-                            <span key={link.url}>
-                              {" · "}
-                              <a href={link.url} className="underline underline-offset-4">
-                                {link.label}
-                              </a>
-                            </span>
-                          ))}
-                        </p>
-                      </div>
-                    )}
-                    {syllabus && (
-                      <div className="mt-2">
-                        <a
-                          href={syllabus.url}
-                          className="block text-sm text-primary underline underline-offset-4"
-                        >
-                          {syllabus.label}
-                        </a>
-                        {syllabus.note && (
-                          <p className="mt-1 text-xs text-muted-foreground">{syllabus.note}</p>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </Tabs>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <EmptyStudy searching={!!keyword} />
+            )}
+            <Link
+              to="/"
+              search={{ section: "training" }}
+              className="press flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-15 font-bold [--press:0.985]"
+            >
+              내 통신연수 통과 기록 보기
+              <ChevronRight className="ml-auto size-5 text-faint" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
+        {area === "certification" ? <IssuerGuide /> : null}
       </div>
     </main>
   );
 }
-function EmptyStudy({ search }: { search: string }) {
+
+function StudyIcon() {
   return (
-    <div className="rounded-2xl border border-dashed p-7 text-center">
-      <BookOpen className="mx-auto mb-3 size-8 text-primary" aria-hidden="true" />
+    <span
+      aria-hidden="true"
+      className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
+    >
+      <BookOpen className="size-5" />
+    </span>
+  );
+}
+
+function IssuerGuide() {
+  return (
+    <details className="group mt-3 rounded-2xl bg-card">
+      <summary className="press-row flex min-h-14 list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-15 font-bold [&::-webkit-details-marker]:hidden">
+        시험기관 공식 안내
+        <ChevronDown
+          className="size-5 shrink-0 text-faint group-open:rotate-180 motion-safe:transition-transform"
+          aria-hidden="true"
+        />
+      </summary>
+      <ul className="divide-y border-t px-4">
+        {studyIssuers.map(({ id, issuer, url, note, syllabus, application }) => (
+          <li key={id} className="py-3">
+            <h3 className="text-15 font-bold">{getCert(id)!.name}</h3>
+            <OutLink href={url}>{issuer}</OutLink>
+            {note ? <Note>{note}</Note> : null}
+            {application ? (
+              <>
+                <OutLink href={application.url}>{application.label}</OutLink>
+                <Note>{application.note}</Note>
+                {application.links.map((link) => (
+                  <OutLink key={link.url} href={link.url}>
+                    {link.label}
+                  </OutLink>
+                ))}
+              </>
+            ) : null}
+            {syllabus ? (
+              <>
+                <OutLink href={syllabus.url}>{syllabus.label}</OutLink>
+                {syllabus.note ? <Note>{syllabus.note}</Note> : null}
+              </>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function OutLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="press flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+    >
+      <span className="min-w-0 wrap-anywhere">{children}</span>
+      <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+      <span className="sr-only">(새 창)</span>
+    </a>
+  );
+}
+
+function Note({ children }: { children: string }) {
+  return <p className="text-xs leading-relaxed text-muted-foreground">{children}</p>;
+}
+
+function EmptyStudy({ searching }: { searching: boolean }) {
+  return (
+    <div className="rounded-2xl bg-card px-5 py-9 text-center">
+      <BookOpen className="mx-auto mb-3 size-8 text-faint" aria-hidden="true" />
       <h3 className="font-bold">
-        {search.trim() ? "검색 결과가 없어요" : "공개된 학습 자료가 아직 없어요"}
+        {searching ? "검색 결과가 없어요" : "공개된 학습 자료가 아직 없어요"}
       </h3>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {search.trim() ? "다른 이름으로 찾아보세요." : "문제가 등록되면 여기에 표시됩니다."}
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        {searching ? "다른 이름으로 찾아보세요." : "문제가 등록되면 여기에 보여요."}
       </p>
     </div>
   );

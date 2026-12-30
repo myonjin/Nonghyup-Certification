@@ -1,74 +1,83 @@
-import { ArrowRight, ChevronDown, Play } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ChevronDown, ChevronRight, Play } from "lucide-react";
 import type { CountedQuizSet } from "@/lib/quiz";
-import { Button } from "./ui/button";
 
-export function CombinedQuizButton({
+// 누르는 순간 문제를 받기 시작한다(preload="intent"). 화면이 넘어가는 동안 거의 다 받아진다.
+export function CombinedQuizLink({
+  certId,
   label,
   context,
   set,
-  onSelect,
 }: {
+  certId: string;
   label: string;
-  context?: string;
+  context?: string | undefined;
   set: CountedQuizSet;
-  onSelect: (id: string) => void;
 }) {
   return (
-    <Button
-      onClick={() => onSelect(set.id)}
-      className="h-auto min-h-20 w-full justify-start gap-4 rounded-xl px-4 py-4 text-left"
+    <Link
+      to="/quiz"
+      search={{ cert: certId, set: set.id }}
+      preload="intent"
+      preloadDelay={0}
+      className="press flex min-h-20 w-full items-center gap-4 rounded-2xl bg-primary-fill px-5 py-4 text-on-fill [--press:0.985]"
     >
-      <Play className="size-5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1 whitespace-normal">
-        {context && <span className="block text-sm leading-5">{context}</span>}
-        <span className="block text-base font-extrabold">{label}</span>
-        <span className="block text-sm text-primary-foreground/90">
-          총 {set.count.toLocaleString("ko-KR")}문항
-        </span>
+      <Play className="size-6 shrink-0 fill-current" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        {context ? <span className="block text-sm">{context}</span> : null}
+        <span className="block text-17 font-extrabold">{label}</span>
+        <span className="block text-sm">총 {set.count.toLocaleString("ko-KR")}문항</span>
       </span>
-      <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
-    </Button>
+      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+    </Link>
   );
 }
 
 export function QuizChapterGroup({
+  certId,
   label,
   sets,
-  onSelect,
+  open = false,
 }: {
+  certId: string;
   label: string;
   sets: CountedQuizSet[];
-  onSelect: (id: string) => void;
+  /** 처음부터 펼쳐 둔다. 묶음이 하나뿐이면 한 번 덜 누르게 한다 */
+  open?: boolean;
 }) {
   const count = sets.reduce((total, set) => total + set.count, 0);
   return (
-    <details className="group rounded-xl border bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-2xl bg-card" open={open}>
+      <summary className="press-row flex min-h-14 list-none items-center gap-3 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="flex-1 text-base font-extrabold">{label}</span>
-        <span className="text-sm tabular-nums text-muted-foreground">
+        <span className="text-sm text-muted-foreground tabular-nums">
           {count.toLocaleString("ko-KR")}문항
         </span>
         <ChevronDown
-          className="size-5 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform"
+          className="size-5 text-faint group-open:rotate-180 motion-safe:transition-transform"
           aria-hidden="true"
         />
       </summary>
-      <ul className="divide-y border-t px-4">
+      <ul className="divide-y border-t">
         {sets.map((set) => {
           const title = set.title
             .replace(/^\d{4}(?:년)?\s+/, "")
             .replace(/\s+·\s+\d+(?:문항|문제)$/, "");
           return (
             <li key={set.id}>
-              <button
-                type="button"
-                onClick={() => onSelect(set.id)}
-                className="flex min-h-12 w-full items-center gap-2 rounded-md py-2.5 text-left text-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              <Link
+                to="/quiz"
+                search={{ cert: certId, set: set.id }}
+                preload="intent"
+                preloadDelay={0}
+                className="press-row flex min-h-13 w-full items-center gap-2 px-4 py-2.5 text-15"
               >
-                <span className="flex-1 font-semibold">{title}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">{set.count}문항</span>
-                <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              </button>
+                <span className="min-w-0 flex-1 font-semibold wrap-anywhere">{title}</span>
+                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                  {set.count}문항
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
+              </Link>
             </li>
           );
         })}

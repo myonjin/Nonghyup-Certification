@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
   useRouterState,
@@ -11,31 +10,21 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import fontCss from "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css?url";
 import appCss from "../styles.css?url";
 import { BottomNav } from "../components/BottomNav";
+import { MessageScreen } from "../components/MessageScreen";
+import { RefreshOnReturn } from "../components/RefreshOnReturn";
 import { Toaster } from "../components/ui/sonner";
 import { AuthProvider } from "../lib/auth";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { supabaseOrigin } from "../lib/supabase";
 
-const FONT_STYLESHEET =
-  "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
+const DATA_ORIGIN = supabaseOrigin();
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">페이지를 찾을 수 없어요</h2>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            내 레벨로 돌아가기
-          </Link>
-        </div>
-      </div>
-    </div>
+    <MessageScreen title="없는 화면이에요">주소가 바뀌었거나 지워진 화면이에요.</MessageScreen>
   );
 }
 
@@ -47,31 +36,15 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          화면을 불러오지 못했어요
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              void router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            다시 시도
-          </button>
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            내 레벨로 돌아가기
-          </Link>
-        </div>
-      </div>
-    </div>
+    <MessageScreen
+      title="화면을 불러오지 못했어요"
+      onRetry={() => {
+        void router.invalidate();
+        reset();
+      }}
+    >
+      잠시 후 다시 시도해 주세요. 계속 안 되면 새로고침해 보세요.
+    </MessageScreen>
   );
 }
 
@@ -88,7 +61,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "자격 취득으로 쌓는 승진 점수를 레벨로 확인하고, 다음 자격과 시험 일정을 챙기는 개인용 트래커",
       },
-      { name: "theme-color", content: "#f9fbfa" },
+      { name: "apple-mobile-web-app-title", content: "승진퀘스트" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { property: "og:title", content: "승진퀘스트" },
       {
         property: "og:description",
@@ -99,12 +73,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      // 화면이 그려지는 동안 데이터 서버와 미리 연결해 둔다.
+      ...(DATA_ORIGIN
+        ? [{ rel: "preconnect", href: DATA_ORIGIN, crossOrigin: "anonymous" as const }]
+        : []),
+      { rel: "stylesheet", href: appCss },
+      // 글꼴은 우리 서버에서 받는다. 화면에 나온 글자가 든 조각만 내려받고, 한 번 받으면 오래 남는다.
+      // 화면이 뜬 뒤에 붙이면 열 때마다 글자가 한 번씩 바뀌며 흔들린다.
+      { rel: "stylesheet", href: fontCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://cdn.jsdelivr.net", crossOrigin: "anonymous" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -114,18 +93,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    // Paint with the system font while the optional web font loads.
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = FONT_STYLESHEET;
-    document.head.append(link);
-    return () => link.remove();
-  }, []);
-
   return (
     <html lang="ko">
       <head>
+        {/* 브라우저 위쪽 띠 색. styles.css의 --background와 같은 값이다 (메타 태그에는 CSS 변수를 못 쓴다).
+            head()에 두면 이름이 같은 메타는 하나만 남아서 여기에 직접 적는다. */}
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5f3" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1311" />
         <HeadContent />
       </head>
       <body>
@@ -143,6 +117,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <NavigationProgress />
+        <RefreshOnReturn />
         <a
           href="#page-content"
           className="sr-only z-50 rounded-xl bg-card px-4 py-3 text-sm font-bold text-primary shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -152,15 +127,16 @@ function RootComponent() {
         <div
           id="page-content"
           tabIndex={-1}
-          className="mx-auto min-h-dvh max-w-md bg-background pb-tabbar outline-none sm:shadow-md"
+          className="mx-auto min-h-dvh max-w-md pb-tabbar outline-none"
         >
           <Outlet />
         </div>
         <BottomNav />
         <Toaster
+          theme="system"
           position="bottom-center"
-          offset="5.5rem"
-          mobileOffset="calc(5.5rem + env(safe-area-inset-bottom, 0px))"
+          offset={{ bottom: "calc(var(--tabbar) + 12px)" }}
+          mobileOffset={{ bottom: "calc(var(--tabbar) + 12px)", left: 16, right: 16 }}
         />
       </AuthProvider>
     </QueryClientProvider>

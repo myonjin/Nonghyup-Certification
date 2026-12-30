@@ -24,9 +24,9 @@ export function GainBadge({ gain, className }: { gain: Gain; className?: string 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-sm font-semibold",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-sm leading-snug font-semibold wrap-anywhere",
         positive ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground",
-        gain.reason === "owned" && "bg-secondary text-secondary-foreground",
+        gain.reason === "owned" && "bg-accent text-accent-foreground",
         className,
       )}
     >

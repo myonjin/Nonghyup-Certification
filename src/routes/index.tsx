@@ -1,32 +1,34 @@
-import { z } from "zod";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { TrainingProgress } from "@/components/TrainingProgress";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import {
   ArrowRight,
-  Bookmark,
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronRight,
   Flag,
   LogIn,
   Plus,
   Star,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
 import { GainBadge } from "@/components/GainBadge";
 import { LevelTrack } from "@/components/LevelTrack";
 import { NextCertifications } from "@/components/NextCertifications";
 import { PageHeader } from "@/components/PageHeader";
+import { Segmented } from "@/components/Segmented";
+import { SignInLink } from "@/components/SignInLink";
+import { HOME_GOAL, HomeSkeleton, LevelCardBones, Loading, RowBones } from "@/components/Skeletons";
+import { TrainingProgress } from "@/components/TrainingProgress";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useSignInGate } from "@/hooks/use-sign-in-gate";
 import { useAuth } from "@/lib/auth";
 import { FAMILIES, getCert } from "@/lib/catalog";
+import { friendlyError } from "@/lib/friendly-error";
 import { defaultScheduleYear, formatKoreanDate, kstTodayIso, parseIso } from "@/lib/kst";
 import {
   MAX_LEVEL,
@@ -38,20 +40,31 @@ import {
 } from "@/lib/level";
 import { CALENDAR_CERT_IDS, approvedScheduleQuery, type ScheduleRow } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
+import { sharedHtml } from "@/lib/shared-html";
 import { useCredentials, useProfile, useUserMutations, useWishlist } from "@/lib/user-data";
+import { cn } from "@/lib/utils";
 
 // Leave the home route's default social preview to the hosting layer.
 export const Route = createFileRoute("/")({
   validateSearch: z.object({
     section: z.enum(["certification", "training"]).default("certification").catch("certification"),
   }),
+  // 기본값은 주소에 적지 않는다. 적으면 처음 열 때마다 서버가 주소를 한 번 더 돌려보낸다.
+  search: { middlewares: [stripSearchParams({ section: "certification" })] },
+  headers: sharedHtml,
   head: () =>
     pageHead(
       "내 레벨",
       "보유 자격으로 쌓은 승진 점수와 레벨, 다음에 도전할 퀘스트를 한눈에 확인하세요.",
     ),
+  pendingComponent: HomeSkeleton,
   component: MyLevelPage,
 });
+
+const SECTIONS = [
+  ["certification", "자격증"],
+  ["training", "통신연수"],
+] as const;
 
 type Registration = {
   row: ScheduleRow;
@@ -129,56 +142,56 @@ function MyLevelPage() {
   const authLoading = !ready && configured;
   const credentialsLoading = authLoading || (!!user && credentials.isPending);
   const credentialsError = !!user && credentials.isError && !credentials.data;
-  const questsLoading = !!user && wishlist.isPending;
+  const questsLoading = authLoading || (!!user && wishlist.isPending);
   const questsError = !!user && wishlist.isError && !wishlist.data;
-  const schedule = useQuery({
-    ...approvedScheduleQuery(defaultScheduleYear()),
-    enabled: questIds.some((id) => CALENDAR_CERT_IDS.has(id)),
-  });
+  const hasDatedQuest = questIds.some((id) => CALENDAR_CERT_IDS.has(id));
+  // 퀘스트를 다 받은 뒤에 일정을 부르면 그만큼 더 기다린다. 로그인했으면 동시에 받는다.
+  const schedule = useQuery({ ...approvedScheduleQuery(defaultScheduleYear()), enabled: !!user });
   const registrations = findRegistrations(schedule.data?.rows ?? [], questIds, kstTodayIso());
   const nextRegistration = [...registrations.values()].sort(compareRegistrations)[0];
   const displayName = profile.data?.display_name;
 
+  const setWish = (certId: string, on: boolean) => {
+    if (!requireSignIn()) return;
+    setWishlisted.mutate(
+      { certId, on },
+      {
+        onSuccess: () => toast.success(on ? "내 퀘스트에 담았어요." : "퀘스트에서 뺐어요."),
+        onError: (error) =>
+          toast.error(friendlyError(error, "퀘스트를 바꾸지 못했어요. 다시 눌러 주세요.")),
+      },
+    );
+  };
+
   return (
     <main>
-      <PageHeader
-        title="내 레벨"
-        {...(displayName ? { description: `${displayName}님의 승진 퀘스트` } : {})}
-      />
+      <PageHeader title="내 레벨" description={HOME_GOAL} brand />
 
-      <div className="px-4 pb-8 sm:px-5">
-        <p className="mb-4 rounded-2xl bg-secondary p-3 text-sm font-semibold text-brand-blue">
-          승진 목표 · 자격증 10점 + 통신연수 5과목 통과
-        </p>
-        <Tabs
+      <div className="px-4">
+        <Segmented
+          label="승진 목표"
           value={section}
-          onValueChange={(value) =>
-            void navigate({
-              search: { section: value as "certification" | "training" },
-              replace: true,
-              resetScroll: false,
-            })
+          options={SECTIONS}
+          onChange={(value) =>
+            void navigate({ search: { section: value }, replace: true, resetScroll: false })
           }
-        >
-          <TabsList className="mb-4 grid h-12 w-full grid-cols-2">
-            <TabsTrigger value="certification">자격증</TabsTrigger>
-            <TabsTrigger value="training">통신연수</TabsTrigger>
-          </TabsList>
-          <TabsContent value="training">
+        />
+
+        {section === "training" ? (
+          <div className="mt-3">
             <TrainingProgress />
-          </TabsContent>
-          <TabsContent value="certification" className="space-y-6">
+          </div>
+        ) : (
+          <div className="mt-3 space-y-3">
             <section
               aria-label="현재 레벨"
               aria-busy={credentialsLoading}
-              className="relative isolate overflow-hidden rounded-4xl border border-brand-green/24 bg-linear-to-br from-card via-accent to-brand-green/15 p-5 sm:p-6"
+              className="rounded-2xl bg-linear-to-br from-card via-accent to-brand-green/15 p-5"
             >
-              <div
-                className="pointer-events-none absolute -top-24 -right-20 -z-10 size-56 rounded-full border-[32px] border-brand-green/9"
-                aria-hidden="true"
-              />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-bold text-accent-foreground">승진 점수</span>
+                <h2 className="text-sm font-bold text-accent-foreground">
+                  {displayName ? `${displayName}님의 승진 점수` : "승진 점수"}
+                </h2>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold text-brand-gold-ink">
                   <Star className="size-3.5 fill-brand-gold" aria-hidden="true" />
                   Lv.{MAX_LEVEL} 목표
@@ -186,11 +199,9 @@ function MyLevelPage() {
               </div>
 
               {credentialsLoading ? (
-                <div className="mt-3 space-y-4" role="status">
-                  <span className="sr-only">승진 점수를 불러오는 중</span>
-                  <Skeleton className="h-14 w-28 bg-brand-green/20 motion-reduce:animate-none" />
-                  <Skeleton className="h-2.5 w-full rounded-full bg-brand-green/20 motion-reduce:animate-none" />
-                </div>
+                <Loading label="승진 점수">
+                  <LevelCardBones />
+                </Loading>
               ) : credentialsError ? (
                 <div className="mt-3 space-y-3" role="status">
                   <p className="text-sm text-muted-foreground">승진 점수를 불러오지 못했어요.</p>
@@ -198,9 +209,9 @@ function MyLevelPage() {
                     size="touch"
                     variant="outline"
                     onClick={() => void credentials.refetch()}
-                    disabled={credentials.isFetching}
+                    pending={credentials.isFetching}
                   >
-                    {credentials.isFetching ? "다시 불러오는 중…" : "다시 불러오기"}
+                    다시 시도
                   </Button>
                 </div>
               ) : (
@@ -210,7 +221,7 @@ function MyLevelPage() {
                       <span className="text-xl font-bold">Lv.</span>
                       <span
                         data-testid="level-value"
-                        className="text-[3.75rem] leading-none font-extrabold tracking-tight tabular-nums"
+                        className="text-level font-extrabold tracking-tight tabular-nums"
                       >
                         {standing.level}
                       </span>
@@ -240,29 +251,152 @@ function MyLevelPage() {
                   ) : null}
                 </div>
               )}
-
-              {ready && !user && configured ? (
-                <Button asChild size="touch" className="mt-4 w-full">
-                  <Link to="/auth">
-                    <LogIn aria-hidden="true" /> 로그인 / 회원가입
-                  </Link>
-                </Button>
-              ) : null}
               {ready && !configured ? (
                 <p className="mt-4 text-sm text-muted-foreground">계정 서버에 연결할 수 없어요.</p>
               ) : null}
-              {user && !credentialsLoading && !credentialsError && ownedIds.length === 0 ? (
-                <Button
-                  size="touch"
-                  className="mt-4 w-full"
-                  onClick={() => setDialog({ mode: "add" })}
-                >
-                  <Plus aria-hidden="true" /> 보유 자격 등록
-                </Button>
-              ) : null}
             </section>
 
-            {nextRegistration ? <NextRegistration registration={nextRegistration} /> : null}
+            {/* 지금 할 일 하나. 무엇을 보일지는 달라도 자리는 늘 같아서, 데이터가 와도 아래가 밀리지 않는다. */}
+            {credentialsLoading ||
+            questsLoading ||
+            (hasDatedQuest && schedule.isPending && !!user) ? (
+              <Loading label="다음 할 일">
+                <RowBones rows={1} />
+              </Loading>
+            ) : !user ? (
+              configured ? (
+                <SignInLink className={NEXT_STEP}>
+                  <NextStep
+                    icon={<LogIn />}
+                    title="로그인하고 내 레벨 만들기"
+                    detail="가진 자격을 등록하면 점수가 바로 계산돼요"
+                  />
+                </SignInLink>
+              ) : null
+            ) : !credentialsError && ownedIds.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => setDialog({ mode: "add" })}
+                className={NEXT_STEP}
+              >
+                <NextStep
+                  icon={<Plus />}
+                  title="보유 자격 등록하기"
+                  detail="가진 자격을 넣으면 점수와 레벨이 바로 올라요"
+                />
+              </button>
+            ) : questsError ? null : nextRegistration ? (
+              <Link
+                to="/calendar"
+                search={registrationSearch(nextRegistration)}
+                className={NEXT_STEP}
+              >
+                <NextStep
+                  icon={<CalendarDays />}
+                  title={getCert(nextRegistration.row.cert_id)?.name ?? "가장 가까운 접수"}
+                  detail={`가장 가까운 접수 · ${registrationLabel(nextRegistration)}`}
+                  badge={nextRegistration.state === "open" ? "접수 중" : undefined}
+                />
+              </Link>
+            ) : questIds.length === 0 ? (
+              <Link to="/levels" className={NEXT_STEP}>
+                <NextStep
+                  icon={<Star />}
+                  title="다음에 딸 자격 담기"
+                  detail="담아 두면 접수 날짜를 여기서 알려 드려요"
+                />
+              </Link>
+            ) : (
+              <Link to="/calendar" className={NEXT_STEP}>
+                <NextStep
+                  icon={<CalendarDays />}
+                  title="접수 일정 보기"
+                  detail="담은 퀘스트에 다가오는 접수가 아직 없어요"
+                />
+              </Link>
+            )}
+
+            <section aria-labelledby="quest-heading" className="pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
+                <h2 id="quest-heading" className="text-lg font-extrabold tracking-tight">
+                  승진 경로
+                </h2>
+                <Link
+                  to="/levels"
+                  className="press inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary"
+                >
+                  자격 찾기 <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="rounded-2xl bg-card p-5">
+                <ol className="ml-2 space-y-5">
+                  <PathStep tone="bg-brand-green">
+                    <p className="text-sm font-semibold text-muted-foreground">현재</p>
+                    <p className="font-bold">
+                      {credentialsLoading || credentialsError
+                        ? "내 자격 확인"
+                        : `Lv.${standing.level}`}
+                    </p>
+                  </PathStep>
+                  <PathStep tone="bg-brand-blue">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <h3 className="font-bold">내 퀘스트</h3>
+                      {target > standing.level && !credentialsLoading && !credentialsError ? (
+                        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
+                          모두 취득 시 Lv.{target}
+                        </span>
+                      ) : null}
+                    </div>
+                    {questsLoading || credentialsLoading ? (
+                      <Loading label="퀘스트">
+                        <RowBones rows={2} className="-mx-4" />
+                      </Loading>
+                    ) : questsError ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2" role="status">
+                        <p className="text-sm text-muted-foreground">퀘스트를 불러오지 못했어요.</p>
+                        <Button
+                          variant="ghost"
+                          className="text-primary"
+                          onClick={() => void wishlist.refetch()}
+                          pending={wishlist.isFetching}
+                        >
+                          다시 시도
+                        </Button>
+                      </div>
+                    ) : questIds.length === 0 ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        준비할 자격을 담으면 여기에 모여요. 아래 추천에서 바로 담을 수 있어요.
+                      </p>
+                    ) : (
+                      <ul className="mt-1 divide-y">
+                        {questIds.map((id) => (
+                          <Quest
+                            key={id}
+                            certId={id}
+                            ownedIds={credentialsError ? null : ownedIds}
+                            registration={registrations.get(id)}
+                            onRemove={() => setWish(id, false)}
+                            onAcquire={() => setDialog({ mode: "add", certId: id })}
+                          />
+                        ))}
+                      </ul>
+                    )}
+                  </PathStep>
+                  <PathStep tone="bg-brand-gold">
+                    <p className="flex flex-wrap items-center gap-1.5 font-bold">
+                      <Flag className="size-4 text-brand-gold-ink" aria-hidden="true" />
+                      Lv.{MAX_LEVEL} · 승진 목표
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {standing.level === MAX_LEVEL
+                        ? `${MAX_POINTS}점 달성 완료`
+                        : `인정 점수 ${MAX_POINTS}점`}
+                    </p>
+                  </PathStep>
+                </ol>
+              </div>
+            </section>
 
             <NextCertifications
               key={user?.id ?? "guest"}
@@ -271,184 +405,18 @@ function MyLevelPage() {
               signedIn={!!user}
               loading={credentialsLoading || questsLoading}
               error={!!user && (credentials.isError || wishlist.isError)}
-              saving={setWishlisted.isPending}
               onRetry={() => {
                 void credentials.refetch();
                 void wishlist.refetch();
               }}
-              onAdd={(certId) => {
-                if (!requireSignIn()) return;
-                setWishlisted.mutate(
-                  { certId, on: true },
-                  {
-                    onSuccess: () => toast.success("다음 도전 자격을 퀘스트에 담았어요."),
-                    onError: () => toast.error("퀘스트에 담지 못했어요. 다시 시도해 주세요."),
-                  },
-                );
-              }}
+              onAdd={(certId) => setWish(certId, true)}
             />
-
-            <section
-              aria-labelledby="quest-heading"
-              className="rounded-3xl border border-border bg-card p-4 sm:p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-x-2">
-                <h2 id="quest-heading" className="text-lg font-extrabold tracking-tight">
-                  승진 경로
-                </h2>
-                <Link
-                  to="/levels"
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm font-bold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  자격 찾기 <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <ol className="mt-2 ml-2 space-y-4 border-l-2 border-brand-green/20">
-                <li className="relative pl-5">
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 -left-2 size-3.5 rounded-full bg-brand-green ring-4 ring-card"
-                  />
-                  <p className="text-sm font-semibold text-muted-foreground">현재</p>
-                  <p className="font-bold">
-                    {credentialsLoading || credentialsError
-                      ? "내 자격 확인"
-                      : `Lv.${standing.level}`}
-                  </p>
-                </li>
-                <li className="relative pl-5">
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 -left-2 size-3.5 rounded-full bg-brand-blue ring-4 ring-card"
-                  />
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <h3 className="font-bold">내 퀘스트</h3>
-                    {target > standing.level && !credentialsLoading && !credentialsError ? (
-                      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-secondary-foreground">
-                        모두 취득 시 Lv.{target}
-                      </span>
-                    ) : null}
-                  </div>
-                  {authLoading || questsLoading || credentialsLoading ? (
-                    <div role="status" className="mt-2">
-                      <span className="sr-only">퀘스트를 불러오는 중</span>
-                      <Skeleton className="h-10 w-full rounded-xl motion-reduce:animate-none" />
-                    </div>
-                  ) : questsError ? (
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2" role="status">
-                      <p className="text-sm text-muted-foreground">퀘스트를 불러오지 못했어요.</p>
-                      <Button
-                        variant="ghost"
-                        size="touch"
-                        onClick={() => void wishlist.refetch()}
-                        disabled={wishlist.isFetching}
-                      >
-                        다시 시도
-                      </Button>
-                    </div>
-                  ) : questIds.length === 0 ? (
-                    <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
-                      <Bookmark className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      레벨표에서 준비할 자격을 담아보세요.
-                    </p>
-                  ) : (
-                    <ul className="mt-2 space-y-2">
-                      {questIds.map((id) => {
-                        const cert = getCert(id);
-                        if (!cert) return null;
-                        const registration = registrations.get(id);
-                        const removing =
-                          setWishlisted.isPending && setWishlisted.variables.certId === id;
-                        return (
-                          <li
-                            key={id}
-                            className="rounded-2xl border border-border bg-background px-3 py-2.5"
-                          >
-                            <div className="flex items-start justify-between gap-1">
-                              <div className="min-w-0">
-                                <p className="pt-1 text-[0.9375rem] font-bold break-words">
-                                  {cert.name}
-                                </p>
-                                {credentialsError ? null : (
-                                  <GainBadge
-                                    gain={computeGain(ownedIds, id)}
-                                    className="mt-1.5 text-xs"
-                                  />
-                                )}
-                              </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="touch-icon"
-                                className="-mt-1 -mr-1 shrink-0 text-muted-foreground"
-                                aria-label={`${cert.name} 퀘스트에서 빼기`}
-                                disabled={setWishlisted.isPending}
-                                aria-busy={removing}
-                                onClick={() =>
-                                  setWishlisted.mutate(
-                                    { certId: id, on: false },
-                                    {
-                                      onSuccess: () => toast.success("퀘스트에서 뺐어요."),
-                                      onError: () =>
-                                        toast.error(
-                                          "퀘스트를 변경하지 못했어요. 다시 시도해 주세요.",
-                                        ),
-                                    },
-                                  )
-                                }
-                              >
-                                <X aria-hidden="true" />
-                              </Button>
-                            </div>
-                            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-1">
-                              {registration ? (
-                                <Link
-                                  to="/calendar"
-                                  search={registrationSearch(registration)}
-                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                  <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-                                  {registrationLabel(registration)}
-                                </Link>
-                              ) : null}
-                              <Button
-                                variant="ghost"
-                                className="ml-auto h-11 px-2 font-bold text-brand-green-ink"
-                                onClick={() => setDialog({ mode: "add", certId: id })}
-                              >
-                                <Check aria-hidden="true" /> 취득 등록
-                              </Button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-                <li className="relative pl-5">
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 -left-2 size-3.5 rounded-full bg-brand-gold ring-4 ring-card"
-                  />
-                  <p className="flex flex-wrap items-center gap-1.5 font-bold">
-                    <Flag className="size-4 text-brand-gold-ink" aria-hidden="true" />
-                    Lv.{MAX_LEVEL} · 승진 목표
-                  </p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {standing.level === MAX_LEVEL
-                      ? `${MAX_POINTS}점 달성 완료`
-                      : `인정 점수 ${MAX_POINTS}점`}
-                  </p>
-                </li>
-              </ol>
-            </section>
 
             {!credentialsLoading && !credentialsError ? (
               <CountedCredentials standing={standing} />
             ) : null}
-          </TabsContent>
-        </Tabs>
+          </div>
+        )}
       </div>
 
       <CredentialDialog state={dialog} ownedIds={ownedIds} onClose={() => setDialog(null)} />
@@ -456,41 +424,111 @@ function MyLevelPage() {
   );
 }
 
-function NextRegistration({ registration }: { registration: Registration }) {
-  const { row, state } = registration;
-  const active = state === "open";
+const NEXT_STEP =
+  "press flex min-h-18 w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left [--press:0.985]";
+
+function NextStep({
+  icon,
+  title,
+  detail,
+  badge,
+}: {
+  icon: ReactNode;
+  title: string;
+  detail: string;
+  badge?: string | undefined;
+}) {
   return (
-    <section
-      aria-labelledby="next-registration-heading"
-      className="rounded-3xl border border-brand-blue/16 bg-secondary/70 p-4"
-    >
-      <h2 id="next-registration-heading" className="text-sm font-bold text-secondary-foreground">
-        가장 가까운 접수
-      </h2>
-      <Link
-        to="/calendar"
-        search={registrationSearch(registration)}
-        className="mt-2 flex items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
+    <>
+      <span
+        aria-hidden="true"
+        className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary [&_svg]:size-5"
       >
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card text-primary">
-          <CalendarDays className="size-5" aria-hidden="true" />
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base leading-snug font-bold">{title}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{detail}</span>
+      </span>
+      {badge ? (
+        <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">
+          {badge}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold break-words">
-            {getCert(row.cert_id)?.name}
-          </span>
-          <span className="block text-sm text-muted-foreground">
+      ) : null}
+      <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
+    </>
+  );
+}
+
+function PathStep({ tone, children }: { tone: string; children: ReactNode }) {
+  return (
+    // 점과 점 사이만 선으로 잇는다 (마지막 점 아래로는 긋지 않는다)
+    <li className="relative pl-5 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-6 not-last:before:-left-px not-last:before:w-0.5 not-last:before:bg-brand-green/25">
+      <span
+        aria-hidden="true"
+        className={cn("absolute top-1.5 -left-[7px] size-3.5 rounded-full ring-4 ring-card", tone)}
+      />
+      {children}
+    </li>
+  );
+}
+
+function Quest({
+  certId,
+  ownedIds,
+  registration,
+  onRemove,
+  onAcquire,
+}: {
+  certId: string;
+  /** 보유 자격을 못 불러왔으면 null. 틀린 점수를 보이지 않는다 */
+  ownedIds: string[] | null;
+  registration: Registration | undefined;
+  onRemove: () => void;
+  onAcquire: () => void;
+}) {
+  const cert = getCert(certId);
+  if (!cert) return null;
+  return (
+    <li className="py-2">
+      <div className="flex items-start justify-between gap-1">
+        <div className="min-w-0 pt-2.5">
+          <p className="text-15 font-bold wrap-anywhere">{cert.name}</p>
+          {ownedIds ? (
+            <GainBadge gain={computeGain(ownedIds, certId)} className="mt-1 text-xs" />
+          ) : null}
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch-icon"
+          className="-mr-3 text-muted-foreground"
+          aria-label={`${cert.name} 퀘스트에서 빼기`}
+          onClick={onRemove}
+        >
+          <X aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        {registration ? (
+          <Link
+            to="/calendar"
+            search={registrationSearch(registration)}
+            className="press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
+          >
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
             {registrationLabel(registration)}
-          </span>
-        </span>
-        {active ? (
-          <span className="shrink-0 rounded-full bg-accent px-2 py-1 text-xs font-bold text-accent-foreground">
-            접수 중
-          </span>
+          </Link>
         ) : null}
-        <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
-      </Link>
-    </section>
+        <Button
+          variant="ghost"
+          className="-mr-3 ml-auto px-3 font-bold text-primary"
+          onClick={onAcquire}
+        >
+          <Check aria-hidden="true" /> 취득 등록
+        </Button>
+      </div>
+    </li>
   );
 }
 
@@ -498,22 +536,22 @@ function CountedCredentials({ standing }: { standing: Standing }) {
   const count = standing.counted.length + standing.shadowed.length;
   if (!count) return null;
   return (
-    <details className="group rounded-3xl border border-border bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-3xl px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-2xl bg-card">
+      <summary className="press-row flex min-h-14 list-none items-center gap-2 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="font-bold">등록한 자격</span>
         <span className="text-sm font-medium text-muted-foreground">{count}개</span>
         <ChevronDown
-          className="ml-auto size-4 text-muted-foreground motion-safe:transition-transform group-open:rotate-180"
+          className="ml-auto size-5 text-faint group-open:rotate-180 motion-safe:transition-transform"
           aria-hidden="true"
         />
       </summary>
-      <ul className="divide-y divide-border border-t border-border">
+      <ul className="divide-y border-t">
         {standing.counted.map((cert) => (
           <li
             key={cert.id}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3"
           >
-            <span className="text-sm font-semibold break-words">{cert.name}</span>
+            <span className="text-sm font-semibold wrap-anywhere">{cert.name}</span>
             <span className="text-sm font-bold text-brand-green-ink tabular-nums">
               +{formatPoints(cert.points)}점
             </span>
@@ -525,7 +563,7 @@ function CountedCredentials({ standing }: { standing: Standing }) {
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3"
           >
             <span className="min-w-0">
-              <span className="block text-sm font-semibold break-words">{cert.name}</span>
+              <span className="block text-sm font-semibold wrap-anywhere">{cert.name}</span>
               <span className="block text-xs text-muted-foreground">
                 {cert.family ? FAMILIES[cert.family] : "같은 계열"}의 상위 등급 반영
               </span>
@@ -536,7 +574,7 @@ function CountedCredentials({ standing }: { standing: Standing }) {
       </ul>
       <Link
         to="/me"
-        className="flex min-h-11 items-center gap-1.5 rounded-b-3xl border-t border-border px-4 text-sm font-bold text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className="press-row flex min-h-12 items-center gap-1.5 rounded-b-2xl border-t px-4 text-sm font-bold text-primary"
       >
         등록한 자격 관리 <ArrowRight className="size-4" aria-hidden="true" />
       </Link>

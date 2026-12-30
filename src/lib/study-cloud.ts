@@ -277,6 +277,28 @@ export function mergeStudyOperation(
   return result;
 }
 
+// 문제집을 열 때 문제와 학습 기록을 동시에 받는다. 문제를 다 받은 뒤에야 기록을 부르면 그만큼 더 기다린다.
+// 미리 받은 기록은 한 번만, 그것도 방금 받은 것만 쓴다. 오래되면 다른 기기에서 푼 내용이 빠져 보일 수 있다.
+const PRIMED_MS = 10_000;
+const primed = new Map<string, { at: number; row: Promise<StudyCloudRow | null> }>();
+const scopeKey = ({ userId, setId, mode }: StudyCloudScope) => `${userId}:${setId}:${mode}`;
+function takePrimed(scope: StudyCloudScope) {
+  const key = scopeKey(scope);
+  const early = primed.get(key);
+  primed.delete(key);
+  return early && Date.now() - early.at < PRIMED_MS ? early.row : null;
+}
+export function primeStudyProgress(scope: StudyCloudScope) {
+  const key = scopeKey(scope);
+  const early = primed.get(key);
+  if (early && Date.now() - early.at < PRIMED_MS) return;
+  primed.delete(key);
+  const row = supabaseStudyTransport(scope).read();
+  // 실패하면 원래 순서대로 다시 읽으면서 오류를 알린다
+  row.catch(() => primed.delete(key));
+  primed.set(key, { at: Date.now(), row });
+}
+
 export function supabaseStudyTransport(scope: StudyCloudScope): StudyTransport {
   const client = () => {
     const c = getSupabase();
@@ -285,6 +307,8 @@ export function supabaseStudyTransport(scope: StudyCloudScope): StudyTransport {
   };
   return {
     async read() {
+      const early = takePrimed(scope);
+      if (early) return early;
       const { data, error } = await client()
         .from("user_study_progress")
         .select("payload,revision")

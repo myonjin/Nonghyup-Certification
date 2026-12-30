@@ -2,28 +2,30 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { Spinner } from "@/components/Spinner";
 import { cn } from "@/lib/utils";
 
+// 어떤 크기든 누르는 곳은 44px 이상이고(min-h-11), 누르는 순간 반응한다(press).
+// 글자를 크게 키우면 자르지 않고 줄을 바꾼다. 그래서 높이는 h-가 아니라 min-h-로 준다.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "press relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl text-center text-sm leading-snug font-semibold disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        outline:
-          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "bg-primary-fill text-on-fill hover:bg-primary-fill/90",
+        destructive: "bg-destructive-fill text-on-fill hover:bg-destructive-fill/90",
+        outline: "border border-input bg-card text-foreground hover:bg-muted",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "text-foreground hover:bg-muted",
+        link: "text-primary underline underline-offset-4",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9",
-        touch: "h-12 rounded-xl px-5 text-base font-semibold [&_svg]:size-5",
-        "touch-icon": "h-11 w-11 rounded-full [&_svg]:size-5",
+        default: "min-h-11 px-4 py-2",
+        sm: "min-h-11 px-3 py-2",
+        lg: "min-h-12 px-8 py-2.5",
+        icon: "size-11",
+        touch: "min-h-12 px-5 py-2.5 text-base font-bold [&_svg]:size-5",
+        "touch-icon": "size-11 rounded-full [&_svg]:size-5",
       },
     },
     defaultVariants: {
@@ -36,13 +38,42 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** 보내는 중. 버튼이 잠기고, 크기는 그대로 둔 채 가운데에 회전 표시가 뜬다 */
+  pending?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
+  (
+    { className, variant, size, asChild = false, pending = false, disabled, children, ...props },
+    ref,
+  ) => {
+    const classes = cn(buttonVariants({ variant, size, className }));
+    if (asChild) {
+      return (
+        <Slot className={classes} ref={ref} {...props}>
+          {children}
+        </Slot>
+      );
+    }
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+      <button
+        className={classes}
+        ref={ref}
+        disabled={disabled || pending}
+        aria-busy={pending || undefined}
+        {...props}
+      >
+        {pending ? (
+          <>
+            <span className="invisible contents">{children}</span>
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Spinner />
+            </span>
+          </>
+        ) : (
+          children
+        )}
+      </button>
     );
   },
 );

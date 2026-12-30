@@ -21,6 +21,12 @@ npm i
 npm run dev
 ```
 
+## 문서
+
+- [화면 규칙](docs/design-rules.md): 디자인, 빠르게, 부드럽게 유지하는 방법
+- [학습 관리](docs/study-experience.md), [문제 작성](docs/quiz-content.md), [통신연수](docs/training-progress.md), [추천 기준](docs/recommendations.md)
+- [배포](DEPLOY.md)
+
 ## Built with
 
 - TanStack Start

@@ -1,19 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import {
-  ArrowUpRight,
-  CalendarDays,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  List,
-} from "lucide-react";
+  createFileRoute,
+  stripSearchParams,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
+import { Segmented } from "@/components/Segmented";
+import { Bone, CALENDAR_NOTE, CalendarSkeleton, Loading, RowBones } from "@/components/Skeletons";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getCert } from "@/lib/catalog";
 import {
   daysInMonth,
@@ -22,6 +20,7 @@ import {
   formatKstDateTime,
   kstToday,
   parseIso,
+  resolveMonth,
   toIso,
   weekdayOf,
 } from "@/lib/kst";
@@ -43,15 +42,9 @@ const searchSchema = z.object({
   day: z.string().optional().catch(undefined),
 });
 
-function resolveMonth(y: number, m: number): { year: number; month: number } {
-  const today = kstToday();
-  const year = y >= 2000 && y <= 2100 ? y : defaultScheduleYear(today);
-  const month = m >= 1 && m <= 12 ? m : year === today.year ? today.month : 1;
-  return { year, month };
-}
-
 export const Route = createFileRoute("/calendar")({
   validateSearch: searchSchema,
+  search: { middlewares: [stripSearchParams({ y: 0, m: 0, cert: "" })] },
   loaderDeps: ({ search }) => ({ year: resolveMonth(search.y, search.m).year }),
   loader: ({ context, deps }) => {
     if (typeof window !== "undefined") {
@@ -60,18 +53,19 @@ export const Route = createFileRoute("/calendar")({
   },
   head: () =>
     pageHead("일정 달력", "자격별 원서접수 시작일과 마감일을 공식 출처와 함께 확인하세요."),
+  pendingComponent: CalendarSkeleton,
   component: CalendarPage,
   errorComponent: CalendarError,
-  notFoundComponent: () => <p className="p-5 text-base">일정을 찾을 수 없습니다.</p>,
+  notFoundComponent: () => <p className="p-5 text-base">일정을 찾을 수 없어요.</p>,
 });
 
 function CalendarError({ reset }: ErrorComponentProps) {
   const router = useRouter();
   return (
     <main>
-      <PageHeader title="일정 달력" />
-      <div className="px-5">
-        <p className="text-base text-muted-foreground">일정을 불러오지 못했습니다.</p>
+      <PageHeader title="일정 달력" description={CALENDAR_NOTE} />
+      <div className="mx-4 rounded-2xl bg-card p-5">
+        <p className="text-15 text-muted-foreground">일정을 불러오지 못했어요.</p>
         <Button
           size="touch"
           className="mt-4"
@@ -88,17 +82,18 @@ function CalendarError({ reset }: ErrorComponentProps) {
 }
 
 const CALENDAR_TIERS = [...new Set(CALENDAR_CERTS.map((cert) => cert.points))];
+// 색만으로 구별하지 않게 모양도 다르게 한다: 시작은 동그라미, 마감은 마름모
 const REGISTRATION_DATES = [
   {
     key: "reg_start",
     label: "접수 시작",
-    color: "bg-brand-green",
+    mark: "rounded-full bg-brand-green",
     badge: "bg-accent text-accent-foreground",
   },
   {
     key: "reg_end",
     label: "접수 마감",
-    color: "bg-brand-gold",
+    mark: "rotate-45 rounded-[1px] bg-brand-gold-ink",
     badge: "bg-brand-gold-soft text-brand-gold-ink",
   },
 ] as const;
@@ -106,8 +101,10 @@ type RegistrationDate = (typeof REGISTRATION_DATES)[number];
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-const CONTROL =
-  "h-11 min-w-0 w-full truncate rounded-xl border border-border bg-card px-3 text-[16px] font-semibold text-foreground outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+const VIEWS = [
+  ["month", "월간 달력"],
+  ["year", "연간 목록"],
+] as const;
 
 function sourceHost(url: string): string {
   try {
@@ -165,10 +162,12 @@ function CalendarPage() {
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  // 달을 넘기거나 날짜를 고를 때마다 기록을 쌓지 않는다. 쌓으면 뒤로 가기가 지난 달을 하나씩 되짚는다.
   const go = (y: number, m: number, day?: string | null) => {
     void navigate({
       to: ".",
       search: (prev) => ({ ...prev, y, m, day: day ?? undefined }),
+      replace: true,
       resetScroll: false,
     });
   };
@@ -193,62 +192,32 @@ function CalendarPage() {
 
   return (
     <main>
-      <PageHeader title="일정 달력" description="원서접수 시작일과 마감일" />
-      <div className="grid gap-2.5 px-4 sm:px-5">
-        <div
-          className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1"
-          role="group"
-          aria-label="일정 보기 방식"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            aria-pressed={!annual}
-            onClick={() => {
-              if (annual) go(year, previousMonth ?? month);
-            }}
-            className={cn(
-              "h-11 rounded-xl",
-              !annual &&
-                "bg-card font-bold text-primary shadow-xs hover:bg-card hover:text-primary",
-            )}
-          >
-            <CalendarDays aria-hidden="true" />
-            월간 달력
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            aria-pressed={annual}
-            onClick={() => {
-              if (!annual) {
-                setPreviousMonth(month);
-                go(year, 13);
-              }
-            }}
-            className={cn(
-              "h-11 rounded-xl",
-              annual && "bg-card font-bold text-primary shadow-xs hover:bg-card hover:text-primary",
-            )}
-          >
-            <List aria-hidden="true" />
-            연간 목록
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-          <select
-            aria-label="자격"
+      <PageHeader title="일정 달력" description={CALENDAR_NOTE} />
+      <div className="grid gap-2 px-4">
+        <Segmented
+          label="일정 보기 방식"
+          value={annual ? "year" : "month"}
+          options={VIEWS}
+          onChange={(view) => {
+            if (view === "year") {
+              setPreviousMonth(month);
+              go(year, 13);
+            } else go(year, previousMonth ?? month);
+          }}
+        />
+        <div className="flex gap-2">
+          <Picker
+            label="자격"
             value={certId}
-            onChange={(e) => {
-              const cert = e.target.value;
+            onChange={(cert) =>
               void navigate({
                 to: ".",
                 search: (prev) => ({ ...prev, cert, day: undefined }),
+                replace: true,
                 resetScroll: false,
-              });
-            }}
-            className={CONTROL}
+              })
+            }
+            className="flex-1"
           >
             <option value="">전체 자격</option>
             {CALENDAR_TIERS.map((tier) => (
@@ -260,56 +229,16 @@ function CalendarPage() {
                 ))}
               </optgroup>
             ))}
-          </select>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                aria-label="보기 기간 변경"
-                className="h-11 rounded-xl bg-card px-3.5 font-semibold"
-              >
-                {annual ? `${year}년` : "기간 변경"}
-                <ChevronDown aria-hidden="true" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              aria-label="보기 기간 변경"
-              className="grid w-64 gap-3 rounded-2xl motion-reduce:animate-none"
-            >
-              <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
-                연도
-                <select
-                  value={year}
-                  onChange={(e) => go(Number(e.target.value), annual ? 13 : month)}
-                  className={CONTROL}
-                >
-                  {years.map((value) => (
-                    <option key={value} value={value}>
-                      {value}년
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {!annual ? (
-                <label className="grid gap-1 text-sm font-semibold text-muted-foreground">
-                  월
-                  <select
-                    value={month}
-                    onChange={(e) => go(year, Number(e.target.value))}
-                    className={CONTROL}
-                  >
-                    {MONTHS.map((value) => (
-                      <option key={value} value={value}>
-                        {value}월
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-            </PopoverContent>
-          </Popover>
+          </Picker>
+          {annual ? (
+            <Picker label="연도" value={year} onChange={(value) => go(Number(value), 13)}>
+              {years.map((value) => (
+                <option key={value} value={value}>
+                  {value}년
+                </option>
+              ))}
+            </Picker>
+          ) : null}
         </div>
       </div>
 
@@ -317,41 +246,45 @@ function CalendarPage() {
         <MonthGrid
           year={year}
           month={month}
+          years={years}
           today={todayIso}
           selectedDay={activeDay}
           markersByDate={markersByDate}
           onSelect={(day) => go(year, month, day)}
+          onMonth={go}
           onShift={shift}
         />
       ) : null}
 
-      {nextDeadline && deadlineDate && daysToDeadline !== null ? (
-        <div className="mx-4 mt-3 sm:mx-5">
+      {isPending ? (
+        <Bone className="mx-4 mt-3 h-16 rounded-2xl" />
+      ) : nextDeadline && deadlineDate && daysToDeadline !== null ? (
+        <div className="mx-4 mt-3">
           <button
             type="button"
             onClick={() => go(deadlineDate.year, deadlineDate.month, toIso(deadlineDate))}
-            className="flex min-h-14 w-full items-center gap-2.5 rounded-2xl bg-brand-gold-soft px-3 py-2.5 text-left text-brand-gold-ink transition-colors hover:bg-brand-gold/25 focus-visible:outline-2 focus-visible:outline-ring"
+            className="press flex min-h-16 w-full items-center gap-3 rounded-2xl bg-brand-gold-soft px-4 py-2.5 text-left text-brand-gold-ink [--press:0.985]"
           >
-            <Clock3 className="size-4 shrink-0" aria-hidden="true" />
+            <Clock3 className="size-5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-semibold">
                 가장 가까운 접수 마감 · {formatKoreanDate(nextDeadline.date)}
               </span>
-              <span className="block truncate text-sm font-bold">
+              <span className="block text-15 font-bold wrap-anywhere">
                 {getCert(nextDeadline.row.cert_id)?.name ?? nextDeadline.row.cert_id}
               </span>
             </span>
-            <span className="shrink-0 rounded-full bg-card px-2 py-1 text-xs font-bold tabular-nums">
+            <span className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold tabular-nums">
               {daysToDeadline === 0 ? "오늘" : `D-${daysToDeadline}`}
             </span>
-            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+            <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
           </button>
         </div>
       ) : null}
 
-      <section className="mt-5 px-4 pb-8 sm:px-5" aria-labelledby="events-heading">
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
-          <h2 id="events-heading" className="text-lg font-bold tracking-tight">
+      <section className="mt-5 px-4" aria-labelledby="events-heading">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 px-1">
+          <h2 id="events-heading" className="text-lg font-extrabold tracking-tight">
             {annual ? `${year}년 연간` : activeDay ? formatKoreanDate(activeDay) : `${month}월`}{" "}
             접수 일정
           </h2>
@@ -359,7 +292,7 @@ function CalendarPage() {
             <Button
               type="button"
               variant="ghost"
-              className="h-11 px-2 text-primary"
+              className="-mr-3 px-3 text-primary"
               onClick={() => go(year, month)}
             >
               이번 달 전체
@@ -370,12 +303,11 @@ function CalendarPage() {
           {isPending ? "접수 일정을 불러오는 중…" : `${listed.length}개 접수 일정`}
         </p>
         {isPending ? (
-          <div aria-hidden="true" className="mt-1 space-y-2 rounded-2xl border bg-card p-4">
-            <div className="h-4 w-2/5 rounded bg-muted" />
-            <div className="h-3 w-1/2 rounded bg-muted" />
-          </div>
+          <Loading label="접수 일정">
+            <RowBones rows={2} className="mt-1" />
+          </Loading>
         ) : listed.length > 0 ? (
-          <ul className="mt-1 grid gap-2.5">
+          <ul className="fade-in mt-1 grid gap-2.5">
             {listed.map(({ row }) => (
               <EventCard key={row.id} row={row} highlighted={activeDay} />
             ))}
@@ -383,7 +315,7 @@ function CalendarPage() {
         ) : (
           <div
             data-testid="calendar-empty"
-            className="mt-1 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground"
+            className="mt-1 rounded-2xl bg-card p-5 text-15 text-muted-foreground"
           >
             {isError || data?.failed ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -391,15 +323,14 @@ function CalendarPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11"
-                  disabled={isFetching}
+                  pending={isFetching}
                   onClick={() => void refetch()}
                 >
-                  {isFetching ? "불러오는 중" : "다시 시도"}
+                  다시 시도
                 </Button>
               </div>
             ) : !data?.configured ? (
-              <p>일정 서버 연결 후 승인된 일정이 표시됩니다.</p>
+              <p>일정 서버 연결 후 승인된 일정이 표시돼요.</p>
             ) : (
               <p>
                 {activeDay
@@ -414,123 +345,182 @@ function CalendarPage() {
   );
 }
 
+/** 휴대폰의 기본 선택 창을 여는 칸. 한 번 누르면 바로 고를 수 있다. */
+function Picker({
+  label,
+  value,
+  onChange,
+  className,
+  children,
+}: {
+  label: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className={cn("relative min-w-0", className)}>
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-h-12 w-full min-w-0 appearance-none rounded-xl bg-card py-1 pr-9 pl-4 text-base font-semibold"
+      >
+        {children}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-faint"
+        aria-hidden="true"
+      />
+    </label>
+  );
+}
+
 function MonthGrid({
   year,
   month,
+  years,
   today,
   selectedDay,
   markersByDate,
   onSelect,
+  onMonth,
   onShift,
 }: {
   year: number;
   month: number;
+  years: readonly number[];
   today: string;
   selectedDay: string | null;
   markersByDate: ReadonlyMap<string, ReadonlySet<RegistrationDate>>;
   onSelect: (date: string | null) => void;
+  onMonth: (year: number, month: number) => void;
   onShift: (delta: number) => void;
 }) {
   const leading = weekdayOf(year, month, 1);
   const days = daysInMonth(year, month);
   const cells = Math.ceil((leading + days) / 7) * 7;
   const monthTitle = `${year}년 ${month}월`;
+  const arrow =
+    "press grid size-11 place-items-center rounded-full text-primary disabled:opacity-40";
 
   return (
     <section
       aria-label={`${monthTitle} 달력`}
-      className="mx-3 mt-3 overflow-hidden rounded-3xl border border-brand-blue/15 bg-card shadow-sm sm:mx-5"
+      className="mx-3 mt-3 overflow-hidden rounded-2xl bg-card"
     >
-      <div className="flex items-center justify-between bg-brand-blue px-1.5 py-1.5 text-white">
-        <Button
+      <div className="flex items-center justify-between px-1.5 pt-1.5">
+        <button
           type="button"
-          variant="ghost"
-          size="touch-icon"
           aria-label="이전 달"
           disabled={year === 2000 && month === 1}
-          className="hover:bg-white/20 hover:text-white focus-visible:ring-white"
+          className={arrow}
           onClick={() => onShift(-1)}
         >
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <h2 className="text-lg font-bold tabular-nums" aria-live="polite">
-          {monthTitle}
-        </h2>
-        <Button
+          <ChevronLeft className="size-6" aria-hidden="true" />
+        </button>
+        {/* 제목을 누르면 휴대폰의 기본 선택 창이 떠서 멀리 있는 달로 바로 간다 */}
+        <div className="press relative">
+          <select
+            aria-label="보는 달 바꾸기"
+            value={`${year}-${month}`}
+            onChange={(event) => {
+              const [y, m] = event.target.value.split("-").map(Number);
+              if (y && m) onMonth(y, m);
+            }}
+            className="peer absolute inset-0 w-full opacity-0"
+          >
+            {years.map((y) => (
+              <optgroup key={y} label={`${y}년`}>
+                {MONTHS.map((m) => (
+                  <option key={m} value={`${y}-${m}`}>
+                    {y}년 {m}월
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <h2
+            className="pointer-events-none flex min-h-11 items-center gap-1 rounded-xl px-3 text-lg font-extrabold tabular-nums peer-focus-visible:outline-2 peer-focus-visible:outline-ring"
+            aria-live="polite"
+          >
+            {monthTitle}
+            <ChevronDown className="size-4 text-primary" aria-hidden="true" />
+          </h2>
+        </div>
+        <button
           type="button"
-          variant="ghost"
-          size="touch-icon"
           aria-label="다음 달"
           disabled={year === 2100 && month === 12}
-          className="hover:bg-white/20 hover:text-white focus-visible:ring-white"
+          className={arrow}
           onClick={() => onShift(1)}
         >
-          <ChevronRight aria-hidden="true" />
-        </Button>
+          <ChevronRight className="size-6" aria-hidden="true" />
+        </button>
       </div>
 
-      <div
-        className="grid grid-cols-7 px-1.5 pt-1.5 text-center text-xs font-semibold text-muted-foreground"
-        aria-hidden="true"
-      >
-        {WEEKDAYS.map((day, index) => (
-          <span
-            key={day}
-            className={cn(
-              "py-2",
-              index === 0 && "text-destructive",
-              index === 6 && "text-secondary-foreground",
-            )}
-          >
-            {day}
-          </span>
-        ))}
-      </div>
-      <div className="grid grid-cols-7 gap-y-0.5 px-1.5 py-1">
-        {Array.from({ length: cells }, (_, index) => {
-          const day = index - leading + 1;
-          if (day < 1 || day > days) return <span key={index} aria-hidden="true" />;
-
-          const date = toIso({ year, month, day });
-          const markers = REGISTRATION_DATES.filter((marker) =>
-            markersByDate.get(date)?.has(marker),
-          );
-          const selected = selectedDay === date;
-          return (
-            <button
-              key={index}
-              type="button"
-              aria-pressed={selected}
-              aria-current={date === today ? "date" : undefined}
-              aria-label={`${month}월 ${day}일${markers.length ? `, ${markers.map(({ label }) => label).join("·")}` : ""}`}
-              onClick={() => onSelect(selected ? null : date)}
+      <div className="month-grid bg-card">
+        <div
+          className="grid grid-cols-7 px-1.5 text-center text-xs font-semibold text-muted-foreground"
+          aria-hidden="true"
+        >
+          {WEEKDAYS.map((day, index) => (
+            <span
+              key={day}
               className={cn(
-                "relative flex h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold tabular-nums transition-colors hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring",
-                index % 7 === 0 && "text-destructive",
-                index % 7 === 6 && "text-secondary-foreground",
-                markers.length > 0 && "bg-brand-green/10",
-                markers.some(({ key }) => key === "reg_end") && "bg-brand-gold/20",
-                date === today && "font-bold ring-1 ring-inset ring-primary",
-                selected && "bg-brand-blue text-white ring-0 hover:bg-brand-blue",
+                "py-2",
+                index === 0 && "text-destructive",
+                index === 6 && "text-secondary-foreground",
               )}
             >
               {day}
-              <span aria-hidden="true" className="flex h-1.5 gap-0.5">
-                {markers.map(({ key, color }) => (
-                  <span
-                    key={key}
-                    className={cn("size-1.5 rounded-full", color, selected && "ring-1 ring-white")}
-                  />
-                ))}
-              </span>
-            </button>
-          );
-        })}
+            </span>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-y-0.5 px-1.5 pb-1.5">
+          {Array.from({ length: cells }, (_, index) => {
+            const day = index - leading + 1;
+            if (day < 1 || day > days) return <span key={index} aria-hidden="true" />;
+
+            const date = toIso({ year, month, day });
+            const markers = REGISTRATION_DATES.filter((marker) =>
+              markersByDate.get(date)?.has(marker),
+            );
+            const selected = selectedDay === date;
+            const closing = markers.some(({ key }) => key === "reg_end");
+            return (
+              <button
+                key={index}
+                type="button"
+                aria-pressed={selected}
+                aria-current={date === today ? "date" : undefined}
+                aria-label={`${month}월 ${day}일${date === today ? ", 오늘" : ""}${markers.length ? `, ${markers.map(({ label }) => label).join("·")}` : ""}`}
+                onClick={() => onSelect(selected ? null : date)}
+                className={cn(
+                  "press relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold tabular-nums focus-visible:z-10",
+                  index % 7 === 0 && "text-destructive",
+                  index % 7 === 6 && "text-secondary-foreground",
+                  markers.length > 0 && (closing ? "bg-brand-gold-soft" : "bg-accent"),
+                  date === today && "font-extrabold ring-2 ring-primary ring-inset",
+                  selected && "bg-primary-fill text-on-fill ring-0",
+                )}
+              >
+                {day}
+                <span aria-hidden="true" className="flex h-1.5 items-center gap-1">
+                  {markers.map(({ key, mark }) => (
+                    <span key={key} className={cn("size-1.5", mark, selected && "bg-on-fill")} />
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-border px-2 py-2.5 text-xs font-medium text-muted-foreground">
-        {REGISTRATION_DATES.map(({ key, label, color }) => (
-          <li key={key} className="flex items-center gap-1.5">
-            <span className={cn("size-2 rounded-full", color)} aria-hidden="true" />
+      <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1 border-t px-2 py-3 text-xs font-semibold text-muted-foreground">
+        {REGISTRATION_DATES.map(({ key, label, mark }) => (
+          <li key={key} className="flex items-center gap-2">
+            <span className={cn("size-2", mark)} aria-hidden="true" />
             {label}
           </li>
         ))}
@@ -542,27 +532,14 @@ function MonthGrid({
 function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string | null }) {
   const cert = getCert(row.cert_id);
   const application = studyIssuers.find(({ id }) => id === row.cert_id)?.application;
+  const link = "press inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary";
   return (
-    <li className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-base leading-snug font-bold">{cert?.name ?? row.cert_id}</p>
-          {row.round_label ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">{row.round_label}</p>
-          ) : null}
-        </div>
-        <a
-          href={row.source_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={sourceHost(row.source_url)}
-          className="-mt-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          공식 출처
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
-        </a>
-      </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2">
+    <li className="rounded-2xl bg-card px-4 pt-4 pb-2">
+      <p className="text-base leading-snug font-bold wrap-anywhere">{cert?.name ?? row.cert_id}</p>
+      {row.round_label ? (
+        <p className="mt-0.5 text-sm text-muted-foreground">{row.round_label}</p>
+      ) : null}
+      <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8em),1fr))] gap-2">
         {REGISTRATION_DATES.map(({ key, label, badge }) => {
           const date = row[key];
           if (!date) return null;
@@ -570,31 +547,38 @@ function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string
             <div
               key={key}
               className={cn(
-                "rounded-xl px-2.5 py-2",
+                "rounded-xl px-3 py-2",
                 badge,
-                highlighted === date && "ring-1 ring-current",
+                highlighted === date && "ring-2 ring-current ring-inset",
               )}
             >
               <dt className="text-xs font-semibold">{label}</dt>
-              <dd className="text-sm font-bold tabular-nums">{formatKoreanDate(date)}</dd>
+              <dd className="text-15 font-bold tabular-nums">{formatKoreanDate(date)}</dd>
             </div>
           );
         })}
       </dl>
-      {application && (
+      <div className="mt-1 flex flex-wrap items-center gap-x-4">
+        {application ? (
+          <a href={application.url} target="_blank" rel="noopener noreferrer" className={link}>
+            {application.label}
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </a>
+        ) : null}
         <a
-          href={application.url}
+          href={row.source_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+          title={sourceHost(row.source_url)}
+          className={link}
         >
-          {application.label}
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          공식 출처
+          <ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
-      )}
-      <p className="mt-2 text-xs text-muted-foreground">
-        확인 {formatKstDateTime(row.source_checked_at)}
-      </p>
+        <p className="ml-auto text-xs text-muted-foreground">
+          확인 {formatKstDateTime(row.source_checked_at)}
+        </p>
+      </div>
     </li>
   );
 }
