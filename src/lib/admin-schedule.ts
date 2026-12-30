@@ -2,7 +2,12 @@ import { z } from "zod";
 import { getCert } from "./catalog";
 import { isOffline } from "./friendly-error";
 import { parseIso } from "./kst";
-import { SCHEDULE_COLUMNS, scheduleRowSchema, type ScheduleRow } from "./schedule";
+import {
+  CALENDAR_CERT_IDS,
+  SCHEDULE_COLUMNS,
+  scheduleRowSchema,
+  type ScheduleRow,
+} from "./schedule";
 import { getSupabase } from "./supabase";
 
 export const revisionSchema = scheduleRowSchema.extend({
@@ -36,12 +41,14 @@ function client() {
 export type ReviewItem = { pending: Revision; current: Revision | null };
 
 // Waiting revisions, each paired with the approved schedule it would replace.
+// 달력에 올리지 않는 시험은 승인해도 보이지 않으므로 대기 목록에도 넣지 않는다.
 export async function fetchReviewQueue(year: number | null): Promise<ReviewItem[]> {
   const supabase = client();
   let request = supabase
     .from("schedule_revisions")
     .select(REVISION_COLUMNS)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .in("cert_id", [...CALENDAR_CERT_IDS]);
   if (year !== null) request = request.eq("year", year);
   const { data, error } = await request.order("created_at", { ascending: true }).limit(500);
   if (error) throw new Error(error.message);

@@ -47,6 +47,18 @@ describe("employee qualification rules", () => {
   });
 });
 describe("2027 calendar", () => {
+  it("leaves language and engineer exams off, except 인간공학기사", () => {
+    const shown = (ids: string) => ids.split(" ").filter((id) => CALENDAR_CERT_IDS.has(id));
+    expect(shown("toeic-800 toeic-600 jpt-650 jpt-550 hsk-5 hsk-4")).toEqual([]);
+    expect(
+      shown(
+        "engineer information-engineer bigdata-engineer industrial-engineer phd proposal-master",
+      ),
+    ).toEqual([]);
+    expect(
+      shown("ergonomics-engineer professional-engineer sqld asset-manager tax-accountant"),
+    ).toHaveLength(5);
+  });
   it("shows a TOEIC session once, but keeps rows whose dates differ", () => {
     const session = (cert_id: string, round_label: string, reg_end: string) =>
       ({ cert_id, round_label, reg_start: "2026-11-30", reg_end }) as ScheduleRow;
@@ -79,7 +91,7 @@ describe("2027 calendar", () => {
     const keys = new Set<string>();
     for (const line of rows) {
       const [cert, round] = line.match(/^ {2}\('([^']+)', 2027, '([^']+)'/)!.slice(1);
-      expect(CALENDAR_CERT_IDS.has(cert!)).toBe(true);
+      expect(getCert(cert!)).toBeDefined();
       keys.add(cert + ":" + round);
       expect(line).toContain("'manual', 'pending'");
       expect(line).toContain("'https://");
