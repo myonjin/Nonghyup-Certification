@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getCert } from "./catalog";
+import { isOffline } from "./friendly-error";
 import { parseIso } from "./kst";
 import { SCHEDULE_COLUMNS, scheduleRowSchema, type ScheduleRow } from "./schedule";
 import { getSupabase } from "./supabase";
@@ -78,6 +79,47 @@ export async function fetchRuns(): Promise<RunRow[]> {
 export async function approveRevision(id: string): Promise<void> {
   const { error } = await client().rpc("approve_schedule_revision", { _id: id });
   if (error) throw new Error(error.message);
+}
+
+/**
+ * 공식 공고와 아직 맞춰 보지 않은 일정. 비공식 자료의 날짜라 검토 메모에 "[재확인]"이나 "재확인 필요"가 적혀 있다.
+ * 맞춰 본 일정을 재확인으로 보는 것보다 그 반대가 위험하므로 넓게 잡는다.
+ */
+export function needsRecheck({
+  review_note,
+}: {
+  review_note?: string | null | undefined;
+}): boolean {
+  return /\[재확인\]|확인 필요|불일치/.test(review_note ?? "");
+}
+
+export type BulkApproval = { approved: string[]; failed: number; error: unknown };
+
+/**
+ * 여러 건을 목록 순서대로 한 건씩 승인한다. 한 건마다 DB 함수를 거치므로 중간에 끊겨도 승인된 것은 그대로 남는다.
+ * 같은 회차가 두 번 올라와 있으면 나중 것이 남아야 해서 동시에 보내지 않는다.
+ */
+export async function approveRevisions(
+  ids: readonly string[],
+  onProgress: (done: number) => void,
+  approve: (id: string) => Promise<void> = approveRevision,
+): Promise<BulkApproval> {
+  const result: BulkApproval = { approved: [], failed: 0, error: null };
+  for (const id of ids) {
+    try {
+      await approve(id);
+      result.approved.push(id);
+    } catch (error) {
+      result.error ??= error;
+      if (isOffline(error)) {
+        result.failed = ids.length - result.approved.length;
+        return result;
+      }
+      result.failed += 1;
+    }
+    onProgress(result.approved.length + result.failed);
+  }
+  return result;
 }
 
 export async function rejectRevision(input: { id: string; note: string }): Promise<void> {
