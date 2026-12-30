@@ -48,11 +48,15 @@ export function useProfile() {
   return useQuery({
     queryKey: ["me", user?.id ?? null, "profile"],
     enabled: !!user,
-    queryFn: async (): Promise<{ display_name: string | null }> => {
-      const { data, error } = await client().from("profiles").select("display_name").maybeSingle();
+    queryFn: async (): Promise<{ display_name: string | null; leaderboard_show_name: boolean }> => {
+      const { data, error } = await client()
+        .from("profiles")
+        .select("display_name, leaderboard_show_name")
+        .maybeSingle();
       if (error) throw new Error(error.message);
       return {
-        display_name: (data as { display_name: string | null } | null)?.display_name ?? null,
+        display_name: data?.display_name ?? null,
+        leaderboard_show_name: data?.leaderboard_show_name === true,
       };
     },
   });
@@ -130,10 +134,23 @@ export function useUserMutations() {
   });
 
   const saveDisplayName = useMutation({
-    mutationFn: async (displayName: string) => {
+    mutationFn: async ({
+      displayName,
+      showLeaderboardName,
+    }: {
+      displayName: string;
+      showLeaderboardName: boolean;
+    }) => {
       const { error } = await client()
         .from("profiles")
-        .upsert({ id: userId(), display_name: displayName.trim() || null }, { onConflict: "id" });
+        .upsert(
+          {
+            id: userId(),
+            display_name: displayName.trim() || null,
+            leaderboard_show_name: showLeaderboardName,
+          },
+          { onConflict: "id" },
+        );
       if (error) throw new Error(error.message);
     },
     onSuccess: refresh,

@@ -18,12 +18,13 @@ begin
     )
     group by c.family, uc.user_id, coalesce('family:' || c.family, 'cert:' || c.id)
   ), totals as (
-    select p.id, least(10::numeric, coalesce(sum(g.points),0)) as points
-    from public.profiles p left join grades g on g.user_id=p.id group by p.id
+    select p.id, least(10::numeric, coalesce(sum(g.points),0)) as points,
+      case when p.leaderboard_show_name then private.mask_leaderboard_name(p.display_name) else null end as masked_name
+    from public.profiles p left join grades g on g.user_id=p.id group by p.id, p.leaderboard_show_name, p.display_name
   ), ranked as (
     select rank() over(order by points desc) as rank,
       '퀘스터 ' || lpad((row_number() over(order by id))::text, 6, '0') as alias,
-      points, id = auth.uid() as is_me, id
+      masked_name, points, id = auth.uid() as is_me, id
     from totals
   )
   select jsonb_build_object(

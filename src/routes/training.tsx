@@ -243,12 +243,17 @@ function StudyPage() {
                       </div>
                     )}
                     {syllabus && (
-                      <a
-                        href={syllabus.url}
-                        className="mt-2 block text-sm text-primary underline underline-offset-4"
-                      >
-                        {syllabus.label}
-                      </a>
+                      <div className="mt-2">
+                        <a
+                          href={syllabus.url}
+                          className="block text-sm text-primary underline underline-offset-4"
+                        >
+                          {syllabus.label}
+                        </a>
+                        {syllabus.note && (
+                          <p className="mt-1 text-xs text-muted-foreground">{syllabus.note}</p>
+                        )}
+                      </div>
                     )}
                   </li>
                 ))}

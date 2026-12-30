@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { getCert } from "@/lib/catalog";
+import { maskLeaderboardName } from "@/lib/leaderboard-name";
 import { isEligible, computeStanding, formatPoints } from "@/lib/level";
 import { pageHead } from "@/lib/seo";
 import { getSupabase } from "@/lib/supabase";
@@ -85,9 +86,13 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [showNameDraft, setShowNameDraft] = useState<boolean | null>(null);
   const savedName = profile.data?.display_name ?? "";
   const name = nameDraft ?? savedName;
-  const nameChanged = name.trim() !== savedName;
+  const savedShowName = profile.data?.leaderboard_show_name ?? false;
+  const maskedName = maskLeaderboardName(name);
+  const showMaskedName = !!maskedName && (showNameDraft ?? savedShowName);
+  const nameChanged = name.trim() !== savedName || showMaskedName !== savedShowName;
 
   const rows = credentials.data ?? [];
   const ownedIds = rows.filter((row) => isEligible(row)).map((r) => r.cert_id);
@@ -212,13 +217,17 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!nameChanged || saveDisplayName.isPending || !profile.data) return;
-            saveDisplayName.mutate(name, {
-              onSuccess: () => {
-                setNameDraft(null);
-                toast.success("이름을 저장했어요.");
+            saveDisplayName.mutate(
+              { displayName: name, showLeaderboardName: showMaskedName },
+              {
+                onSuccess: () => {
+                  setNameDraft(null);
+                  setShowNameDraft(null);
+                  toast.success("프로필을 저장했어요.");
+                },
+                onError: () => toast.error("프로필을 저장하지 못했어요. 다시 시도해 주세요."),
               },
-              onError: () => toast.error("이름을 저장하지 못했어요. 다시 시도해 주세요."),
-            });
+            );
           }}
         >
           <label className="grid gap-1.5 text-sm font-semibold">
@@ -231,6 +240,23 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
               placeholder="이름 또는 별명"
               className="h-12 w-full rounded-xl border border-input bg-background px-3 text-base font-normal outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             />
+          </label>
+          <label className="flex items-start gap-2 rounded-xl border p-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+              checked={showMaskedName}
+              disabled={!profile.data || !maskedName || saveDisplayName.isPending}
+              onChange={(e) => setShowNameDraft(e.target.checked)}
+            />
+            <span>
+              <span className="block font-semibold">랭킹에 마스킹된 이름 표시</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {maskedName
+                  ? `로그인한 다른 회원에게 ${maskedName}으로 표시돼요. 선택하지 않으면 익명 별명으로 보여요.`
+                  : "한글 이름 2~5글자를 입력하면 김*진처럼 표시할 수 있어요."}
+              </span>
+            </span>
           </label>
           {profile.isError ? (
             <Button
@@ -248,7 +274,7 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
               size="touch"
               disabled={!profile.data || !nameChanged || saveDisplayName.isPending}
             >
-              {saveDisplayName.isPending ? "저장 중…" : "이름 저장"}
+              {saveDisplayName.isPending ? "저장 중…" : "프로필 저장"}
             </Button>
           )}
         </form>
