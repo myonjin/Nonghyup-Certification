@@ -62,6 +62,7 @@ export const Route = createFileRoute("/")({
     pageHead(
       "내 레벨",
       "보유 자격으로 쌓은 승진 점수와 레벨, 다음에 도전할 퀘스트를 한눈에 확인하세요.",
+      "승진퀘스트",
     ),
   pendingComponent: HomeSkeleton,
   component: MyLevelPage,
