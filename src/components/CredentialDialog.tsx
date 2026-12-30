@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useLast } from "@/hooks/use-last";
 import { getCert, searchCatalog, type Cert } from "@/lib/catalog";
 import { friendlyError } from "@/lib/friendly-error";
-import { formatPoints } from "@/lib/level";
+import { kstTodayIso } from "@/lib/kst";
+import { formatPoints, isEligible } from "@/lib/level";
 import { useUserMutations } from "@/lib/user-data";
 import { cn } from "@/lib/utils";
 
@@ -28,11 +29,13 @@ export function CredentialDialog({
   const [query, setQuery] = useState("");
   // 화살표 키로 고른 줄. 검색하면 첫 줄부터, 검색 전에는 아무것도 고르지 않은 상태(-1)로 시작한다
   const [active, setActive] = useState(-1);
+  const [passedOn, setPassedOn] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
 
   useEffect(() => {
     if (!state) return;
+    setPassedOn("");
     setCertId(state.certId ?? "");
     setQuery("");
     setActive(-1);
@@ -47,7 +50,10 @@ export function CredentialDialog({
   const matches = listing
     ? searchCatalog({ q: query }).filter((c) => !ownedIds.includes(c.id))
     : [];
-  const canSave = !!selected && !ownedIds.includes(selected.id);
+  // 어학은 합격일부터 3년만 인정해서 날짜를 같이 받는다
+  const language = selected?.category === "어학";
+  const inPeriod = !language || isEligible({ cert_id: selected.id, acquired_on: passedOn || null });
+  const canSave = !!selected && !ownedIds.includes(selected.id) && inPeriod;
 
   const choose = (cert: Cert) => {
     setCertId(cert.id);
@@ -59,12 +65,15 @@ export function CredentialDialog({
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSave || saveCredential.isPending) return;
-    saveCredential.mutate(selected.id, {
-      onSuccess: () => {
-        toast.success("취득 자격을 등록했어요.");
-        onClose();
+    saveCredential.mutate(
+      { certId: selected.id, acquiredOn: language ? passedOn : null },
+      {
+        onSuccess: () => {
+          toast.success("취득 자격을 등록했어요.");
+          onClose();
+        },
       },
-    });
+    );
   };
 
   return (
@@ -138,6 +147,33 @@ export function CredentialDialog({
               {formatPoints(selected.points)}점
             </p>
           </div>
+        ) : null}
+
+        {language ? (
+          <label className="mt-4 grid gap-1.5 text-sm font-semibold">
+            합격일
+            <input
+              type="date"
+              required
+              max={kstTodayIso()}
+              value={passedOn}
+              onChange={(event) => setPassedOn(event.target.value)}
+              aria-describedby={`${listId}-period`}
+              className="min-h-13 w-full min-w-0 rounded-xl bg-muted px-4 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
+            />
+            <span
+              id={`${listId}-period`}
+              role="status"
+              className={cn(
+                "text-xs font-normal",
+                passedOn && !inPeriod ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {passedOn && !inPeriod
+                ? "최근 3년 안의 합격일을 적어 주세요."
+                : "합격일부터 3년 동안 인정돼요."}
+            </span>
+          </label>
         ) : null}
 
         {listing ? (

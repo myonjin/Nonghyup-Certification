@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // 뼈대와 실제 화면이 같이 쓰는 설명. 서로 다르면 내용이 들어올 때 제목 아래가 흔들린다.
 export const HOME_GOAL = "자격증 10점과 통신연수 5과목이 승진 목표예요";
 export const LEVELS_NOTE = "10점이 Lv.100 · 0.5점마다 5레벨";
-export const CALENDAR_NOTE = "원서접수 시작일과 마감일";
+export const CALENDAR_NOTE = "접수 시작·마감, 시험일과 발표일";
 export const STUDY_NOTE = "문제가 준비된 과정을 모았어요";
 
 /** 바탕 위에 바로 놓는 뼈대 */
@@ -124,6 +124,7 @@ export function HomeSkeleton() {
 export function LevelsSkeleton() {
   return (
     <Screen title="레벨표" description={LEVELS_NOTE}>
+      <Bone className="mb-3 h-12 w-full rounded-2xl" />
       <Bone className="h-12 w-full rounded-xl" />
       <Bone className="mt-2 h-[50px] w-full rounded-xl" />
       <Bone className="mt-5 h-5 w-24" />

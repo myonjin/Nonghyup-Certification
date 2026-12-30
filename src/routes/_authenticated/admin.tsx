@@ -194,6 +194,11 @@ function ReviewCard({
       <p className="mt-2 text-17 leading-snug font-bold">
         {getCert(pending.cert_id)?.name ?? pending.cert_id} · {pending.year}년
       </p>
+      {pending.review_note ? (
+        <p className="mt-2 rounded-xl bg-brand-gold-soft px-3 py-2 text-sm text-brand-gold-ink wrap-anywhere">
+          {pending.review_note}
+        </p>
+      ) : null}
       <table className="mt-3 w-full table-fixed border-collapse text-sm">
         <thead>
           <tr className="text-left text-muted-foreground">

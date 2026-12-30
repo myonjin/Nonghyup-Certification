@@ -80,9 +80,9 @@ function RecommendationCard({
             to="/calendar"
             search={{ cert: cert.id, m: 13 }}
             className="press inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-            aria-label={`접수 일정 · ${cert.name}`}
+            aria-label={`시험 일정 · ${cert.name}`}
           >
-            <CalendarDays className="size-4" aria-hidden="true" /> 접수 일정
+            <CalendarDays className="size-4" aria-hidden="true" /> 시험 일정
           </Link>
         ) : null}
         <Button

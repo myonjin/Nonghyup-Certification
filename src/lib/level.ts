@@ -1,3 +1,4 @@
+import { kstTodayIso, parseIso, daysInMonth, toIso } from "./kst";
 import { getCert, type Cert } from "./catalog";
 
 // 10 points = Lv 100, so 0.5 points = 5 levels.
@@ -40,10 +41,13 @@ export function computeStanding(ownedIds: readonly string[]): Standing {
     const best = bestInFamily.get(cert.family);
     if (!best || cert.points > best.points) bestInFamily.set(cert.family, cert);
   }
+  // The two KBI classes can stack with each other, up to the FX family maximum.
+  const splitFx = bestInFamily.get("fx")?.points === 0.5;
   const counted: Cert[] = [];
   const shadowed: Cert[] = [];
   for (const cert of certs) {
-    if (cert.family && bestInFamily.get(cert.family) !== cert) shadowed.push(cert);
+    if (cert.family === "fx" && splitFx) counted.push(cert);
+    else if (cert.family && bestInFamily.get(cert.family) !== cert) shadowed.push(cert);
     else counted.push(cert);
   }
   const rawPoints = counted.reduce((sum, c) => sum + c.points, 0);
@@ -82,13 +86,30 @@ export function computeGain(ownedIds: readonly string[], certId: string): Gain {
   if (points === 0) return { points: 0, levels: 0, reason: "capped" };
 
   const replaces = cert.family
-    ? before.counted.find((c) => c.family === cert.family)
+    ? before.counted.find((c) => c.family === cert.family && after.shadowed.includes(c))
     : undefined;
-  if (points < rawDelta) return { points, levels, reason: "partial", ...(replaces ? { replaces } : {}) };
+  if (points < rawDelta)
+    return { points, levels, reason: "partial", ...(replaces ? { replaces } : {}) };
   if (replaces) return { points, levels, reason: "upgrade", replaces };
   return { points, levels, reason: "full" };
 }
 
 export function formatPoints(points: number): string {
   return Number.isInteger(points) ? String(points) : points.toFixed(1);
+}
+
+export function isEligible(
+  row: { cert_id: string; acquired_on: string | null },
+  today = kstTodayIso(),
+) {
+  if (getCert(row.cert_id)?.category !== "어학") return true;
+  const date = row.acquired_on && parseIso(row.acquired_on);
+  if (!date || !row.acquired_on || row.acquired_on > today) return false;
+  const year = date.year + 3;
+  const anniversary = toIso({
+    year,
+    month: date.month,
+    day: Math.min(date.day, daysInMonth(year, date.month)),
+  });
+  return today < anniversary;
 }

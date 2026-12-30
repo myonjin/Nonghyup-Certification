@@ -7,7 +7,7 @@ export function gainText(gain: Gain): string {
     case "owned":
       return "취득 완료";
     case "shadowed":
-      return "추가 점수 없음 · 같은 계열 상위 등급 보유";
+      return "추가 점수 없음 · 같은 계통 점수 반영 중";
     case "capped":
       return "추가 점수 없음 · 만점 도달";
     case "upgrade":

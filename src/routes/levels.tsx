@@ -25,8 +25,9 @@ import { Button } from "@/components/ui/button";
 import { useSignInGate } from "@/hooks/use-sign-in-gate";
 import { useAuth } from "@/lib/auth";
 import { CATALOG, CATEGORIES, FAMILIES, TIERS, searchCatalog, type Cert } from "@/lib/catalog";
+import { describeCert } from "@/lib/cert-guide";
 import { friendlyError } from "@/lib/friendly-error";
-import { computeGain, formatPoints, type Gain } from "@/lib/level";
+import { computeGain, formatPoints, isEligible, type Gain } from "@/lib/level";
 import { CALENDAR_CERT_IDS } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
@@ -165,7 +166,11 @@ function CertificateRow({
           <h3 className="text-base leading-snug font-bold wrap-anywhere">{cert.name}</h3>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             {cert.category}
-            {cert.family ? ` · ${FAMILIES[cert.family]} 중 최고 등급만 반영` : ""}
+            {cert.family === "fx"
+              ? " · 외환·국제금융 (1·2종 예외)"
+              : cert.family
+                ? ` · ${FAMILIES[cert.family]} 중 최고 등급만 반영`
+                : ""}
           </p>
         </div>
         {owned ? (
@@ -204,6 +209,8 @@ function CertificateRow({
         )}
       </div>
 
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{describeCert(cert)}</p>
+
       <div className="-mb-1 flex min-h-11 flex-wrap items-center gap-x-4">
         <GainBadge gain={gain} className="mr-auto px-2 py-0.5 text-xs" />
         {canStudy ? (
@@ -221,11 +228,11 @@ function CertificateRow({
           <Link
             to="/calendar"
             search={{ cert: cert.id, m: 13 }}
-            aria-label={`접수 일정 · ${cert.name}`}
+            aria-label={`시험 일정 · ${cert.name}`}
             className="press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
           >
             <CalendarDays className="size-4" aria-hidden="true" />
-            접수 일정
+            시험 일정
           </Link>
         ) : null}
       </div>
@@ -247,7 +254,9 @@ function LevelsPage() {
   const requireSignIn = useSignInGate();
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
 
-  const ownedIds = (credentials.data ?? []).map((credential) => credential.cert_id);
+  const ownedIds = (credentials.data ?? [])
+    .filter((row) => isEligible(row))
+    .map((credential) => credential.cert_id);
   const wishIds = new Set(wishlist.data ?? []);
   const category = (CATEGORIES as readonly string[]).includes(search.cat) ? search.cat : "";
   const tier = (TIERS as readonly number[]).includes(search.tier) ? search.tier : 0;
@@ -273,6 +282,7 @@ function LevelsPage() {
   return (
     <main>
       <PageHeader title="레벨표" description={LEVELS_NOTE} />
+      <ScoringRules />
       <CatalogSearchBar search={filters} onChange={updateFilters} />
 
       <div className="flex gap-2 px-4 pt-1">
@@ -422,6 +432,35 @@ function LevelsPage() {
 
       <CredentialDialog state={dialog} ownedIds={ownedIds} onClose={() => setDialog(null)} />
     </main>
+  );
+}
+
+function ScoringRules() {
+  return (
+    <details className="group mx-4 mb-3 rounded-2xl bg-card">
+      <summary className="press-row flex min-h-12 list-none items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-15 font-bold [&::-webkit-details-marker]:hidden">
+        직원 자격가점 계산 기준 · 최대 10점
+        <ChevronDown
+          className="size-5 shrink-0 text-faint group-open:rotate-180 motion-safe:transition-transform"
+          aria-hidden="true"
+        />
+      </summary>
+      <div className="space-y-2.5 border-t px-4 py-4 text-sm leading-relaxed text-muted-foreground">
+        <p>
+          제공된 제29조와 별지 제15호 정리본 기준의 예상치입니다. 최신 사내 규정은 인사 담당자에게
+          확인하세요. 같은 계통은 동점도 하나만 반영합니다.
+        </p>
+        <p>
+          금융연수원 외환전문역 1·2종은 합산합니다. 같은 계통 1점 자격과 함께 보유하면 계통 전체를
+          1점으로 계산합니다. 어학은 합격 후 3년 이내만 등록하세요.
+        </p>
+        <p>
+          국가기술자격은 중직무분야별 최고 등급만 인정합니다. 정보기술·안전관리 기사 외의 미분류
+          등급은 한 분야로 계산하므로 다른 분야나 건축사와 함께 보유하면 별도 확인하세요. 기타
+          어학시험은 사내 환산표가 필요합니다.
+        </p>
+      </div>
+    </details>
   );
 }
 

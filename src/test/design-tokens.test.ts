@@ -101,6 +101,10 @@ const PAIRS: [string, string][] = [
   ...on("hero-foreground", ["hero", "hero-fill"]),
   ...on("hero-sub", ["hero", "hero-fill"]),
   ...on("on-fill", ["primary-fill", "destructive-fill"]),
+  // 달력: 일정이 있는 날의 바탕 위에 놓이는 일요일·토요일·평일 숫자
+  ...["muted-foreground", "secondary-foreground", "foreground"].flatMap((day) =>
+    on(day, ["accent", "brand-gold-soft", "secondary"]),
+  ),
 ];
 
 describe("글자와 바탕의 대비", () => {

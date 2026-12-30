@@ -36,9 +36,15 @@ import {
   computeGain,
   computeStanding,
   formatPoints,
+  isEligible,
   type Standing,
 } from "@/lib/level";
-import { CALENDAR_CERT_IDS, approvedScheduleQuery, type ScheduleRow } from "@/lib/schedule";
+import {
+  CALENDAR_CERT_IDS,
+  approvedScheduleQuery,
+  scheduleId,
+  type ScheduleRow,
+} from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { useCredentials, useProfile, useUserMutations, useWishlist } from "@/lib/user-data";
@@ -89,7 +95,9 @@ function findRegistrations(
   const next = new Map<string, Registration>();
 
   for (const row of rows) {
-    if (!eligibleIds.has(row.cert_id)) continue;
+    // 한 번의 TOEIC 시험이 두 점수 구간에 같이 쓰인다 (scheduleId)
+    const matching = [...eligibleIds].filter((id) => scheduleId(id) === scheduleId(row.cert_id));
+    if (!matching.length) continue;
     const deadline = row.reg_end ?? row.reg_start;
     if (!deadline || deadline < today) continue;
 
@@ -99,9 +107,11 @@ function findRegistrations(
     if (!date) continue;
 
     const candidate: Registration = { row, state, nextDate, year: date.year, month: date.month };
-    const previous = next.get(row.cert_id);
-    if (!previous || compareRegistrations(candidate, previous) < 0) {
-      next.set(row.cert_id, candidate);
+    for (const id of matching) {
+      const previous = next.get(id);
+      if (!previous || compareRegistrations(candidate, previous) < 0) {
+        next.set(id, { ...candidate, row: { ...row, cert_id: id } });
+      }
     }
   }
 
@@ -112,6 +122,13 @@ function registrationLabel({ row, state }: Registration) {
   if (state === "open" && row.reg_end) return `${formatKoreanDate(row.reg_end)} 마감`;
   if (row.reg_start) return `${formatKoreanDate(row.reg_start)} 접수 시작`;
   return `${formatKoreanDate(row.reg_end ?? "")} 마감`;
+}
+
+/** 시험 날짜. 며칠에 걸치면 시작과 끝을 같이 쓴다. 날짜가 없으면 null */
+function examLabel({ exam_start: start, exam_end: end }: ScheduleRow): string | null {
+  if (!start) return null;
+  const until = end && end !== start ? ` ~ ${formatKoreanDate(end)}` : "";
+  return `시험 ${formatKoreanDate(start)}${until}`;
 }
 
 function registrationSearch(registration: Registration) {
@@ -134,7 +151,9 @@ function MyLevelPage() {
   const requireSignIn = useSignInGate();
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
 
-  const ownedIds = (credentials.data ?? []).map((credential) => credential.cert_id);
+  const ownedIds = (credentials.data ?? [])
+    .filter((row) => isEligible(row))
+    .map((credential) => credential.cert_id);
   const ownedSet = new Set(ownedIds);
   const questIds = (wishlist.data ?? []).filter((id) => getCert(id) && !ownedSet.has(id));
   const standing = computeStanding(ownedIds);
@@ -295,6 +314,7 @@ function MyLevelPage() {
                   icon={<CalendarDays />}
                   title={getCert(nextRegistration.row.cert_id)?.name ?? "가장 가까운 접수"}
                   detail={`가장 가까운 접수 · ${registrationLabel(nextRegistration)}`}
+                  exam={examLabel(nextRegistration.row)}
                   badge={nextRegistration.state === "open" ? "접수 중" : undefined}
                 />
               </Link>
@@ -431,11 +451,13 @@ function NextStep({
   icon,
   title,
   detail,
+  exam,
   badge,
 }: {
   icon: ReactNode;
   title: string;
   detail: string;
+  exam?: string | null;
   badge?: string | undefined;
 }) {
   return (
@@ -449,6 +471,7 @@ function NextStep({
       <span className="min-w-0 flex-1">
         <span className="block text-base leading-snug font-bold">{title}</span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{detail}</span>
+        {exam ? <span className="block text-sm font-semibold text-destructive">{exam}</span> : null}
       </span>
       {badge ? (
         <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">
@@ -489,6 +512,7 @@ function Quest({
 }) {
   const cert = getCert(certId);
   if (!cert) return null;
+  const exam = registration ? examLabel(registration.row) : null;
   return (
     <li className="py-2">
       <div className="flex items-start justify-between gap-1">
@@ -517,7 +541,10 @@ function Quest({
             className="press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
           >
             <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-            {registrationLabel(registration)}
+            <span>
+              {registrationLabel(registration)}
+              {exam ? <span className="block text-destructive">{exam}</span> : null}
+            </span>
           </Link>
         ) : null}
         <Button
@@ -565,7 +592,7 @@ function CountedCredentials({ standing }: { standing: Standing }) {
             <span className="min-w-0">
               <span className="block text-sm font-semibold wrap-anywhere">{cert.name}</span>
               <span className="block text-xs text-muted-foreground">
-                {cert.family ? FAMILIES[cert.family] : "같은 계열"}의 상위 등급 반영
+                {cert.family ? FAMILIES[cert.family] : "같은 계열"} 계통 점수 반영 중
               </span>
             </span>
             <span className="text-xs font-semibold text-muted-foreground">미반영</span>

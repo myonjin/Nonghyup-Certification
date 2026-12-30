@@ -15,7 +15,7 @@ import { useAuth } from "@/lib/auth";
 import { getCert, type Cert } from "@/lib/catalog";
 import { friendlyError } from "@/lib/friendly-error";
 import { maskLeaderboardName } from "@/lib/leaderboard-name";
-import { computeStanding, formatPoints } from "@/lib/level";
+import { computeStanding, formatPoints, isEligible } from "@/lib/level";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { getSupabase } from "@/lib/supabase";
@@ -94,7 +94,7 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
   const nameChanged = name.trim() !== savedName || showMaskedName !== savedShowName;
 
   const rows = credentials.data ?? [];
-  const ownedIds = rows.map((r) => r.cert_id);
+  const ownedIds = rows.filter((row) => isEligible(row)).map((r) => r.cert_id);
   const standing = computeStanding(ownedIds);
   const countedIds = new Set(standing.counted.map((c) => c.id));
 
@@ -156,15 +156,29 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
             {rows.map((row) => {
               const cert = getCert(row.cert_id);
               if (!cert) return null;
+              const inPeriod = isEligible(row);
               return (
                 <li key={row.cert_id} className="flex items-center gap-1 py-2 pr-1 pl-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-base leading-snug font-bold wrap-anywhere">{cert.name}</p>
                     <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
-                      {countedIds.has(cert.id)
-                        ? `${formatPoints(cert.points)}점 반영`
-                        : "상위 등급 점수 반영 중"}
+                      {!inPeriod
+                        ? row.acquired_on
+                          ? "3년이 지나 점수에서 빠졌어요"
+                          : "합격일이 없어 점수에서 빠졌어요"
+                        : countedIds.has(cert.id)
+                          ? `${formatPoints(cert.points)}점 반영`
+                          : "같은 계통 점수 반영 중"}
                     </p>
+                    {inPeriod ? null : (
+                      <button
+                        type="button"
+                        className="press inline-flex min-h-11 items-center text-sm font-bold text-primary"
+                        onClick={() => setDialog({ mode: "add", certId: cert.id })}
+                      >
+                        {row.acquired_on ? "새 합격일 적기" : "합격일 적기"}
+                      </button>
+                    )}
                   </div>
                   <Button
                     variant="ghost"
