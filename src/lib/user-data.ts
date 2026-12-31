@@ -204,6 +204,10 @@ export function useUserMutations() {
   });
 
   const wishlistMutation = ["me", id, "set-wishlisted"];
+  // 연달아 누르는 중이면 마지막 것이 끝난 뒤에만 새로 받는다 (중간에 받으면 별이 깜빡인다)
+  const refreshWishes = () => {
+    if (queryClient.isMutating({ mutationKey: wishlistMutation }) === 1) refresh();
+  };
   const setWishlisted = useMutation({
     mutationKey: wishlistMutation,
     mutationFn: async (input: { certId: string; on: boolean }) => {
@@ -230,10 +234,34 @@ export function useUserMutations() {
     onError: (_error, { certId, on }) => {
       queryClient.setQueryData(wishlistKey, (ids) => ids && withWish(ids, certId, !on));
     },
-    // 연달아 누르는 중이면 마지막 것이 끝난 뒤에만 새로 받는다 (중간에 받으면 별이 깜빡인다)
-    onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: wishlistMutation }) === 1) refresh();
+    onSettled: refreshWishes,
+  });
+
+  // 여러 자격을 요청 하나로 담는다 (지니's plan의 캠프). 이미 담은 것은 자리를 지킨다
+  const addWishes = useMutation({
+    mutationKey: wishlistMutation,
+    mutationFn: async (certIds: readonly string[]) => {
+      const { error } = await client()
+        .from("user_wishlist")
+        .upsert(
+          certIds.map((certId) => ({ user_id: userId(), cert_id: certId })),
+          { onConflict: "user_id,cert_id", ignoreDuplicates: true },
+        );
+      if (error) throw new Error(error.message);
     },
+    onMutate: async (certIds) => {
+      await queryClient.cancelQueries({ queryKey: wishlistKey });
+      const before = queryClient.getQueryData(wishlistKey) ?? [];
+      const added = certIds.filter((certId) => !before.includes(certId));
+      queryClient.setQueryData(wishlistKey, (ids) => ids && [...ids, ...added]);
+      return { added };
+    },
+    onError: (_error, _certIds, context) => {
+      queryClient.setQueryData(wishlistKey, (ids) =>
+        ids?.filter((certId) => !context?.added.includes(certId)),
+      );
+    },
+    onSettled: refreshWishes,
   });
 
   const saveDisplayName = useMutation({
@@ -265,5 +293,5 @@ export function useUserMutations() {
     },
   });
 
-  return { saveCredentials, deleteCredential, setWishlisted, saveDisplayName };
+  return { saveCredentials, deleteCredential, setWishlisted, addWishes, saveDisplayName };
 }
