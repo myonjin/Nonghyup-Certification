@@ -9,11 +9,14 @@ import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Clock3 } from "lu
 import { useState } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import { Segmented } from "@/components/Segmented";
 import { Bone, CALENDAR_NOTE, CalendarSkeleton, Loading, RowBones } from "@/components/Skeletons";
 import { Button } from "@/components/ui/button";
+import { getCert, searchCatalog } from "@/lib/catalog";
 import {
   daysInMonth,
+  daysUntil,
   defaultScheduleYear,
   formatKoreanDate,
   formatKstDateTime,
@@ -27,12 +30,16 @@ import { formatPoints } from "@/lib/level";
 import {
   CALENDAR_CERTS,
   CALENDAR_CERT_IDS,
+  SCHEDULE_SORTS,
   approvedScheduleQuery,
   firstCalendarDate,
+  registrationStatus,
   scheduleId,
   scheduleTitle,
+  sortSessions,
   uniqueSessions,
   type ScheduleRow,
+  type ScheduleSort,
 } from "@/lib/schedule";
 import { pageHead } from "@/lib/seo";
 import { studyIssuers } from "@/lib/study-issuers";
@@ -43,11 +50,17 @@ const searchSchema = z.object({
   m: z.number().int().default(0).catch(0),
   cert: z.string().default("").catch(""),
   day: z.string().optional().catch(undefined),
+  // 연간 목록에서만 쓴다
+  q: z.string().default("").catch(""),
+  sort: z.enum(["deadline", "exam", "points"]).default("deadline").catch("deadline"),
 });
+type CalendarSearch = z.output<typeof searchSchema>;
 
 export const Route = createFileRoute("/calendar")({
   validateSearch: searchSchema,
-  search: { middlewares: [stripSearchParams({ y: 0, m: 0, cert: "" })] },
+  search: {
+    middlewares: [stripSearchParams({ y: 0, m: 0, cert: "", q: "", sort: "deadline" })],
+  },
   loaderDeps: ({ search }) => ({ year: resolveMonth(search.y, search.m).year }),
   loader: ({ context, deps }) => {
     if (typeof window !== "undefined") {
@@ -156,8 +169,14 @@ function CalendarPage() {
   const activeDay =
     !annual && selectedDay?.startsWith(monthPrefix) && parseIso(selectedDay) ? selectedDay : null;
   const rows = data?.rows ?? EMPTY_SCHEDULE;
+  const query = annual ? search.q.trim() : "";
+  const found = query ? new Set(searchCatalog({ q: query }).map((cert) => cert.id)) : null;
   const filteredRows = uniqueSessions(
-    certId ? rows.filter((row) => scheduleId(row.cert_id) === scheduleId(certId)) : rows,
+    rows.filter(
+      (row) =>
+        (!certId || scheduleId(row.cert_id) === scheduleId(certId)) &&
+        (!found || found.has(row.cert_id)),
+    ),
   );
   const period = annual ? `${year}-` : monthPrefix;
   const firstDay = `${monthPrefix}-01`;
@@ -165,7 +184,7 @@ function CalendarPage() {
   const markersByDate = new Map<string, Set<CalendarDate>>();
   let nextDeadline: { row: ScheduleRow; date: string } | undefined;
 
-  const listed = filteredRows
+  const inPeriod = filteredRows
     .flatMap((row) => {
       if (!annual)
         for (const marker of CALENDAR_DATES) {
@@ -193,17 +212,20 @@ function CalendarPage() {
       const date = firstCalendarDate(row, activeDay ?? period);
       return date ? [{ row, date }] : [];
     })
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(({ row }) => row);
+  const listed = annual ? sortSessions(inPeriod, search.sort, todayIso) : inPeriod;
 
   // 달을 넘기거나 날짜를 고를 때마다 기록을 쌓지 않는다. 쌓으면 뒤로 가기가 지난 달을 하나씩 되짚는다.
-  const go = (y: number, m: number, day?: string | null) => {
+  const update = (patch: Partial<CalendarSearch>) => {
     void navigate({
       to: ".",
-      search: (prev) => ({ ...prev, y, m, day: day ?? undefined }),
+      search: (prev) => ({ ...prev, ...patch }),
       replace: true,
       resetScroll: false,
     });
   };
+  const go = (y: number, m: number, day?: string | null) => update({ y, m, day: day ?? undefined });
   const shift = (delta: number) => {
     const index = year * 12 + month - 1 + delta;
     go(Math.floor(index / 12), (index % 12) + 1);
@@ -215,13 +237,7 @@ function CalendarPage() {
     .filter((value) => value >= 2000 && value <= 2100)
     .sort((a, b) => a - b);
   const deadlineDate = nextDeadline && parseIso(nextDeadline.date);
-  const daysToDeadline = deadlineDate
-    ? Math.round(
-        (Date.UTC(deadlineDate.year, deadlineDate.month - 1, deadlineDate.day) -
-          Date.UTC(today.year, today.month - 1, today.day)) /
-          86_400_000,
-      )
-    : null;
+  const daysToDeadline = nextDeadline ? daysUntil(nextDeadline.date, todayIso) : null;
 
   return (
     <main>
@@ -242,14 +258,8 @@ function CalendarPage() {
           <Picker
             label="자격"
             value={certId}
-            onChange={(cert) =>
-              void navigate({
-                to: ".",
-                search: (prev) => ({ ...prev, cert, day: undefined }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
+            // 자격 고르기와 검색은 나중에 한 것만 남긴다. 둘이 어긋나 목록이 비는 일이 없다
+            onChange={(cert) => update({ cert, q: "", day: undefined })}
             className="flex-1"
           >
             <option value="">전체 자격</option>
@@ -273,6 +283,14 @@ function CalendarPage() {
             </Picker>
           ) : null}
         </div>
+        {annual ? (
+          <SearchField
+            label="자격 이름 검색"
+            placeholder="자격 이름 검색 (예: 컴활)"
+            value={search.q}
+            onChange={(q) => update({ q, cert: "" })}
+          />
+        ) : null}
       </div>
 
       {!annual ? (
@@ -289,7 +307,8 @@ function CalendarPage() {
         />
       ) : null}
 
-      {isPending ? (
+      {/* 연간 목록은 맨 위 카드가 곧 가장 가까운 마감이라 따로 알리지 않는다 */}
+      {annual ? null : isPending ? (
         <Bone className="mx-4 mt-3 h-16 rounded-2xl" />
       ) : nextDeadline && deadlineDate && daysToDeadline !== null ? (
         <div className="mx-4 mt-3">
@@ -321,7 +340,20 @@ function CalendarPage() {
             {annual ? `${year}년 연간` : activeDay ? formatKoreanDate(activeDay) : `${month}월`}{" "}
             일정
           </h2>
-          {activeDay ? (
+          {annual ? (
+            <Picker
+              label="정렬"
+              value={search.sort}
+              onChange={(sort) => update({ sort: sort as ScheduleSort })}
+              plain
+            >
+              {SCHEDULE_SORTS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Picker>
+          ) : activeDay ? (
             <Button
               type="button"
               variant="ghost"
@@ -340,9 +372,14 @@ function CalendarPage() {
             <RowBones rows={2} className="mt-1" />
           </Loading>
         ) : listed.length > 0 ? (
-          <ul className="fade-in mt-1 grid gap-2.5">
-            {listed.map(({ row }) => (
-              <EventCard key={row.id} row={row} highlighted={activeDay} />
+          <ul aria-labelledby="events-heading" className="fade-in mt-1 grid gap-2.5">
+            {listed.map((row) => (
+              <EventCard
+                key={row.id}
+                row={row}
+                highlighted={activeDay}
+                statusOn={annual ? todayIso : null}
+              />
             ))}
           </ul>
         ) : (
@@ -366,9 +403,11 @@ function CalendarPage() {
               <p>일정 서버 연결 후 승인된 일정이 표시돼요.</p>
             ) : (
               <p>
-                {activeDay
-                  ? "이날에는 접수·시험·발표 일정이 없어요."
-                  : "이 기간에 공개된 접수·시험·발표 일정이 없어요."}
+                {query
+                  ? "찾는 자격의 일정이 없어요. 다른 이름으로 찾아보세요."
+                  : activeDay
+                    ? "이날에는 접수·시험·발표 일정이 없어요."
+                    : "이 기간에 공개된 접수·시험·발표 일정이 없어요."}
               </p>
             )}
           </div>
@@ -383,12 +422,15 @@ function Picker({
   label,
   value,
   onChange,
+  plain = false,
   className,
   children,
 }: {
   label: string;
   value: string | number;
   onChange: (value: string) => void;
+  /** 제목 옆에 두는 칸. 바탕 없이 글자만 보인다 */
+  plain?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -398,12 +440,20 @@ function Picker({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full min-w-0 appearance-none rounded-xl bg-card py-1 pr-9 pl-4 text-base font-semibold text-ellipsis"
+        className={cn(
+          "w-full min-w-0 appearance-none rounded-xl py-1 text-base font-semibold",
+          plain
+            ? "min-h-11 bg-transparent pr-5 pl-2 text-primary"
+            : "min-h-12 bg-card pr-9 pl-4 text-ellipsis",
+        )}
       >
         {children}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-faint"
+        className={cn(
+          "pointer-events-none absolute top-1/2 size-4 -translate-y-1/2",
+          plain ? "right-0 text-primary" : "right-3 text-faint",
+        )}
         aria-hidden="true"
       />
     </label>
@@ -561,14 +611,62 @@ function MonthGrid({
   );
 }
 
-function EventCard({ row, highlighted }: { row: ScheduleRow; highlighted: string | null }) {
+/** 지금 접수할 수 있는지, 며칠 남았는지. 공고에 날짜가 없으면 null */
+function statusBadge(row: ScheduleRow, today: string): { text: string; tone: string } | null {
+  const status = registrationStatus(row, today);
+  if (status === "open" && row.reg_end) {
+    const days = daysUntil(row.reg_end, today);
+    return {
+      text: days === 0 ? "오늘 접수 마감" : `접수 중 · D-${days}`,
+      tone: "bg-accent text-accent-foreground",
+    };
+  }
+  if (status === "upcoming" && row.reg_start) {
+    const days = daysUntil(row.reg_start, today);
+    return {
+      text: days === 1 ? "내일 접수" : `${days}일 뒤 접수`,
+      tone: "bg-muted text-muted-foreground",
+    };
+  }
+  if (status === "always") return { text: "상시 접수", tone: "bg-accent text-accent-foreground" };
+  if (status === "closed") return { text: "접수 끝", tone: "bg-muted text-muted-foreground" };
+  return null;
+}
+
+function EventCard({
+  row,
+  highlighted,
+  statusOn,
+}: {
+  row: ScheduleRow;
+  highlighted: string | null;
+  /** 연간 목록은 오늘 날짜를 줘서 점수와 접수 상태를 같이 보여 준다. 정렬한 까닭이 카드에 보여야 한다 */
+  statusOn: string | null;
+}) {
   const application = studyIssuers.find(({ id }) => id === row.cert_id)?.application;
   const link = "press inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary";
+  const badge = statusOn ? statusBadge(row, statusOn) : null;
+  const cert = statusOn ? getCert(row.cert_id) : undefined;
+  const detail = [cert ? `${formatPoints(cert.points)}점` : "", row.round_label].filter(Boolean);
   return (
     <li className="rounded-2xl bg-card px-4 pt-4 pb-2">
-      <p className="text-base leading-snug font-bold wrap-anywhere">{scheduleTitle(row.cert_id)}</p>
-      {row.round_label ? (
-        <p className="mt-0.5 text-sm text-muted-foreground">{row.round_label}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <p className="min-w-[8em] flex-1 text-base leading-snug font-bold wrap-anywhere">
+          {scheduleTitle(row.cert_id)}
+        </p>
+        {badge ? (
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums",
+              badge.tone,
+            )}
+          >
+            {badge.text}
+          </span>
+        ) : null}
+      </div>
+      {detail.length ? (
+        <p className="mt-0.5 text-sm text-muted-foreground">{detail.join(" · ")}</p>
       ) : null}
       <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8em),1fr))] gap-2">
         {CALENDAR_DATES.map(({ key, label, badge }) => {

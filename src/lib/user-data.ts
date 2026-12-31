@@ -9,6 +9,7 @@ import { useAuth } from "./auth";
 import { getSupabase } from "./supabase";
 
 export type CredentialRow = { cert_id: string; acquired_on: string | null };
+export type NewCredential = { certId: string; acquiredOn: string | null };
 
 function client() {
   const supabase = getSupabase();
@@ -131,34 +132,52 @@ export function useUserMutations() {
     return user.id;
   };
 
-  const saveCredential = useMutation({
+  const saveCredentials = useMutation({
     // acquiredOn은 인정 기간이 있는 어학만 준다. 기간이 끝난 어학을 다시 등록하면 합격일을 새로 쓴다.
-    mutationFn: async ({ certId, acquiredOn }: { certId: string; acquiredOn: string | null }) => {
-      const { error } = await client()
-        .from("user_credentials")
-        .upsert(
-          { user_id: userId(), cert_id: certId, acquired_on: acquiredOn },
-          { onConflict: "user_id,cert_id", ignoreDuplicates: !acquiredOn },
-        );
-      if (error) throw new Error(error.message);
+    mutationFn: async (added: readonly NewCredential[]) => {
+      const rows = added.map(({ certId, acquiredOn }) => ({
+        user_id: userId(),
+        cert_id: certId,
+        acquired_on: acquiredOn,
+      }));
+      for (const dated of [false, true]) {
+        const batch = rows.filter((row) => !!row.acquired_on === dated);
+        if (!batch.length) continue;
+        const { error } = await client()
+          .from("user_credentials")
+          .upsert(batch, { onConflict: "user_id,cert_id", ignoreDuplicates: !dated });
+        if (error) throw new Error(error.message);
+      }
       // An acquired certification is a finished quest. 없는 퀘스트를 지우러 서버에 다녀오지 않는다.
+      const certIds = added.map(({ certId }) => certId);
       const wishes = queryClient.getQueryData(wishlistKey);
-      if (wishes && !wishes.includes(certId)) return;
-      await client().from("user_wishlist").delete().eq("user_id", userId()).eq("cert_id", certId);
+      const finished = wishes?.filter((certId) => certIds.includes(certId)) ?? certIds;
+      if (finished.length)
+        await client()
+          .from("user_wishlist")
+          .delete()
+          .eq("user_id", userId())
+          .in("cert_id", finished);
     },
-    onSuccess: (_result, { certId, acquiredOn }) => {
+    onSuccess: (_result, added) => {
+      const dates = new Map(added.map(({ certId, acquiredOn }) => [certId, acquiredOn]));
       queryClient.setQueryData(credentialsKey, (rows) => {
         if (!rows) return rows;
-        if (!rows.some((row) => row.cert_id === certId))
-          return [{ cert_id: certId, acquired_on: acquiredOn }, ...rows];
-        if (!acquiredOn) return rows;
-        return rows.map((row) =>
-          row.cert_id === certId ? { ...row, acquired_on: acquiredOn } : row,
-        );
+        const owned = new Set(rows.map((row) => row.cert_id));
+        return [
+          ...added
+            .filter(({ certId }) => !owned.has(certId))
+            .map(({ certId, acquiredOn }) => ({ cert_id: certId, acquired_on: acquiredOn })),
+          ...rows.map((row) => ({
+            ...row,
+            acquired_on: dates.get(row.cert_id) ?? row.acquired_on,
+          })),
+        ];
       });
-      queryClient.setQueryData(wishlistKey, (ids) => ids && withWish(ids, certId, false));
-      refresh();
+      queryClient.setQueryData(wishlistKey, (ids) => ids?.filter((id) => !dates.has(id)));
     },
+    // 일부만 저장되고 실패했을 수도 있으니, 실패해도 서버의 값을 다시 받는다
+    onSettled: refresh,
   });
 
   const deleteCredential = useMutation({
@@ -246,5 +265,5 @@ export function useUserMutations() {
     },
   });
 
-  return { saveCredential, deleteCredential, setWishlisted, saveDisplayName };
+  return { saveCredentials, deleteCredential, setWishlisted, saveDisplayName };
 }

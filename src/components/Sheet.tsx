@@ -24,7 +24,7 @@ export function Sheet({
   /** 검색처럼 키보드가 올라오거나 목록이 긴 창은 처음부터 높게 연다 */
   tall?: boolean;
   hideClose?: boolean;
-  /** 열리면 처음 초점을 둘 곳. 없으면 창의 첫 버튼 */
+  /** 열리면 처음 초점을 둘 버튼. 없으면 창의 첫 버튼. 입력칸은 주지 않는다(창이 올라오는 도중에 키보드가 떠서 창이 밀린다) */
   initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {

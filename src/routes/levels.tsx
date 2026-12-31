@@ -1,23 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { availableStudyQuery } from "@/lib/quiz";
 import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
-import {
-  BookOpen,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Plus,
-  RotateCcw,
-  Search,
-  Star,
-  X,
-} from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { BookOpen, CalendarDays, Check, ChevronDown, Plus, RotateCcw, Star } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
 import { GainBadge } from "@/components/GainBadge";
 import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import { Segmented } from "@/components/Segmented";
 import { SignInLink } from "@/components/SignInLink";
 import { LEVELS_NOTE, LevelsSkeleton, Loading, RowBones } from "@/components/Skeletons";
@@ -69,66 +60,15 @@ function CatalogSearchBar({
   search: CatalogSearch;
   onChange: (patch: Partial<CatalogSearch>) => void;
 }) {
-  const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [composing, setComposing] = useState<string | null>(null);
-  const draft = composing ?? search.q;
-
-  function setQuery(q: string) {
-    if (q !== search.q) onChange({ q });
-  }
-
   // 목록을 내리는 동안 검색과 점수만 위에 남긴다. 분야와 담은 자격은 목록과 함께 올라간다(화면을 덜 가린다).
   return (
     <div className="bar-material sticky top-0 z-20 -mt-1 px-4 [--bar:var(--background)] pt-[calc(env(safe-area-inset-top,0px)+4px)] pb-2">
-      <div className="relative">
-        <label htmlFor={inputId} className="sr-only">
-          자격 검색
-        </label>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="search"
-          autoComplete="off"
-          enterKeyHint="search"
-          value={draft}
-          onCompositionStart={(event) => setComposing(event.currentTarget.value)}
-          onCompositionEnd={(event) => {
-            setComposing(null);
-            setQuery(event.currentTarget.value);
-          }}
-          onChange={(event) => {
-            if (composing === null) setQuery(event.currentTarget.value);
-            else setComposing(event.currentTarget.value);
-          }}
-          onKeyDown={(event) => {
-            // 찾기를 누르면 키보드를 내려 결과를 보여 준다
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
-          }}
-          placeholder="자격 이름 검색"
-          className="min-h-12 w-full rounded-xl bg-card pr-12 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring [&::-webkit-search-cancel-button]:hidden"
-        />
-        {draft ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="touch-icon"
-            aria-label="검색어 지우기"
-            className="absolute top-1/2 right-0.5 -translate-y-1/2 text-muted-foreground"
-            onClick={() => {
-              setComposing(null);
-              setQuery("");
-              inputRef.current?.focus();
-            }}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        ) : null}
-      </div>
+      <SearchField
+        label="자격 검색"
+        placeholder="자격 이름 검색"
+        value={search.q}
+        onChange={(q) => onChange({ q })}
+      />
       <Segmented
         className="mt-2"
         label="점수별 보기"

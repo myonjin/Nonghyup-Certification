@@ -93,6 +93,60 @@ export function approvedScheduleQuery(year: number) {
   });
 }
 
+export type RegistrationStatus = "upcoming" | "open" | "always" | "closed";
+
+/** 지금 접수할 수 있는지. 공고에 없는 날짜는 짐작하지 않고 null을 준다. */
+export function registrationStatus(row: ScheduleRow, today: string): RegistrationStatus | null {
+  if (row.reg_end && row.reg_end < today) return "closed";
+  if (!row.reg_start) return null;
+  if (row.reg_start > today) return "upcoming";
+  if (row.reg_end) return "open";
+  // 마감일도 시험일도 없는 것은 접수를 시작하면 계속 받는 상시시험이다 (컴퓨터활용능력)
+  return row.exam_start ? null : "always";
+}
+
+/** 연간 목록을 늘어놓는 방법 */
+export const SCHEDULE_SORTS = [
+  ["deadline", "마감 임박순"],
+  ["exam", "시험 빠른순"],
+  ["points", "점수 높은순"],
+] as const;
+export type ScheduleSort = (typeof SCHEDULE_SORTS)[number][0];
+
+type DateOf = (row: ScheduleRow) => string | null;
+
+/** 남은 날은 가까운 것부터, 날짜가 없으면 그다음, 지난 날은 최근 것부터 맨 뒤에 둔다. */
+function compareUpcoming(a: string | null, b: string | null, today: string): number {
+  const group = (date: string | null) => (date === null ? 1 : date < today ? 2 : 0);
+  const order = group(a) - group(b);
+  if (order || a === null || b === null) return order;
+  return a < today ? b.localeCompare(a) : a.localeCompare(b);
+}
+
+export function sortSessions(
+  rows: readonly ScheduleRow[],
+  sort: ScheduleSort,
+  today: string,
+): ScheduleRow[] {
+  const exam: DateOf = (row) => row.exam_end ?? row.exam_start;
+  // 마감일을 몰라도 시험이 지났으면 끝난 것으로 본다
+  const deadline: DateOf = (row) => {
+    const examDate = exam(row);
+    return row.reg_end ?? (examDate && examDate < today ? examDate : null);
+  };
+  const over = (row: ScheduleRow) => Number((deadline(row) ?? today) < today);
+  const points = (row: ScheduleRow) => getCert(row.cert_id)?.points ?? 0;
+
+  return [...rows].sort((a, b) => {
+    const byDeadline = compareUpcoming(deadline(a), deadline(b), today);
+    const byExam = compareUpcoming(exam(a), exam(b), today);
+    const byPoints = points(b) - points(a);
+    if (sort === "exam") return byExam || byDeadline || byPoints;
+    if (sort === "points") return over(a) - over(b) || byPoints || byDeadline || byExam;
+    return byDeadline || byExam || byPoints;
+  });
+}
+
 export type EventKind = "registration" | "exam" | "result";
 
 export const EVENT_LABEL: Record<EventKind, string> = {
