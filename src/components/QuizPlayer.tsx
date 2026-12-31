@@ -22,11 +22,12 @@ import {
 } from "lucide-react";
 import { ProgressBar } from "./ProgressBar";
 import { QuizText } from "./QuizText";
+import { WrittenAnswer } from "./WrittenAnswer";
 import { Segmented } from "./Segmented";
 import { QuizPracticeBones } from "./Skeletons";
 import { StudySyncStatus } from "./StudySyncStatus";
 import { Button } from "./ui/button";
-import { quizResult, type QuizQuestion } from "@/lib/quiz";
+import { isWritten, quizResult, type QuizMode, type QuizQuestion } from "@/lib/quiz";
 import { readQuizSize, readingSizes, saveQuizSize, type ReadingSize } from "@/lib/quiz-reading";
 import { formatQuizText } from "@/lib/quiz-text";
 import { useStudyProgress, type StudyRound } from "@/lib/study-progress";
@@ -56,7 +57,7 @@ export function QuizPlayer({
   questions: QuizQuestion[];
   onExit: () => void;
   storageKey: string;
-  cloud?: { userId: string; setId: string; mode: "all" | "ox" | "multiple_choice" };
+  cloud?: { userId: string; setId: string; mode: QuizMode };
   /** 문제를 푸는 중인지. 주지 않으면 이 안에서 기억한다 */
   active?: boolean;
   onActiveChange?: (active: boolean) => void;
@@ -402,69 +403,81 @@ export function QuizPlayer({
             )}
           />
         ) : null}
-        <fieldset className={cn("min-w-0", ox ? "grid grid-cols-2 gap-3" : "space-y-2.5")}>
-          <legend className="sr-only">정답 선택</legend>
-          {question.choices.map((text, i) => {
-            const correct = choice !== null && i === question.answer_index;
-            const wrong = choice === i && !correct;
-            const Mark = correct ? Check : X;
-            return (
-              <button
-                key={i}
-                ref={choice === i ? selectedOption : undefined}
-                type="button"
-                disabled={round.checked || (choice !== null && choice !== i)}
-                aria-pressed={choice === i}
-                onClick={(event) => {
-                  tapY.current = choice === null && event.clientY > 0 ? event.clientY : null;
-                  toggleAnswer(question.id, i);
-                }}
-                className={cn(
-                  "press flex w-full scroll-mt-16 rounded-2xl border-2 text-left [--press:0.985]",
-                  ox
-                    ? "min-h-28 flex-col items-center justify-center gap-2 p-4"
-                    : "min-h-14 items-start gap-2.5 px-3 py-3",
-                  correct
-                    ? "border-brand-green bg-accent text-accent-foreground"
-                    : wrong
-                      ? "border-destructive bg-destructive-weak"
-                      : "border-transparent bg-card",
-                )}
-              >
-                {ox ? (
-                  <span className="text-4xl font-extrabold">{text}</span>
-                ) : (
-                  <>
-                    <span className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-foreground tabular-nums">
-                      {i + 1}.
-                      {correct || wrong ? (
-                        <Mark
-                          className={cn(
-                            "absolute -right-1.5 -bottom-1 size-4 rounded-full p-0.5 text-on-fill",
-                            correct ? "bg-hero" : "bg-destructive-fill",
-                          )}
-                          strokeWidth={4}
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </span>{" "}
-                    <QuizText text={text} className="flex-1 leading-[1.75]" />
-                  </>
-                )}
-                {ox && (correct || wrong) ? (
-                  <Mark
-                    className={cn(
-                      "size-5 shrink-0",
-                      correct ? "text-brand-green-ink" : "text-destructive",
-                    )}
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </button>
-            );
-          })}
-        </fieldset>
-        {choice !== null ? (
+        {isWritten(question) ? (
+          <WrittenAnswer
+            key={question.id}
+            question={question}
+            choice={choice}
+            checked={round.checked}
+            onGrade={(grade) => toggleAnswer(question.id, grade)}
+            onAdvance={() => advance(question)}
+            last={index + 1 === round.ids.length}
+          />
+        ) : (
+          <fieldset className={cn("min-w-0", ox ? "grid grid-cols-2 gap-3" : "space-y-2.5")}>
+            <legend className="sr-only">정답 선택</legend>
+            {question.choices.map((text, i) => {
+              const correct = choice !== null && i === question.answer_index;
+              const wrong = choice === i && !correct;
+              const Mark = correct ? Check : X;
+              return (
+                <button
+                  key={i}
+                  ref={choice === i ? selectedOption : undefined}
+                  type="button"
+                  disabled={round.checked || (choice !== null && choice !== i)}
+                  aria-pressed={choice === i}
+                  onClick={(event) => {
+                    tapY.current = choice === null && event.clientY > 0 ? event.clientY : null;
+                    toggleAnswer(question.id, i);
+                  }}
+                  className={cn(
+                    "press flex w-full scroll-mt-16 rounded-2xl border-2 text-left [--press:0.985]",
+                    ox
+                      ? "min-h-28 flex-col items-center justify-center gap-2 p-4"
+                      : "min-h-14 items-start gap-2.5 px-3 py-3",
+                    correct
+                      ? "border-brand-green bg-accent text-accent-foreground"
+                      : wrong
+                        ? "border-destructive bg-destructive-weak"
+                        : "border-transparent bg-card",
+                  )}
+                >
+                  {ox ? (
+                    <span className="text-4xl font-extrabold">{text}</span>
+                  ) : (
+                    <>
+                      <span className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-foreground tabular-nums">
+                        {i + 1}.
+                        {correct || wrong ? (
+                          <Mark
+                            className={cn(
+                              "absolute -right-1.5 -bottom-1 size-4 rounded-full p-0.5 text-on-fill",
+                              correct ? "bg-hero" : "bg-destructive-fill",
+                            )}
+                            strokeWidth={4}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </span>{" "}
+                      <QuizText text={text} className="flex-1 leading-[1.75]" />
+                    </>
+                  )}
+                  {ox && (correct || wrong) ? (
+                    <Mark
+                      className={cn(
+                        "size-5 shrink-0",
+                        correct ? "text-brand-green-ink" : "text-destructive",
+                      )}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </fieldset>
+        )}
+        {!isWritten(question) && choice !== null ? (
           <div ref={feedback} className="flex flex-col gap-3">
             <Button
               ref={nextButton}
@@ -770,9 +783,9 @@ export function QuizPlayer({
                         />
                       </summary>
                       <div className="pb-3">
-                        <p className="font-semibold">정답</p>
+                        <p className="font-semibold">{isWritten(q) ? "모범답안" : "정답"}</p>
                         <QuizText
-                          text={q.choices[q.answer_index]!}
+                          text={q.model_answer ?? q.choices[q.answer_index]!}
                           className="mt-1 leading-relaxed"
                         />
                         <QuizText text={q.explanation} className="mt-2 leading-relaxed" />

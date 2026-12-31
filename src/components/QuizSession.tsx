@@ -5,7 +5,7 @@ import { SignInLink } from "./SignInLink";
 import { QuizPracticeBones } from "./Skeletons";
 import { Button } from "./ui/button";
 import { useAuth } from "@/lib/auth";
-import { quizQuestionsQuery, type QuizSet } from "@/lib/quiz";
+import { quizQuestionsQuery, type QuizMode, type QuizSet } from "@/lib/quiz";
 
 export function QuizSession({
   set,
@@ -19,7 +19,7 @@ export function QuizSession({
   /** 문제를 푸는 중인지. 주소에 적어 두어서 휴대폰의 뒤로 가기가 학습 현황으로 돌아온다 */
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
-  mode?: "all" | "ox" | "multiple_choice";
+  mode?: QuizMode;
 }) {
   const { user, ready } = useAuth();
   const storageKey = `pq-study-v1:${user?.id ?? "guest"}:${set.id}:${mode}`;

@@ -42,6 +42,8 @@ export function questionFingerprint(question: QuizQuestion): string {
     question.choices,
     question.answer_index,
     question.question_kind ?? "multiple_choice",
+    // 기존 선택형 문항의 기록을 유지하고, 모범답안이 변경된 주관식만 다시 푼다.
+    ...(question.model_answer ? [question.model_answer] : []),
   ]);
 }
 

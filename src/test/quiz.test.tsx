@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizPlayer } from "@/components/QuizPlayer";
 import { parseStudyState, serializeStudyState } from "@/lib/study-progress";
-import { quizQuestionSchema, quizResult, type QuizQuestion } from "@/lib/quiz";
+import { quizQuestionSchema, quizResult, SELF_GRADES, type QuizQuestion } from "@/lib/quiz";
 
 beforeEach(() => localStorage.clear());
 
@@ -154,6 +154,95 @@ describe("OX practice", () => {
     fireEvent.click(screen.getByRole("button", { name: "O" }));
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
+  });
+});
+
+describe("주관식 자기채점", () => {
+  const written: QuizQuestion = {
+    ...questions[0]!,
+    prompt: "국제은행계좌번호의 약어는?",
+    question_kind: "short_answer",
+    choices: [...SELF_GRADES],
+    answer_index: 0,
+    model_answer: "IBAN",
+    explanation: "수취인의 계좌를 식별해요.",
+  };
+  const essay: QuizQuestion = {
+    ...written,
+    id: questions[1]!.id,
+    question_no: 2,
+    question_kind: "essay",
+    prompt: "두 코드의 역할을 구분하시오.",
+    model_answer: "① 첫째는 계좌를 식별한다.\n② 둘째는 은행을 식별한다.",
+  };
+  it("모범답안, 해설, 채점 순서가 갖춰진 문항만 허용한다", () => {
+    for (const q of [written, essay]) {
+      expect(quizQuestionSchema.safeParse(q).success).toBe(true);
+      for (const invalid of [
+        { model_answer: "  " },
+        { model_answer: null },
+        { explanation: "" },
+        { choices: ["O", "X"] },
+        { answer_index: 1 },
+        { question_kind: "multiple_choice" },
+      ]) {
+        expect(quizQuestionSchema.safeParse({ ...q, ...invalid }).success).toBe(false);
+      }
+    }
+  });
+  it("입력 내용은 저장하지 않고, 공개한 모범답안으로 스스로 채점하고 오답을 복습한다", () => {
+    const set = [written, essay];
+    const play = () => render(<QuizPlayer storageKey="written" questions={set} onExit={vi.fn()} />);
+    const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    const view = play();
+    click(/전체 새로 풀기/);
+    expect(screen.queryByText("IBAN")).not.toBeInTheDocument();
+    expect(screen.queryByText("맞혔어요")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "개인 연습 답안" } });
+    click("모범답안과 해설 보기");
+    expect(screen.getByText("IBAN")).toBeVisible();
+    expect(screen.getByText(written.explanation)).toBeVisible();
+    click("내 답안 다시 쓰기");
+    expect(screen.getByRole("textbox")).toHaveValue("개인 연습 답안");
+    click("모범답안과 해설 보기");
+    click("맞혔어요");
+    click("맞혔어요");
+    expect(screen.queryByText("다음 문제")).not.toBeInTheDocument();
+    click("다시 볼게요");
+    expect(localStorage.getItem("written")).not.toContain("개인 연습 답안");
+    view.unmount();
+    play();
+    click(/이어서 풀기/);
+    expect(screen.getByText("IBAN")).toBeVisible();
+    click("다음 문제");
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.queryByText(/둘째는/)).not.toBeInTheDocument();
+    click("모범답안과 해설 보기");
+    expect(screen.getByText(/둘째는/)).toBeVisible();
+    click("맞혔어요");
+    click("결과 보기");
+    expect(screen.getByText("1 / 2 정답")).toBeVisible();
+    click("학습 관리로");
+    fireEvent.click(screen.getByText("정답·해설 보기"));
+    expect(screen.getByText("IBAN")).toBeVisible();
+    click(/오답 풀기/);
+    expect(screen.getByText(written.prompt)).toBeVisible();
+    expect(screen.queryByText("IBAN")).not.toBeInTheDocument();
+    click("모범답안과 해설 보기");
+    click("맞혔어요");
+    click("결과 보기");
+    expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
+    const saved = localStorage.getItem("written");
+    expect(parseStudyState(saved, set).records[written.id]).toMatchObject({
+      attempts: 2,
+      wrongAttempts: 1,
+      correct: true,
+    });
+    expect(
+      parseStudyState(saved, [{ ...written, model_answer: "교정한 답" }, essay]).records[
+        written.id
+      ],
+    ).toBeUndefined();
   });
 });
 

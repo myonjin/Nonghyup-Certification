@@ -11,7 +11,7 @@ import { STUDY_NOTE, StudyCoursesBones, StudySkeleton } from "@/components/Skele
 import { Button } from "@/components/ui/button";
 import { leaveTo } from "@/lib/app-history";
 import { getCert } from "@/lib/catalog";
-import { availableStudyQuery } from "@/lib/quiz";
+import { availableStudyQuery, quizModeSchema, trainingCountsQuery } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { studyIssuers } from "@/lib/study-issuers";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/training")({
   validateSearch: z.object({
     area: z.enum(["certification", "training"]).default("certification").catch("certification"),
     set: z.string().default("").catch(""),
-    mode: z.enum(["all", "ox", "multiple_choice"]).default("all").catch("all"),
+    mode: quizModeSchema.default("all").catch("all"),
     // 문제를 푸는 중 (src/routes/quiz.tsx와 같다)
     play: z.boolean().default(false).catch(false),
   }),
@@ -45,9 +45,11 @@ const AREAS = [
   ["training", "통신연수"],
 ] as const;
 const MODES = [
-  ["all", "전체 유형"],
+  ["all", "전체"],
   ["ox", "OX"],
   ["multiple_choice", "객관식"],
+  ["short_answer", "단답형"],
+  ["essay", "약술형"],
 ] as const;
 
 const ROW =
@@ -65,6 +67,7 @@ function StudyPage() {
     area === "training"
       ? sets.find((set) => set.area === "training" && set.id === selectedId)
       : undefined;
+  const counts = useQuery(trainingCountsQuery(area === "training" && !selected ? mode : "all"));
 
   if (selected) {
     const list = { to: "/training", search: { area, mode } } as const;
@@ -113,9 +116,12 @@ function StudyPage() {
         .reduce((sum, s) => sum + (s.quiz_questions[0]?.count ?? 0), 0),
     }))
     .filter(({ name }) => name.toLocaleLowerCase().includes(keyword));
-  const training = sets.filter(
-    (s) => s.area === "training" && s.title.toLocaleLowerCase().includes(keyword),
-  );
+  const training = sets.filter((s) => s.area === "training");
+  const filtered = training.flatMap((set) => {
+    const count = mode === "all" ? set.quiz_questions[0]?.count : counts.data?.[set.id];
+    const matches = (set.title + " " + set.source_label).toLocaleLowerCase().includes(keyword);
+    return count && matches ? [{ ...set, count }] : [];
+  });
 
   return (
     <main>
@@ -146,7 +152,9 @@ function StudyPage() {
               if (event.key === "Enter" && !event.nativeEvent.isComposing)
                 event.currentTarget.blur();
             }}
-            placeholder={area === "certification" ? "공부할 자격증 검색" : "연수 자료 이름 검색"}
+            placeholder={
+              area === "certification" ? "공부할 자격증 검색" : "연수 자료 이름이나 출처 검색"
+            }
             className="min-h-12 w-full rounded-xl bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
           />
         </label>
@@ -203,6 +211,7 @@ function StudyPage() {
                   label="문제 유형"
                   value={mode}
                   options={MODES}
+                  minWidth="3.6em"
                   onChange={(value) =>
                     void navigate({
                       search: (previous) => ({ ...previous, mode: value }),
@@ -211,30 +220,65 @@ function StudyPage() {
                     })
                   }
                 />
-                <ul className="fade-in divide-y rounded-2xl bg-card">
-                  {training.map((set) => (
-                    <li key={set.id}>
-                      <Link
-                        to="/training"
-                        search={{ area, mode, set: set.id }}
-                        preload="intent"
-                        preloadDelay={0}
-                        className={ROW}
-                      >
-                        <StudyIcon />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base leading-snug font-bold wrap-anywhere">
-                            {set.title}
-                          </span>
-                          <span className="mt-0.5 block text-sm text-muted-foreground">
-                            {set.quiz_questions[0]?.count}문항 · {set.source_label}
-                          </span>
-                        </span>
-                        <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                {mode !== "all" && counts.isPending ? (
+                  <StudyCoursesBones />
+                ) : mode !== "all" && counts.isError && !counts.data ? (
+                  <div role="status" className="rounded-2xl bg-card p-4">
+                    <p className="text-15">유형별 문항 수를 불러오지 못했어요.</p>
+                    <Button
+                      className="mt-2"
+                      variant="outline"
+                      pending={counts.isFetching}
+                      onClick={() => void counts.refetch()}
+                    >
+                      다시 시도
+                    </Button>
+                  </div>
+                ) : filtered.length ? (
+                  <>
+                    <p role="status" className="px-1 text-sm leading-relaxed text-muted-foreground">
+                      {filtered.length}개 문제집 ·{" "}
+                      {filtered.reduce((sum, set) => sum + set.count, 0)}문항
+                      {mode === "short_answer" || mode === "essay"
+                        ? " · 모범답안을 보고 직접 채점해요."
+                        : null}
+                    </p>
+                    <ul className="fade-in divide-y rounded-2xl bg-card">
+                      {filtered.map((set) => (
+                        <li key={set.id}>
+                          <Link
+                            to="/training"
+                            search={{ area, mode, set: set.id }}
+                            preload="intent"
+                            preloadDelay={0}
+                            className={ROW}
+                          >
+                            <StudyIcon />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-base leading-snug font-bold wrap-anywhere">
+                                {set.title}
+                              </span>
+                              <span className="mt-0.5 block text-sm text-muted-foreground">
+                                {set.count}문항 · {set.source_label}
+                              </span>
+                            </span>
+                            <ChevronRight
+                              className="size-5 shrink-0 text-faint"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p
+                    role="status"
+                    className="rounded-2xl bg-card p-5 text-sm text-muted-foreground"
+                  >
+                    검색어나 문제 유형을 바꿔 보세요. 일치하는 문제가 없어요.
+                  </p>
+                )}
               </>
             ) : (
               <EmptyStudy searching={!!keyword} />
