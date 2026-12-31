@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { getSupabase } from "./supabase";
 import collections from "./quiz-collections.json";
+import { bundleQuestions, trainingBundle, type TrainingQuestion } from "./training-study";
 
 export const isQuizCollection = (id: string) => collections.some((c) => c.id === id);
 
@@ -115,10 +116,58 @@ export async function loadQuizQuestions(
   return z.array(quizQuestionSchema).parse(data ?? []);
 }
 
+const trainingQuestionSchema = quizQuestionSchema.and(
+  z.object({
+    duplicate_of: z.string().uuid().nullable(),
+    quiz_sets: z.object({ title: z.string(), category: z.enum(["exam", "practice"]) }),
+  }),
+);
+const byTitle = new Intl.Collator("ko", { numeric: true }).compare;
+
+async function loadTrainingQuestions(
+  subject: string,
+  signal: AbortSignal,
+): Promise<TrainingQuestion[]> {
+  const client = getSupabase();
+  if (!client) throw new Error("서버 연결을 확인해 주세요.");
+  const rows: z.infer<typeof trainingQuestionSchema>[] = [];
+  for (let start = 0; ; start += COLLECTION_PAGE_SIZE) {
+    const { data, error } = await client
+      .from("quiz_questions")
+      .select(`${QUESTION_COLUMNS},duplicate_of,quiz_sets!inner(title,category)`)
+      .eq("quiz_sets.subject", subject)
+      .eq("quiz_sets.status", "published")
+      .order("id")
+      .range(start, start + COLLECTION_PAGE_SIZE - 1)
+      .abortSignal(signal);
+    if (error) throw error;
+    const page = z.array(trainingQuestionSchema).parse(data);
+    rows.push(...page);
+    if (page.length < COLLECTION_PAGE_SIZE) break;
+  }
+  return rows
+    .sort((a, b) => byTitle(a.quiz_sets.title, b.quiz_sets.title) || a.question_no - b.question_no)
+    .map(({ quiz_sets, ...question }) => ({ ...question, category: quiz_sets.category }));
+}
+
+/** 과목 하나의 문제를 한 번에 받아 개수 표시와 총문제·기출·연습문제 풀기에 같이 쓴다. */
+export function trainingQuestionsQuery(subject: string) {
+  return queryOptions({
+    queryKey: ["training-questions", subject],
+    queryFn: ({ signal }) => loadTrainingQuestions(subject, signal),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function quizQuestionsQuery(setId: string, mode: QuizMode = "all") {
   return queryOptions({
     queryKey: ["quiz-questions", setId, mode],
-    queryFn: ({ signal }) => loadQuizQuestions(setId, mode, signal),
+    queryFn: async ({ client, signal }) => {
+      const bundle = trainingBundle(setId);
+      if (!bundle) return loadQuizQuestions(setId, mode, signal);
+      const questions = await client.fetchQuery(trainingQuestionsQuery(bundle.subject));
+      return bundleQuestions(questions, bundle.kind, mode);
+    },
     staleTime: 5 * 60_000,
   });
 }
@@ -126,6 +175,7 @@ export function quizQuestionsQuery(setId: string, mode: QuizMode = "all") {
 const catalogSchema = countedQuizSetSchema.extend({
   cert_id: z.string().nullable(),
   area: z.enum(["certification", "training"]),
+  subject: z.string().nullable(),
 });
 
 async function loadStudyCatalog() {
@@ -133,7 +183,7 @@ async function loadStudyCatalog() {
   if (!client) throw new Error("서버에 연결할 수 없어요.");
   const { data, error } = await client
     .from("quiz_sets")
-    .select("id,title,exam_year,source_label,cert_id,area,quiz_questions(count)")
+    .select("id,title,exam_year,source_label,cert_id,area,subject,quiz_questions(count)")
     .eq("status", "published")
     .order("title");
   if (error) throw error;
@@ -152,31 +202,6 @@ export const availableStudyQuery = {
   select: (sets: Awaited<ReturnType<typeof loadStudyCatalog>>) =>
     sets.filter((set) => (set.quiz_questions[0]?.count ?? 0) > 0),
 };
-
-// 선택한 유형의 개수만 받는다. 문제 본문과 정답은 문제집을 열 때 불러온다.
-export function trainingCountsQuery(mode: QuizMode) {
-  return queryOptions({
-    queryKey: ["training-counts", mode],
-    queryFn: async ({ signal }) => {
-      const client = getSupabase();
-      if (!client) throw new Error("서버에 연결할 수 없어요.");
-      const { data, error } = await client
-        .from("quiz_sets")
-        .select("id,quiz_questions(count)")
-        .eq("area", "training")
-        .eq("status", "published")
-        .eq("quiz_questions.question_kind", mode)
-        .abortSignal(signal);
-      if (error) throw error;
-      const rows = z
-        .array(countedQuizSetSchema.pick({ id: true, quiz_questions: true }))
-        .parse(data);
-      return Object.fromEntries(rows.map((row) => [row.id, row.quiz_questions[0]?.count ?? 0]));
-    },
-    enabled: mode !== "all",
-    staleTime: 2 * 60_000,
-  });
-}
 
 export function certificationStudyQuery(certId: string) {
   return {

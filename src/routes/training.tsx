@@ -5,35 +5,56 @@ import { useState } from "react";
 import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
 import { PageHeader } from "@/components/PageHeader";
+import { COMBINED_QUIZ_LINK, CombinedQuizLabel } from "@/components/QuizLibraryControls";
 import { QuizSession } from "@/components/QuizSession";
 import { Segmented } from "@/components/Segmented";
-import { STUDY_NOTE, StudyCoursesBones, StudySkeleton } from "@/components/Skeletons";
+import {
+  STUDY_NOTE,
+  StudyCoursesBones,
+  StudySkeleton,
+  TrainingBones,
+} from "@/components/Skeletons";
 import { Button } from "@/components/ui/button";
 import { leaveTo } from "@/lib/app-history";
 import { getCert } from "@/lib/catalog";
-import { availableStudyQuery, quizModeSchema, trainingCountsQuery } from "@/lib/quiz";
+import { availableStudyQuery, quizModeSchema, trainingQuestionsQuery } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { studyIssuers } from "@/lib/study-issuers";
 import { prefetchStudySession } from "@/lib/study-prefetch";
+import {
+  bundleQuestions,
+  subjectBundles,
+  TRAINING_SUBJECTS,
+  trainingBundle,
+} from "@/lib/training-study";
 
 export const Route = createFileRoute("/training")({
   validateSearch: z.object({
     area: z.enum(["certification", "training"]).default("certification").catch("certification"),
+    // 통신연수 과목. 비어 있으면 문제가 있는 첫 과목을 연다
+    subject: z
+      .enum(["", ...TRAINING_SUBJECTS.map(([id]) => id)])
+      .default("")
+      .catch(""),
     set: z.string().default("").catch(""),
     mode: quizModeSchema.default("all").catch("all"),
     // 문제를 푸는 중 (src/routes/quiz.tsx와 같다)
     play: z.boolean().default(false).catch(false),
   }),
   search: {
-    middlewares: [stripSearchParams({ area: "certification", set: "", mode: "all", play: false })],
+    middlewares: [
+      stripSearchParams({ area: "certification", subject: "", set: "", mode: "all", play: false }),
+    ],
   },
   headers: sharedHtml,
-  loaderDeps: ({ search }) => ({ set: search.set, mode: search.mode }),
+  loaderDeps: ({ search }) => ({ subject: search.subject, set: search.set, mode: search.mode }),
   loader: ({ context, deps, cause }) => {
     if (typeof window === "undefined" || cause === "stay") return;
     void context.queryClient.prefetchQuery(availableStudyQuery);
     if (deps.set) prefetchStudySession(context.queryClient, deps.set, deps.mode);
+    else if (deps.subject)
+      void context.queryClient.prefetchQuery(trainingQuestionsQuery(deps.subject));
   },
   head: () => pageHead("학습", "준비된 자격증·통신연수 문제를 한곳에서 공부하세요."),
   pendingComponent: StudySkeleton,
@@ -56,34 +77,45 @@ const ROW =
   "press-row flex min-h-18 items-center gap-3 px-4 py-3 first:rounded-t-2xl last:rounded-b-2xl";
 
 function StudyPage() {
-  const { area, set: selectedId, mode, play } = Route.useSearch();
+  const { area, subject: chosen, set: selectedId, mode, play } = Route.useSearch();
   const navigate = Route.useNavigate();
   const router = useRouter();
   const query = useQuery(availableStudyQuery);
   const [search, setSearch] = useState("");
   const keyword = search.trim().toLocaleLowerCase();
   const sets = query.data ?? [];
-  const selected =
-    area === "training"
-      ? sets.find((set) => set.area === "training" && set.id === selectedId)
-      : undefined;
-  const counts = useQuery(trainingCountsQuery(area === "training" && !selected ? mode : "all"));
+  const ready = new Set(sets.map((set) => set.subject));
+  const selected = area === "training" ? trainingBundle(selectedId) : undefined;
+  const subject =
+    selected?.subject ?? (chosen || (TRAINING_SUBJECTS.find(([id]) => ready.has(id))?.[0] ?? ""));
+  const questions = useQuery({
+    ...trainingQuestionsQuery(subject),
+    enabled: area === "training" && ready.has(subject),
+  });
+  const modeName = MODES.find(([id]) => id === mode)?.[1];
 
   if (selected) {
-    const list = { to: "/training", search: { area, mode } } as const;
-    const dashboard = { to: "/training", search: { area, mode, set: selected.id } } as const;
+    const place = { area, subject: selected.subject, mode } as const;
+    const list = { to: "/training", search: place } as const;
+    const dashboard = { to: "/training", search: { ...place, set: selected.id } } as const;
     return (
       <main>
         {play ? null : (
           <PageHeader
-            title={selected.title}
-            back={<BackLink {...list} replace label="연수 자료 목록으로" />}
+            title={selected.subjectName}
+            description={mode === "all" ? selected.name : `${selected.name} · ${modeName}`}
+            back={<BackLink {...list} replace label="통신연수 목록으로" />}
           />
         )}
         <div className="px-4">
           <QuizSession
             key={selected.id + mode}
-            set={selected}
+            set={{
+              id: selected.id,
+              title: `${selected.subjectName} ${selected.name}`,
+              exam_year: null,
+              source_label: "교재 기준 · 문제마다 해설 끝에 적혀 있어요",
+            }}
             mode={mode}
             playing={play}
             onPlayingChange={(playing) => {
@@ -116,12 +148,14 @@ function StudyPage() {
         .reduce((sum, s) => sum + (s.quiz_questions[0]?.count ?? 0), 0),
     }))
     .filter(({ name }) => name.toLocaleLowerCase().includes(keyword));
-  const training = sets.filter((s) => s.area === "training");
-  const filtered = training.flatMap((set) => {
-    const count = mode === "all" ? set.quiz_questions[0]?.count : counts.data?.[set.id];
-    const matches = (set.title + " " + set.source_label).toLocaleLowerCase().includes(keyword);
-    return count && matches ? [{ ...set, count }] : [];
-  });
+  const subjectName = TRAINING_SUBJECTS.find(([id]) => id === subject)?.[1] ?? "통신연수";
+  const [combined, ...bundles] = subjectBundles(subject)
+    .map(({ id, kind, name }) => ({
+      id,
+      name,
+      count: bundleQuestions(questions.data ?? [], kind, mode).length,
+    }))
+    .filter(({ count }) => count > 0);
 
   return (
     <main>
@@ -136,31 +170,49 @@ function StudyPage() {
             void navigate({ search: { area: value, mode }, replace: true, resetScroll: false });
           }}
         />
-        <label className="relative my-3 block">
-          <span className="sr-only">학습 자료 검색</span>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing)
-                event.currentTarget.blur();
-            }}
-            placeholder={
-              area === "certification" ? "공부할 자격증 검색" : "연수 자료 이름이나 출처 검색"
+        {area === "training" ? (
+          <Segmented
+            label="과목"
+            className="my-3"
+            value={subject}
+            options={TRAINING_SUBJECTS}
+            onChange={(value) =>
+              void navigate({
+                search: (previous) => ({ ...previous, subject: value }),
+                replace: true,
+                resetScroll: false,
+              })
             }
-            className="min-h-12 w-full rounded-xl bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
           />
-        </label>
+        ) : (
+          <label className="relative my-3 block">
+            <span className="sr-only">학습 자료 검색</span>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                  event.currentTarget.blur();
+              }}
+              placeholder="공부할 자격증 검색"
+              className="min-h-12 w-full rounded-xl bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+            />
+          </label>
+        )}
 
         {query.isPending ? (
-          <StudyCoursesBones />
+          area === "training" ? (
+            <TrainingBones />
+          ) : (
+            <StudyCoursesBones />
+          )
         ) : query.isError && !query.data ? (
           <div role="status" className="rounded-2xl bg-card p-5">
             <p className="text-15">자료를 불러오지 못했어요.</p>
@@ -185,103 +237,97 @@ function StudyPage() {
                     preloadDelay={0}
                     className={ROW}
                   >
-                    <StudyIcon />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base leading-snug font-bold wrap-anywhere">
-                        {name}
-                        {id === "linux-2" ? " · 1차" : ""}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-muted-foreground">
-                        {count.toLocaleString("ko-KR")}문항 · 해설과 오답 재도전
-                      </span>
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
+                    <StudyRow name={id === "linux-2" ? `${name} · 1차` : name} count={count} />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyStudy searching={!!keyword} />
+            <EmptyStudy
+              title={keyword ? "검색 결과가 없어요" : "공개된 학습 자료가 아직 없어요"}
+              note={keyword ? "다른 이름으로 찾아보세요." : "문제가 등록되면 여기에 보여요."}
+            />
           )
         ) : (
           <div className="space-y-3">
-            {training.length ? (
+            {!ready.has(subject) ? (
+              <EmptyStudy
+                title={`${subjectName} 문제를 준비하고 있어요`}
+                note="문제가 등록되면 여기서 풀어볼 수 있어요."
+              />
+            ) : questions.isPending ? (
+              <TrainingBones />
+            ) : questions.isError && !questions.data ? (
+              <div role="status" className="rounded-2xl bg-card p-5">
+                <p className="text-15">문제를 불러오지 못했어요.</p>
+                <Button
+                  className="mt-3"
+                  variant="outline"
+                  pending={questions.isFetching}
+                  onClick={() => void questions.refetch()}
+                >
+                  다시 시도
+                </Button>
+              </div>
+            ) : (
               <>
-                <Segmented
-                  label="문제 유형"
-                  value={mode}
-                  options={MODES}
-                  minWidth="3.6em"
-                  onChange={(value) =>
-                    void navigate({
-                      search: (previous) => ({ ...previous, mode: value }),
-                      replace: true,
-                      resetScroll: false,
-                    })
-                  }
-                />
-                {mode !== "all" && counts.isPending ? (
-                  <StudyCoursesBones />
-                ) : mode !== "all" && counts.isError && !counts.data ? (
-                  <div role="status" className="rounded-2xl bg-card p-4">
-                    <p className="text-15">유형별 문항 수를 불러오지 못했어요.</p>
-                    <Button
-                      className="mt-2"
-                      variant="outline"
-                      pending={counts.isFetching}
-                      onClick={() => void counts.refetch()}
-                    >
-                      다시 시도
-                    </Button>
-                  </div>
-                ) : filtered.length ? (
-                  <>
-                    <p role="status" className="px-1 text-sm leading-relaxed text-muted-foreground">
-                      {filtered.length}개 문제집 ·{" "}
-                      {filtered.reduce((sum, set) => sum + set.count, 0)}문항
-                      {mode === "short_answer" || mode === "essay"
-                        ? " · 모범답안을 보고 직접 채점해요."
-                        : null}
-                    </p>
-                    <ul className="fade-in divide-y rounded-2xl bg-card">
-                      {filtered.map((set) => (
-                        <li key={set.id}>
-                          <Link
-                            to="/training"
-                            search={{ area, mode, set: set.id }}
-                            preload="intent"
-                            preloadDelay={0}
-                            className={ROW}
-                          >
-                            <StudyIcon />
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-base leading-snug font-bold wrap-anywhere">
-                                {set.title}
-                              </span>
-                              <span className="mt-0.5 block text-sm text-muted-foreground">
-                                {set.count}문항 · {set.source_label}
-                              </span>
-                            </span>
-                            <ChevronRight
-                              className="size-5 shrink-0 text-faint"
-                              aria-hidden="true"
-                            />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                {combined ? (
+                  <Link
+                    to="/training"
+                    search={{ area, subject, mode, set: combined.id }}
+                    preload="intent"
+                    preloadDelay={0}
+                    className={COMBINED_QUIZ_LINK}
+                  >
+                    <CombinedQuizLabel label={`${combined.name} 풀기`} count={combined.count} />
+                  </Link>
                 ) : (
                   <p
                     role="status"
-                    className="rounded-2xl bg-card p-5 text-sm text-muted-foreground"
+                    className="rounded-2xl bg-card p-5 text-15 text-muted-foreground"
                   >
-                    검색어나 문제 유형을 바꿔 보세요. 일치하는 문제가 없어요.
+                    {subjectName}에는 {modeName} 문제가 없어요.
                   </p>
                 )}
+                {bundles.length ? (
+                  <ul className="fade-in divide-y rounded-2xl bg-card">
+                    {bundles.map(({ id, name, count }) => (
+                      <li key={id}>
+                        <Link
+                          to="/training"
+                          search={{ area, subject, mode, set: id }}
+                          preload="intent"
+                          preloadDelay={0}
+                          className={ROW}
+                        >
+                          <StudyRow name={name} count={count} />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="space-y-2 pt-2 pb-1">
+                  <h2 className="px-1 text-sm font-semibold text-muted-foreground">문제 유형</h2>
+                  <Segmented
+                    label="문제 유형"
+                    value={mode}
+                    options={MODES}
+                    minWidth="3.6em"
+                    onChange={(value) =>
+                      void navigate({
+                        search: (previous) => ({ ...previous, mode: value }),
+                        replace: true,
+                        resetScroll: false,
+                      })
+                    }
+                  />
+                  {mode === "short_answer" || mode === "essay" ? (
+                    <p className="px-1 text-sm text-muted-foreground">
+                      모범답안을 보고 직접 채점해요.
+                    </p>
+                  ) : null}
+                </div>
               </>
-            ) : (
-              <EmptyStudy searching={!!keyword} />
             )}
             <Link
               to="/"
@@ -300,14 +346,23 @@ function StudyPage() {
   );
 }
 
-function StudyIcon() {
+function StudyRow({ name, count }: { name: string; count: number }) {
   return (
-    <span
-      aria-hidden="true"
-      className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
-    >
-      <BookOpen className="size-5" />
-    </span>
+    <>
+      <span
+        aria-hidden="true"
+        className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
+      >
+        <BookOpen className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base leading-snug font-bold wrap-anywhere">{name}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">
+          {count.toLocaleString("ko-KR")}문항 · 해설과 오답 재도전
+        </span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
+    </>
   );
 }
 
@@ -370,16 +425,12 @@ function Note({ children }: { children: string }) {
   return <p className="text-xs leading-relaxed text-muted-foreground">{children}</p>;
 }
 
-function EmptyStudy({ searching }: { searching: boolean }) {
+function EmptyStudy({ title, note }: { title: string; note: string }) {
   return (
     <div className="rounded-2xl bg-card px-5 py-9 text-center">
       <BookOpen className="mx-auto mb-3 size-8 text-faint" aria-hidden="true" />
-      <h3 className="font-bold">
-        {searching ? "검색 결과가 없어요" : "공개된 학습 자료가 아직 없어요"}
-      </h3>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        {searching ? "다른 이름으로 찾아보세요." : "문제가 등록되면 여기에 보여요."}
-      </p>
+      <h3 className="font-bold">{title}</h3>
+      <p className="mt-1.5 text-sm text-muted-foreground">{note}</p>
     </div>
   );
 }
