@@ -9,6 +9,14 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* 지니's plan의 제목 글꼴. "지니's plan 캠프 정상 등산완료 0~9"만 담은 2KB 조각이라 CSS에 같이 실린다.
+   다른 글자는 앱 글꼴로 나온다. 글자를 더 쓰려면 Do Hyeon에서 다시 잘라 온다 (라이선스는 글꼴 파일 옆) */
+@font-face {
+  font-family: "Genie Title";
+  src: url("./assets/fonts/genie-title.woff2") format("woff2");
+  font-display: swap;
+}
+
 /* 다크 모드는 기기 설정을 따른다. 앱 안에 켜고 끄는 버튼은 두지 않는다. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
@@ -74,6 +82,20 @@
   --brand-green: rgb(52 179 91);
   --brand-blue: rgb(0 117 187);
   --brand-gold: rgb(255 193 14);
+
+  /* 지니's plan 등산로 그림. 1~5는 위(정상)에서 아래(출발)로 가는 언덕, shade는 나무와 길 그림자.
+     글자는 sky와 far 위에만 얹는다 */
+  --trail-sky: oklch(0.413 0.099 245.2); /* #0A4F7D */
+  --trail-far: oklch(0.47 0.079 183.1); /* #11695F */
+  --trail-mid: oklch(0.559 0.133 153.6); /* #1B8A4E */
+  --trail-1: oklch(0.678 0.167 149.4); /* #34B35B */
+  --trail-2: oklch(0.733 0.142 152.6); /* #57C27C */
+  --trail-3: oklch(0.787 0.113 153.7); /* #7DCF98 */
+  --trail-4: oklch(0.849 0.077 155.5); /* #A5DDB8 */
+  --trail-5: oklch(0.913 0.041 157.7); /* #CDEBD8 */
+  --trail-shade: oklch(0.416 0.097 155.4); /* #0B5B34 */
+  --trail-road: oklch(1 0 0); /* #FFFFFF */
+  --trail-road-dot: oklch(0.791 0.082 156.2); /* #8FCBA5 */
 
   --chart-1: var(--brand-green);
   --chart-2: var(--brand-blue);
@@ -153,6 +175,19 @@
     --destructive-foreground: oklch(0.238 0.072 29.8); /* #3A0D08 */
     --destructive-fill: oklch(0.549 0.189 27.2); /* #C8302C */
     --destructive-weak: oklch(0.279 0.042 24.7); /* #3B201E */
+
+    /* 지니's plan 등산로 그림: 밤 산 */
+    --trail-sky: oklch(0.294 0.062 244.4); /* #0B2F49 */
+    --trail-far: oklch(0.352 0.054 187.6); /* #0F4440 */
+    --trail-mid: oklch(0.391 0.082 156); /* #155232 */
+    --trail-1: oklch(0.469 0.106 152.6); /* #1D6B3C */
+    --trail-2: oklch(0.43 0.092 154.4); /* #1B5E38 */
+    --trail-3: oklch(0.383 0.076 156.3); /* #194F32 */
+    --trail-4: oklch(0.342 0.062 158.2); /* #17422C */
+    --trail-5: oklch(0.3 0.047 161.2); /* #153526 */
+    --trail-shade: oklch(0.184 0.034 159.2); /* #04170D */
+    --trail-road: oklch(0.865 0.025 156.7); /* #C6D8CC */
+    --trail-road-dot: oklch(0.594 0.062 157.4); /* #5F8A70 */
   }
 }
 
@@ -240,6 +275,17 @@
   --color-brand-gold-soft: var(--brand-gold-soft);
   --color-brand-gold-ink: var(--brand-gold-ink);
   --color-on-gold: var(--on-gold);
+  --color-trail-sky: var(--trail-sky);
+  --color-trail-far: var(--trail-far);
+  --color-trail-mid: var(--trail-mid);
+  --color-trail-1: var(--trail-1);
+  --color-trail-2: var(--trail-2);
+  --color-trail-3: var(--trail-3);
+  --color-trail-4: var(--trail-4);
+  --color-trail-5: var(--trail-5);
+  --color-trail-shade: var(--trail-shade);
+  --color-trail-road: var(--trail-road);
+  --color-trail-road-dot: var(--trail-road-dot);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -254,6 +300,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --font-sans: var(--font-app);
+  --font-title: "Genie Title", var(--font-app);
 
   /* 글자: 사람이 글자를 키우면 같이 커진다 (작은 글자는 2배까지, 큰 숫자는 덜) */
   --text-xs: clamp(11px, calc(12rem / var(--rem)), 24px);

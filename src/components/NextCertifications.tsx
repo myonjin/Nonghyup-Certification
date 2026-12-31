@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, CalendarDays, ChevronDown, Star } from "lucide-react";
 import { useState } from "react";
 import { GainBadge } from "./GainBadge";
+import { GeniePlan } from "./GeniePlan";
 import { Segmented } from "./Segmented";
 import { Loading, RowBones } from "./Skeletons";
 import { Button } from "./ui/button";
@@ -24,6 +25,7 @@ type Props = {
   error: boolean;
   onRetry: () => void;
   onAdd: (certId: string) => void;
+  onAddMany: (certIds: string[]) => void;
 };
 
 const TIER_OPTIONS = [
@@ -107,6 +109,7 @@ export function NextCertifications({
   error,
   onRetry,
   onAdd,
+  onAddMany,
 }: Props) {
   const [tier, setTier] = useState<0 | 0.5 | 1>(0);
   const [includeConditional, setIncludeConditional] = useState(false);
@@ -130,6 +133,14 @@ export function NextCertifications({
           0.5·1점 자격을 준비 부담이 낮은 순서로 골랐어요.
         </p>
       </div>
+      <GeniePlan
+        ownedIds={ownedIds}
+        wishlistIds={wishlistIds}
+        loading={loading}
+        error={error}
+        onRetry={onRetry}
+        onAdd={onAddMany}
+      />
       <div className="rounded-2xl bg-card px-5 pt-5 pb-2">
         {loading ? (
           <Loading label="보유 자격에 맞는 추천">
