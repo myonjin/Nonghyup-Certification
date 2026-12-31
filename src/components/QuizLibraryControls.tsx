@@ -2,6 +2,32 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Play } from "lucide-react";
 import type { CountedQuizSet } from "@/lib/quiz";
 
+/** 문제를 모두 모아 푸는 큰 버튼. 자격증과 통신연수가 같은 모양을 쓴다. */
+export const COMBINED_QUIZ_LINK =
+  "press flex min-h-20 w-full items-center gap-4 rounded-2xl bg-primary-fill px-5 py-4 text-on-fill [--press:0.985]";
+
+export function CombinedQuizLabel({
+  label,
+  context,
+  count,
+}: {
+  label: string;
+  context?: string | undefined;
+  count: number;
+}) {
+  return (
+    <>
+      <Play className="size-6 shrink-0 fill-current" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        {context ? <span className="block text-sm">{context}</span> : null}
+        <span className="block text-17 font-extrabold">{label}</span>
+        <span className="block text-sm">총 {count.toLocaleString("ko-KR")}문항</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+    </>
+  );
+}
+
 // 누르는 순간 문제를 받기 시작한다(preload="intent"). 화면이 넘어가는 동안 거의 다 받아진다.
 export function CombinedQuizLink({
   certId,
@@ -20,15 +46,9 @@ export function CombinedQuizLink({
       search={{ cert: certId, set: set.id }}
       preload="intent"
       preloadDelay={0}
-      className="press flex min-h-20 w-full items-center gap-4 rounded-2xl bg-primary-fill px-5 py-4 text-on-fill [--press:0.985]"
+      className={COMBINED_QUIZ_LINK}
     >
-      <Play className="size-6 shrink-0 fill-current" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        {context ? <span className="block text-sm">{context}</span> : null}
-        <span className="block text-17 font-extrabold">{label}</span>
-        <span className="block text-sm">총 {set.count.toLocaleString("ko-KR")}문항</span>
-      </span>
-      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+      <CombinedQuizLabel label={label} context={context} count={set.count} />
     </Link>
   );
 }

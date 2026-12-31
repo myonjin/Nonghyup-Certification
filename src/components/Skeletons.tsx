@@ -166,6 +166,16 @@ export function StudyCoursesBones() {
   );
 }
 
+/** 통신연수 과목 안: 총문제 버튼, 기출과 연습문제 */
+export function TrainingBones() {
+  return (
+    <Loading label="통신연수 문제">
+      <Bone className="h-20 w-full rounded-2xl" />
+      <RowBones rows={2} className="mt-3" />
+    </Loading>
+  );
+}
+
 export function StudySkeleton() {
   return (
     <Screen title="학습" description={STUDY_NOTE}>
