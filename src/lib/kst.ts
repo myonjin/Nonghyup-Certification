@@ -62,6 +62,11 @@ export function weekdayOf(year: number, month: number, day: number): number {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
+/** 그날까지 남은 날 수. 오늘이면 0, 지난 날이면 음수. 날짜만 적은 글자는 UTC로 읽혀서 시간대에 밀리지 않는다. */
+export function daysUntil(iso: string, todayIso: string): number {
+  return Math.round((Date.parse(iso) - Date.parse(todayIso)) / 86_400_000);
+}
+
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
 export function formatKoreanDate(iso: string): string {
