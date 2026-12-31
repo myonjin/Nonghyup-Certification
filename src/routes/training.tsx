@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { leaveTo } from "@/lib/app-history";
 import { getCert } from "@/lib/catalog";
-import { availableStudyQuery, quizModeSchema, trainingQuestionsQuery } from "@/lib/quiz";
+import { availableStudyQuery, trainingQuestionsQuery } from "@/lib/quiz";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { studyIssuers } from "@/lib/study-issuers";
@@ -25,6 +25,7 @@ import { prefetchStudySession } from "@/lib/study-prefetch";
 import {
   bundleQuestions,
   subjectBundles,
+  TRAINING_KINDS,
   TRAINING_SUBJECTS,
   trainingBundle,
 } from "@/lib/training-study";
@@ -38,7 +39,10 @@ export const Route = createFileRoute("/training")({
       .default("")
       .catch(""),
     set: z.string().default("").catch(""),
-    mode: quizModeSchema.default("all").catch("all"),
+    mode: z
+      .enum(["all", ...TRAINING_KINDS])
+      .default("all")
+      .catch("all"),
     // 문제를 푸는 중 (src/routes/quiz.tsx와 같다)
     play: z.boolean().default(false).catch(false),
   }),
@@ -69,8 +73,6 @@ const MODES = [
   ["all", "전체"],
   ["ox", "OX"],
   ["multiple_choice", "객관식"],
-  ["short_answer", "단답형"],
-  ["essay", "약술형"],
 ] as const;
 
 const ROW =
@@ -312,7 +314,6 @@ function StudyPage() {
                     label="문제 유형"
                     value={mode}
                     options={MODES}
-                    minWidth="3.6em"
                     onChange={(value) =>
                       void navigate({
                         search: (previous) => ({ ...previous, mode: value }),
@@ -321,11 +322,6 @@ function StudyPage() {
                       })
                     }
                   />
-                  {mode === "short_answer" || mode === "essay" ? (
-                    <p className="px-1 text-sm text-muted-foreground">
-                      모범답안을 보고 직접 채점해요.
-                    </p>
-                  ) : null}
                 </div>
               </>
             )}

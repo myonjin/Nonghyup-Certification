@@ -2,7 +2,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { getSupabase } from "./supabase";
 import collections from "./quiz-collections.json";
-import { bundleQuestions, trainingBundle, type TrainingQuestion } from "./training-study";
+import {
+  bundleQuestions,
+  TRAINING_KINDS,
+  trainingBundle,
+  type TrainingQuestion,
+} from "./training-study";
 
 export const isQuizCollection = (id: string) => collections.some((c) => c.id === id);
 
@@ -137,6 +142,7 @@ async function loadTrainingQuestions(
       .select(`${QUESTION_COLUMNS},duplicate_of,quiz_sets!inner(title,category)`)
       .eq("quiz_sets.subject", subject)
       .eq("quiz_sets.status", "published")
+      .in("question_kind", TRAINING_KINDS)
       .order("id")
       .range(start, start + COLLECTION_PAGE_SIZE - 1)
       .abortSignal(signal);

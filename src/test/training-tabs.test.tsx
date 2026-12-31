@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { subjectBundles } from "@/lib/training-study";
 import { Route as TrainingRoute } from "@/routes/training";
@@ -15,12 +15,6 @@ import { copyOf, fxQuestion, server, trainingSet } from "./fake-study-server";
 
 vi.mock("@/lib/supabase", () => import("./fake-study-server"));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: null, ready: true }) }));
-
-const short = {
-  question_kind: "short_answer",
-  choices: ["맞혔어요", "다시 볼게요"],
-  model_answer: "답",
-};
 
 function open(search: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -54,7 +48,7 @@ beforeEach(() => {
     fxQuestion(1, "외환 1권 · 연습 1장", 1, "practice"),
     fxQuestion(2, "외환 1권 · 평가 모음 A", 1, "exam", copyOf(1)),
     fxQuestion(3, "외환 1권 · 평가 모음 A", 2),
-    fxQuestion(4, "외환 1권 · 평가 모음 A", 3, "exam", short),
+    fxQuestion(4, "외환 1권 · 평가 모음 A", 3, "exam", { question_kind: "multiple_choice" }),
   ];
 });
 
@@ -74,18 +68,27 @@ describe("training by subject", () => {
     fireEvent.click(await screen.findByRole("button", { name: "여신" }));
     expect(await screen.findByText("여신 문제를 준비하고 있어요")).toBeVisible();
     expect(screen.queryByRole("link", { name: /총문제/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "단답형" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "문제 유형" })).not.toBeInTheDocument();
   });
 
-  it("hides a bundle that has no question of the chosen type", async () => {
+  it("offers only OX and 객관식, and hides a bundle that has none of the chosen type", async () => {
     open("?area=training");
-    fireEvent.click(await screen.findByRole("button", { name: "단답형" }));
+    const types = await screen.findByRole("group", { name: "문제 유형" });
+    expect(
+      within(types)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["전체", "OX", "객관식"]);
+    fireEvent.click(within(types).getByRole("button", { name: "객관식" }));
     expect(await screen.findByRole("link", { name: /총문제 풀기.*1문항/ })).toBeVisible();
     expect(screen.getByRole("link", { name: /^기출.*1문항/ })).toBeVisible();
     expect(screen.queryByRole("link", { name: /^연습문제/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "약술형" }));
-    expect(await screen.findByText("외환에는 약술형 문제가 없어요.")).toBeVisible();
-    expect(screen.queryByRole("link", { name: /총문제/ })).not.toBeInTheDocument();
+  });
+
+  it("shows everything when an old link asks for a type that is no longer offered", async () => {
+    open("?area=training&mode=short_answer");
+    expect(await screen.findByRole("link", { name: /총문제 풀기.*3문항/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("opens a bundle under its subject", async () => {

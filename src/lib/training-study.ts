@@ -9,6 +9,9 @@ export const TRAINING_SUBJECTS = [
 ] as const;
 export type TrainingSubject = (typeof TRAINING_SUBJECTS)[number][0];
 
+/** 통신연수에서 푸는 문제 유형. 단답형과 약술형은 DB에 남겨 두고 불러오지 않는다. */
+export const TRAINING_KINDS = ["ox", "multiple_choice"] as const;
+
 const BUNDLES = [
   ["all", "총문제"],
   ["exam", "기출"],
