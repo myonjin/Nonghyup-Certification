@@ -1,4 +1,4 @@
-import type { QuizQuestion } from "./quiz";
+import type { QuizMode, QuizQuestion } from "./quiz";
 import { getSupabase } from "./supabase";
 import {
   emptyStudyState,
@@ -13,7 +13,7 @@ import {
 export type StudyCloudScope = {
   userId: string;
   setId: string;
-  mode: "all" | "ox" | "multiple_choice";
+  mode: QuizMode;
 };
 export type SyncStatus = "local" | "loading" | "saving" | "synced" | "error";
 export type CloudSnapshot = {

@@ -5,9 +5,18 @@ import collections from "./quiz-collections.json";
 
 export const isQuizCollection = (id: string) => collections.some((c) => c.id === id);
 
+const kinds = ["multiple_choice", "ox", "short_answer", "essay"] as const;
+export const quizModeSchema = z.enum(["all", ...kinds]);
+export type QuizMode = z.infer<typeof quizModeSchema>;
+export const SELF_GRADES = ["맞혔어요", "다시 볼게요"] as const;
+export function isWritten(q: { question_kind?: (typeof kinds)[number] | undefined }) {
+  return q.question_kind === "short_answer" || q.question_kind === "essay";
+}
+
 export const quizQuestionSchema = z
   .object({
-    question_kind: z.enum(["multiple_choice", "ox"]).optional(),
+    question_kind: z.enum(kinds).optional(),
+    model_answer: z.string().trim().min(1).nullish(),
     id: z.string().uuid(),
     question_no: z.number().int().positive(),
     prompt: z.string().trim().min(1),
@@ -21,7 +30,18 @@ export const quizQuestionSchema = z
       (q.choices.length === 2 && q.choices[0] === "O" && q.choices[1] === "X"),
     "OX 보기는 O, X 순서여야 해요.",
   )
-  .refine((q) => q.answer_index < q.choices.length, "정답 번호가 보기 범위를 벗어났어요.");
+  .refine((q) => q.answer_index < q.choices.length, "정답 번호가 보기 범위를 벗어났어요.")
+  .refine(
+    (q) =>
+      isWritten(q)
+        ? !!q.model_answer &&
+          !!q.explanation.trim() &&
+          q.answer_index === 0 &&
+          q.choices.length === SELF_GRADES.length &&
+          SELF_GRADES.every((label, i) => q.choices[i] === label)
+        : q.model_answer == null,
+    "단답형과 약술형에는 모범답안, 해설, 자기채점 선택지가 필요해요.",
+  );
 export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
 export const quizSetSchema = z.object({
   id: z.string().uuid(),
@@ -39,9 +59,9 @@ const countedQuizSetSchema = quizSetSchema.extend({
 });
 export type CountedQuizSet = QuizSet & { count: number };
 
-const QUESTION_COLUMNS = "id,question_no,prompt,choices,answer_index,explanation,question_kind";
+const QUESTION_COLUMNS =
+  "id,question_no,prompt,choices,answer_index,explanation,question_kind,model_answer";
 const collectionQuestionSchema = quizQuestionSchema.and(z.object({ set_id: z.string().uuid() }));
-type QuizMode = "all" | "ox" | "multiple_choice";
 const COLLECTION_PAGE_SIZE = 500;
 
 async function loadCollectionQuestions(
@@ -132,6 +152,31 @@ export const availableStudyQuery = {
   select: (sets: Awaited<ReturnType<typeof loadStudyCatalog>>) =>
     sets.filter((set) => (set.quiz_questions[0]?.count ?? 0) > 0),
 };
+
+// 선택한 유형의 개수만 받는다. 문제 본문과 정답은 문제집을 열 때 불러온다.
+export function trainingCountsQuery(mode: QuizMode) {
+  return queryOptions({
+    queryKey: ["training-counts", mode],
+    queryFn: async ({ signal }) => {
+      const client = getSupabase();
+      if (!client) throw new Error("서버에 연결할 수 없어요.");
+      const { data, error } = await client
+        .from("quiz_sets")
+        .select("id,quiz_questions(count)")
+        .eq("area", "training")
+        .eq("status", "published")
+        .eq("quiz_questions.question_kind", mode)
+        .abortSignal(signal);
+      if (error) throw error;
+      const rows = z
+        .array(countedQuizSetSchema.pick({ id: true, quiz_questions: true }))
+        .parse(data);
+      return Object.fromEntries(rows.map((row) => [row.id, row.quiz_questions[0]?.count ?? 0]));
+    },
+    enabled: mode !== "all",
+    staleTime: 2 * 60_000,
+  });
+}
 
 export function certificationStudyQuery(certId: string) {
   return {

@@ -35,8 +35,9 @@ export function Segmented<T extends string | number>({
           key={String(group[0]?.[0])}
           className="grid min-w-0 grow"
           style={{
-            flexBasis: `min(100%, calc(${half} * ${minWidth}))`,
-            gridTemplateColumns: `repeat(${half}, minmax(0, 1fr))`,
+            flexGrow: group.length,
+            flexBasis: `min(100%, calc(${group.length} * ${minWidth}))`,
+            gridTemplateColumns: `repeat(${group.length}, minmax(0, 1fr))`,
           }}
         >
           {group.map(([key, text]) => {
