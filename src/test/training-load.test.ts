@@ -29,6 +29,17 @@ describe("loading a training bundle", () => {
     expect(server.questionRequests).toBe(1);
   });
 
+  it("leaves out short-answer and essay questions", async () => {
+    const written = { choices: ["맞혔어요", "다시 볼게요"], model_answer: "답" };
+    server.questions = [
+      fxQuestion(1, "외환 1권", 1),
+      fxQuestion(2, "외환 1권", 2, "exam", { ...written, question_kind: "short_answer" }),
+      fxQuestion(3, "외환 1권", 3, "exam", { ...written, question_kind: "essay" }),
+      fxQuestion(4, "외환 1권", 4, "exam", { question_kind: "multiple_choice" }),
+    ];
+    expect(await prompts(all!.id)).toEqual(["문제 1", "문제 4"]);
+  });
+
   it("keeps reading when a subject has more questions than one page", async () => {
     server.questions = Array.from({ length: 501 }, (_, i) => fxQuestion(i, "외환 1권", i + 1));
     expect(await prompts(all!.id)).toHaveLength(501);
