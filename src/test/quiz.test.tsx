@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizPlayer } from "@/components/QuizPlayer";
 import { parseStudyState, serializeStudyState } from "@/lib/study-progress";
 import { quizQuestionSchema, quizResult, SELF_GRADES, type QuizQuestion } from "@/lib/quiz";
@@ -57,39 +57,6 @@ describe("quiz foundation", () => {
     expect(screen.queryByRole("button", { name: "결과 보기" })).not.toBeInTheDocument();
     expect(parseStudyState(localStorage.getItem("undo"), [q]).records).toEqual({});
   });
-  it.each([
-    [150, 120, false],
-    [480, 120, true],
-    [600, 900, true],
-  ] as const)("aligns the next button at tap height %i with a %i px answer", (y, height, above) => {
-    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
-    const sizes = vi
-      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
-      .mockImplementation(function (this: HTMLElement) {
-        return this.tagName === "BUTTON" ? 56 : height;
-      });
-    const bounds = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(function (this: HTMLElement) {
-        return { top: this.tagName === "BUTTON" ? 800 : 0, bottom: 56, height: 56 } as DOMRect;
-      });
-    try {
-      render(<QuizPlayer storageKey="tap" questions={questions} onExit={vi.fn()} />);
-      fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
-      fireEvent.click(screen.getByRole("button", { name: "1. 선택 A" }), { clientY: y, detail: 0 });
-      const answer = screen.getByRole("group", { name: "정답 선지" });
-      expect(answer).toHaveTextContent("선택 B");
-      expect(answer.parentElement?.style.order).toBe(above ? "-1" : "");
-      if (height === 900) expect(answer.parentElement?.style.overflowY).toBe("auto");
-      expect(scroll).toHaveBeenCalledWith({ top: 828 - y, behavior: "instant" });
-      fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
-      expect(screen.getByText("테스트 문제 B")).toBeVisible();
-    } finally {
-      scroll.mockRestore();
-      sizes.mockRestore();
-      bounds.mockRestore();
-    }
-  });
   it("shows feedback immediately, lets the selected answer be cleared, and retries only mistakes", () => {
     render(<QuizPlayer storageKey="test-study" questions={questions} onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
@@ -126,6 +93,132 @@ describe("quiz foundation", () => {
     fireEvent.click(screen.getByRole("button", { name: "결과 보기" }));
     expect(screen.getByText("모두 맞혔어요!")).toBeVisible();
     expect(screen.queryByRole("button", { name: /틀린.*다시/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("답을 누른 뒤의 화면", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  type Page = {
+    /** 보기 아래, 답·버튼·해설이 시작하는 자리 */
+    feedback: number;
+    answer: number;
+    explanation: number;
+    tap: number;
+    /** 누르기 전에 이미 내려와 있던 거리 */
+    scrolled?: number;
+  };
+  /**
+   * jsdom은 자리를 계산하지 않는다. 높이 768px 화면에 56px 진행 줄이 붙어 있고, 답·버튼(56px)·해설이 12px 간격으로
+   * 쌓인 뒤 40px 여백으로 끝나는 페이지를 흉내 내서, 보기를 누르면 무엇이 어디에 보이는지 돌려준다.
+   */
+  function tapChoice({ feedback, answer, explanation, tap, scrolled = 0 }: Page) {
+    render(
+      <>
+        <style>{".gap-3 { row-gap: 12px }"}</style>
+        <QuizPlayer storageKey="tap" questions={questions} onExit={vi.fn()} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /전체 새로 풀기/ }));
+
+    let scroll = scrolled;
+    const next = () => screen.getByText("다음 문제");
+    const panel = () => next().nextElementSibling as HTMLElement;
+    const answerShown = () => Math.min(answer, parseFloat(panel().style.maxHeight) || answer);
+    const nextTop = () => feedback + (panel().style.order === "-1" ? answerShown() + 12 : 0);
+    const end = () =>
+      feedback +
+      Math.max(
+        56 + 12 + answerShown() + 12 + explanation,
+        parseFloat(next().parentElement!.style.minHeight) || 0,
+      );
+    const rect = (top: number, bottom: number) =>
+      ({ top, bottom, height: bottom - top }) as DOMRect;
+    vi.stubGlobal("scrollY", scrolled);
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockImplementation(() => end() + 40);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this === next() ? 56 : answerShown();
+    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this === next()) return rect(nextTop() - scroll, nextTop() + 56 - scroll);
+      if (this === next().parentElement) return rect(feedback - scroll, end() - scroll);
+      return rect(0, 56);
+    });
+    vi.spyOn(window, "scrollBy").mockImplementation(((by: ScrollToOptions) => {
+      scroll = Math.max(0, Math.min(scroll + by.top!, end() + 40 - 768));
+    }) as typeof window.scrollBy);
+
+    fireEvent.click(screen.getByRole("button", { name: "1. 선택 A" }), { clientY: tap });
+    return {
+      moved: scroll - scrolled,
+      button: nextTop() + 28 - scroll,
+      answerFirst: panel().style.order === "-1",
+    };
+  }
+
+  it.each<[string, Page, ReturnType<typeof tapChoice>]>([
+    [
+      "문제부터 해설까지 한 화면에 들어오면 그대로 둔다",
+      { feedback: 275, answer: 60, explanation: 232, tap: 207 },
+      { moved: 0, button: 375, answerFirst: true },
+    ],
+    [
+      "해설 카드의 아래 여백만 가려지면 글은 다 보이므로 그대로 둔다",
+      { feedback: 275, answer: 60, explanation: 363, tap: 207 },
+      { moved: 0, button: 375, answerFirst: true },
+    ],
+    [
+      "내려와서 눌렀어도 해설까지 다 보이면 그대로 둔다",
+      { feedback: 700, answer: 60, explanation: 200, tap: 300, scrolled: 300 },
+      { moved: 0, button: 500, answerFirst: true },
+    ],
+    [
+      "해설이 길면 버튼을 누른 자리로 올린다",
+      { feedback: 500, answer: 120, explanation: 900, tap: 480 },
+      { moved: 180, button: 480, answerFirst: true },
+    ],
+    [
+      "누른 자리 위에 답이 들어갈 틈이 없으면 버튼을 먼저 둔다",
+      { feedback: 500, answer: 120, explanation: 900, tap: 150 },
+      { moved: 378, button: 150, answerFirst: false },
+    ],
+    [
+      "답을 위에 두면 해설 아래가 빌 때도 버튼을 먼저 둔다",
+      { feedback: 275, answer: 60, explanation: 443, tap: 203 },
+      { moved: 100, button: 203, answerFirst: false },
+    ],
+    [
+      "누른 자리까지 올리면 해설 아래가 비는 경우에는 해설이 끝나는 데까지만 올린다",
+      { feedback: 275, answer: 60, explanation: 383, tap: 203 },
+      { moved: 42, button: 333, answerFirst: true },
+    ],
+    [
+      "이미 내려온 만큼은 더 올릴 수 없는 것으로 친다",
+      { feedback: 900, answer: 60, explanation: 106, tap: 520, scrolled: 300 },
+      { moved: 108, button: 520, answerFirst: false },
+    ],
+  ])("%s", (_, page, seen) => {
+    expect(tapChoice(page)).toEqual(seen);
+  });
+
+  it("화면보다 긴 정답은 버튼 위에서 처음부터 보이고 그 안에서 스크롤한다", () => {
+    expect(tapChoice({ feedback: 700, answer: 900, explanation: 200, tap: 600 })).toEqual({
+      moved: 644,
+      button: 600,
+      answerFirst: true,
+    });
+    const answer = screen.getByRole("group", { name: "정답 선지" });
+    expect(answer).toHaveTextContent("선택 B");
+    expect(answer.parentElement).toHaveStyle({ maxHeight: "504px", overflowY: "auto" });
+    fireEvent.click(screen.getByRole("button", { name: "다음 문제" }));
+    expect(screen.getByText("테스트 문제 B")).toBeVisible();
   });
 });
 

@@ -116,6 +116,9 @@ export function QuizPlayer({
     }
     wasActive.current = active;
   }, [active, keepsScroll]);
+  // 보기를 누르면 '다음 문제'를 누른 자리로 올려서, 손을 옮기지 않고 넘어가게 한다.
+  // 해설까지 다 보이면 움직이지 않고, 올릴 때도 페이지가 끝나는 데까지만 올린다.
+  // 글이 다 보이는데 화면이 올라가고 아래가 비면 고장 난 것처럼 보인다.
   useLayoutEffect(() => {
     const y = tapY.current;
     tapY.current = null;
@@ -132,32 +135,43 @@ export function QuizPlayer({
     const bottom = viewport
       ? Math.min(viewport.offsetTop + viewport.height, window.innerHeight - (bottomPadding || 0))
       : window.innerHeight - (bottomPadding || 0);
+    const gap = parseFloat(getComputedStyle(container).rowGap) || 0;
+    const overflow = container.getBoundingClientRect().bottom - bottom;
+    // 해설 카드의 아래 여백만 조금 가리는 것은 글이 다 보이므로 그대로 둔다.
+    if (overflow <= gap) {
+      panel.style.order = "-1";
+      return;
+    }
+
     const halfHeight = button.offsetHeight / 2;
     const center = Math.max(top + halfHeight, Math.min(y, bottom - halfHeight));
-    const gap = parseFloat(getComputedStyle(container).rowGap) || 0;
     const spaceAbove = center - halfHeight - gap - top;
     const spaceBelow = bottom - center - halfHeight - gap;
     const panelHeight = panel.offsetHeight;
+    // 버튼을 맨 앞에 뒀을 때 누른 자리까지 남은 거리와, 페이지가 끝날 때까지 올릴 수 있는 거리
+    const toTap = button.getBoundingClientRect().top + halfHeight - center;
+    const reach = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
     // Keep the answer above the thumb and the explanation below it whenever possible.
     // For very long choices, show the beginning of the answer, never just the last line.
     const above =
-      panelHeight <= spaceAbove ||
-      (panelHeight > spaceBelow && spaceAbove > spaceBelow && spaceAbove >= 160);
+      toTap + panelHeight + gap <= reach &&
+      (panelHeight <= spaceAbove ||
+        (panelHeight > spaceBelow && spaceAbove > spaceBelow && spaceAbove >= 160));
+    let distance = toTap;
     if (above) {
       panel.style.order = "-1";
+      distance += Math.min(panelHeight, spaceAbove) + gap;
       if (panelHeight > spaceAbove) {
         panel.style.maxHeight = `${spaceAbove}px`;
         panel.style.overflowY = "auto";
         panel.tabIndex = 0;
         panel.setAttribute("aria-label", "정답 선지 전체 보기 · 위아래로 스크롤");
       }
+    } else if (toTap > reach) {
+      panel.style.order = "-1";
+      distance = overflow + gap;
     }
-
-    // Short OX feedback still needs enough page height to scroll to the tapped position.
-    const offset = above ? Math.min(panelHeight, spaceAbove) + gap : 0;
-    container.style.minHeight = `${Math.ceil(window.innerHeight - center + halfHeight + offset - (bottomPadding || 0))}px`;
-    const rect = button.getBoundingClientRect();
-    window.scrollBy({ top: rect.top + rect.height / 2 - center, behavior: "instant" });
+    window.scrollBy({ top: distance, behavior: "instant" });
   }, [choice, questionId]);
 
   function begin(pool: QuizQuestion[], label: string) {
