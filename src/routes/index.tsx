@@ -148,7 +148,7 @@ function MyLevelPage() {
   const credentials = useCredentials();
   const wishlist = useWishlist();
   const profile = useProfile();
-  const { setWishlisted, addWishes } = useUserMutations();
+  const { setWishlisted } = useUserMutations();
   const requireSignIn = useSignInGate();
   const [dialog, setDialog] = useState<CredentialDialogState | null>(null);
 
@@ -181,14 +181,6 @@ function MyLevelPage() {
           toast.error(friendlyError(error, "퀘스트를 바꾸지 못했어요. 다시 눌러 주세요.")),
       },
     );
-  };
-  const addQuests = (certIds: string[]) => {
-    if (!requireSignIn()) return;
-    addWishes.mutate(certIds, {
-      onSuccess: () => toast.success(`${certIds.length}개를 내 퀘스트에 담았어요.`),
-      onError: (error) =>
-        toast.error(friendlyError(error, "퀘스트에 담지 못했어요. 다시 눌러 주세요.")),
-    });
   };
 
   return (
@@ -442,8 +434,7 @@ function MyLevelPage() {
                 void credentials.refetch();
                 void wishlist.refetch();
               }}
-              onAdd={(certId) => setWish(certId, true)}
-              onAddMany={addQuests}
+              onWish={setWish}
             />
 
             {!credentialsLoading && !credentialsError ? (

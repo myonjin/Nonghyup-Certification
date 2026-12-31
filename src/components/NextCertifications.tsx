@@ -24,8 +24,8 @@ type Props = {
   loading: boolean;
   error: boolean;
   onRetry: () => void;
-  onAdd: (certId: string) => void;
-  onAddMany: (certIds: string[]) => void;
+  /** 퀘스트에 담거나(true) 뺀다(false) */
+  onWish: (certId: string, on: boolean) => void;
 };
 
 const TIER_OPTIONS = [
@@ -41,7 +41,7 @@ function RecommendationCard({
 }: {
   item: CertRecommendation;
   index: number;
-  onAdd: Props["onAdd"];
+  onAdd: () => void;
 }) {
   const { cert, profile, gain } = item;
   return (
@@ -91,7 +91,7 @@ function RecommendationCard({
           type="button"
           variant="secondary"
           className="ml-auto font-bold"
-          onClick={() => onAdd(cert.id)}
+          onClick={onAdd}
           aria-label={`담기 · ${cert.name} 퀘스트에 담기`}
         >
           <Star aria-hidden="true" /> 담기
@@ -108,8 +108,7 @@ export function NextCertifications({
   loading,
   error,
   onRetry,
-  onAdd,
-  onAddMany,
+  onWish,
 }: Props) {
   const [tier, setTier] = useState<0 | 0.5 | 1>(0);
   const [includeConditional, setIncludeConditional] = useState(false);
@@ -139,7 +138,7 @@ export function NextCertifications({
         loading={loading}
         error={error}
         onRetry={onRetry}
-        onAdd={onAddMany}
+        onWish={onWish}
       />
       <div className="rounded-2xl bg-card px-5 pt-5 pb-2">
         {loading ? (
@@ -190,7 +189,12 @@ export function NextCertifications({
             {visible.length ? (
               <ol className="divide-y" aria-label="다음 자격증 추천 목록">
                 {visible.map((item, index) => (
-                  <RecommendationCard key={item.cert.id} item={item} index={index} onAdd={onAdd} />
+                  <RecommendationCard
+                    key={item.cert.id}
+                    item={item}
+                    index={index}
+                    onAdd={() => onWish(item.cert.id, true)}
+                  />
                 ))}
               </ol>
             ) : (

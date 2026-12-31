@@ -38,10 +38,10 @@ type Props = {
   loading: boolean;
   error: boolean;
   onRetry: () => void;
-  onAdd: (certIds: string[]) => void;
+  onWish: (certId: string, on: boolean) => void;
 };
 
-export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onAdd }: Props) {
+export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onWish }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
@@ -96,7 +96,7 @@ export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onAd
             </div>
           </div>
         ) : (
-          <Trail route={genieRoute(ownedIds)} wishlistIds={wishlistIds} onAdd={onAdd} />
+          <Trail route={genieRoute(ownedIds)} wishlistIds={wishlistIds} onWish={onWish} />
         )}
       </div>
     </div>
@@ -106,11 +106,11 @@ export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onAd
 function Trail({
   route: { points, camps, done },
   wishlistIds,
-  onAdd,
+  onWish,
 }: {
   route: GenieRoute;
   wishlistIds: readonly string[];
-  onAdd: Props["onAdd"];
+  onWish: Props["onWish"];
 }) {
   const fromTop = [...camps].reverse();
   // 배율이 정수가 아닌 폰에서는 칸이 맞닿는 곳에 뒤의 색이 한 줄 비친다.
@@ -129,7 +129,7 @@ function Trail({
                 step={camps.length - i}
                 summit={i === 0}
                 wishlistIds={wishlistIds}
-                onAdd={onAdd}
+                onWish={onWish}
               />
             ))}
           </ol>
@@ -157,7 +157,7 @@ function CampRow({
   step,
   summit,
   wishlistIds,
-  onAdd,
+  onWish,
 }: {
   camp: Camp;
   fromTop: number;
@@ -165,11 +165,10 @@ function CampRow({
   step: number;
   summit: boolean;
   wishlistIds: readonly string[];
-  onAdd: Props["onAdd"];
+  onWish: Props["onWish"];
 }) {
   const lane = laneOf(fromTop);
   const now = step === 1;
-  const toAdd = camp.certs.map(({ id }) => id).filter((id) => !wishlistIds.includes(id));
   return (
     <li className={cn("flow-root", HILLS[fromTop])}>
       {fromTop === 0 ? (
@@ -224,53 +223,44 @@ function CampRow({
           </div>
           <div className="px-3.5 pt-2 pb-3">
             <p className="text-sm text-muted-foreground">{camp.reason}</p>
-            <ul className="mt-1">
-              {camp.certs.map((cert) => (
-                <li
-                  key={cert.id}
-                  className="flex min-h-7.5 items-center gap-2 text-sm font-semibold"
-                >
-                  {wishlistIds.includes(cert.id) ? (
-                    <>
+            <ul>
+              {camp.certs.map((cert) => {
+                const wished = wishlistIds.includes(cert.id);
+                return (
+                  <li key={cert.id}>
+                    <button
+                      type="button"
+                      aria-pressed={wished}
+                      onClick={() => onWish(cert.id, !wished)}
+                      className="press-row -mx-2 flex min-h-11 w-[calc(100%+16px)] items-center gap-2 rounded-lg px-2 py-1 text-left text-sm font-semibold"
+                    >
                       <Star
-                        className="size-5 shrink-0 fill-brand-gold text-brand-gold"
+                        className={cn(
+                          "size-5 shrink-0 text-muted-foreground",
+                          wished && "fill-brand-gold text-brand-gold-ink",
+                        )}
                         aria-hidden="true"
                       />
-                      <span className="sr-only">퀘스트에 담음</span>
-                    </>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="size-5 shrink-0 rounded-full border-2 border-input"
-                    />
-                  )}
-                  <span className="min-w-0 wrap-anywhere">
-                    {cert.label}
-                    {cert.note ? (
-                      <span className="block pb-1 text-xs font-medium text-muted-foreground">
-                        {cert.note}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="ml-auto shrink-0 font-medium text-muted-foreground">
-                    {formatPoints(getCert(cert.id)?.points ?? 0)}점
-                  </span>
-                </li>
-              ))}
+                      <span className="min-w-0 flex-1 wrap-anywhere">
+                        {cert.label}
+                        {cert.note ? (
+                          <span className="block text-xs font-medium text-muted-foreground">
+                            {cert.note}
+                          </span>
+                        ) : null}
+                      </span>{" "}
+                      <span className="shrink-0 font-medium text-muted-foreground">
+                        {formatPoints(getCert(cert.id)?.points ?? 0)}점
+                      </span>{" "}
+                      <span className="sr-only">퀘스트에 담기</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
-            {!now ? null : toAdd.length ? (
-              <Button
-                type="button"
-                className="mt-2 w-full text-15 font-bold"
-                onClick={() => onAdd(toAdd)}
-              >
-                이 캠프 {toAdd.length}개 담기
-              </Button>
-            ) : (
-              <p className="mt-2 rounded-lg bg-brand-gold-soft px-3 py-2.5 text-center text-sm font-semibold text-brand-gold-ink">
-                이 캠프는 퀘스트에 다 담았어요
-              </p>
-            )}
+            {now ? (
+              <p className="mt-1 text-xs text-muted-foreground">별을 누르면 내 퀘스트에 담겨요</p>
+            ) : null}
           </div>
         </div>
         <Lane side={lane} step={step} summit={summit && !now} roomy={camp.certs.length > 1} />

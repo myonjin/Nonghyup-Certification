@@ -12,27 +12,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GeniePlan } from "@/components/GeniePlan";
 import { useUserMutations } from "@/lib/user-data";
 
-type Call = { table: string; rows: unknown; options: unknown };
-const { calls, result } = vi.hoisted(() => ({
-  calls: [] as Call[],
-  result: { error: null as { message: string } | null },
-}));
-vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me" }, ready: true }) }));
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
-    from: (table: string) => ({
-      upsert: (rows: unknown, options: unknown) => {
-        calls.push({ table, rows, options });
-        return Promise.resolve(result);
-      },
-    }),
-  }),
-}));
-
 const MINE = ["information-engineer", "sqld", "adsp"];
 
 function show(props: Partial<Parameters<typeof GeniePlan>[0]> = {}) {
-  const onAdd = vi.fn();
+  const onWish = vi.fn();
   const onRetry = vi.fn();
   render(
     <GeniePlan
@@ -41,22 +24,17 @@ function show(props: Partial<Parameters<typeof GeniePlan>[0]> = {}) {
       loading={false}
       error={false}
       onRetry={onRetry}
-      onAdd={onAdd}
+      onWish={onWish}
       {...props}
     />,
   );
-  return { onAdd, onRetry };
+  return { onWish, onRetry };
 }
 const banner = () => screen.getByRole("button", { name: /지니's plan/ });
 const camps = () =>
   within(screen.getByRole("list", { name: "남은 캠프" }))
     .getAllByRole("heading")
     .map((heading) => heading.textContent);
-
-beforeEach(() => {
-  calls.length = 0;
-  result.error = null;
-});
 
 describe("지니's plan 버튼", () => {
   it("처음에는 접혀 있고, 누르면 그 자리에서 펼쳐지고 다시 누르면 접힌다", () => {
@@ -102,21 +80,33 @@ describe("지니's plan 버튼", () => {
   });
 });
 
-describe("지금 오를 캠프를 퀘스트에 담기", () => {
-  it("아직 안 담은 것만 한 번에 담는다", () => {
-    const { onAdd } = show({ wishlistIds: ["computer-2", "cra"] });
+describe("자격마다 별을 눌러 퀘스트에 담기", () => {
+  const star = (label: string) => screen.getByRole("button", { name: `${label} 퀘스트에 담기` });
+
+  it("누른 자격 하나만 담는다. 지금 오를 캠프가 아니어도 담을 수 있다", () => {
+    const { onWish } = show();
     fireEvent.click(banner());
-    const row = screen.getByText("컴활 2급").closest("li")!;
-    expect(row).toHaveTextContent("퀘스트에 담음");
-    fireEvent.click(screen.getByRole("button", { name: "이 캠프 2개 담기" }));
-    expect(onAdd).toHaveBeenCalledWith(["arps", "linux-2"]);
+    expect(star("은퇴설계전문가 0.5점")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(star("은퇴설계전문가 0.5점"));
+    expect(onWish.mock.calls).toEqual([["arps", true]]);
+    fireEvent.click(star("펀드투자권유 1점"));
+    expect(onWish).toHaveBeenLastCalledWith("fund-adviser", true);
   });
 
-  it("다 담았으면 버튼 대신 다 담았다고 알린다", () => {
-    show({ wishlistIds: ["arps", "computer-2", "linux-2"] });
+  it("이미 담은 자격은 별이 채워져 있고, 다시 누르면 뺀다", () => {
+    const { onWish } = show({ wishlistIds: ["computer-2", "cra"] });
     fireEvent.click(banner());
-    expect(screen.queryByRole("button", { name: /담기/ })).not.toBeInTheDocument();
-    expect(screen.getByText("이 캠프는 퀘스트에 다 담았어요")).toBeVisible();
+    expect(star("컴활 2급 0.5점")).toHaveAttribute("aria-pressed", "true");
+    expect(star("리눅스마스터 2급 0.5점")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(star("컴활 2급 0.5점"));
+    expect(onWish.mock.calls).toEqual([["computer-2", false]]);
+  });
+
+  it("한꺼번에 담는 버튼은 없고, 별이 무엇인지 알려 준다", () => {
+    show();
+    fireEvent.click(banner());
+    expect(screen.queryByRole("button", { name: /개 담기/ })).not.toBeInTheDocument();
+    expect(screen.getByText("별을 누르면 내 퀘스트에 담겨요")).toBeVisible();
   });
 });
 
@@ -143,43 +133,5 @@ describe("점수를 모를 때와 다 채웠을 때", () => {
     expect(screen.queryByRole("list", { name: "남은 캠프" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /담기/ })).not.toBeInTheDocument();
     expect(screen.getByText("4개, 10점")).toBeVisible();
-  });
-});
-
-describe("여러 자격을 한 번에 퀘스트로 저장", () => {
-  function open() {
-    const queryClient = new QueryClient();
-    queryClient.setQueryData(["me", "me", "wishlist"], ["cra", "arps"]);
-    const { result: hook } = renderHook(() => useUserMutations(), {
-      wrapper: ({ children }) => (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      ),
-    });
-    return { hook, wishes: () => queryClient.getQueryData(["me", "me", "wishlist"]) };
-  }
-
-  it("요청 하나로 저장하고, 이미 담은 것은 자리를 지킨다", async () => {
-    const { hook, wishes } = open();
-    act(() => hook.current.addWishes.mutate(["arps", "linux-2"]));
-    await waitFor(() => expect(hook.current.addWishes.isSuccess).toBe(true));
-    expect(wishes()).toEqual(["cra", "arps", "linux-2"]);
-    expect(calls).toEqual([
-      {
-        table: "user_wishlist",
-        rows: [
-          { user_id: "me", cert_id: "arps" },
-          { user_id: "me", cert_id: "linux-2" },
-        ],
-        options: { onConflict: "user_id,cert_id", ignoreDuplicates: true },
-      },
-    ]);
-  });
-
-  it("실패하면 이번에 담은 것만 되돌린다", async () => {
-    result.error = { message: "offline" };
-    const { hook, wishes } = open();
-    act(() => hook.current.addWishes.mutate(["arps", "linux-2"]));
-    await waitFor(() => expect(hook.current.addWishes.isError).toBe(true));
-    expect(wishes()).toEqual(["cra", "arps"]);
   });
 });
