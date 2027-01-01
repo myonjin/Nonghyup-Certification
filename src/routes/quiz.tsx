@@ -80,11 +80,14 @@ function QuizPage() {
     );
   }
 
+  // 리눅스마스터에는 기출이 아닌 문제가 섞여 있다.
+  const description = certId === "linux-2" ? "문제와 해설로 공부해요" : "기출과 해설로 공부해요";
+
   return (
     <main>
       <PageHeader
         title={cert?.name ?? "자격증 학습"}
-        description={cert ? "기출과 해설로 공부해요" : undefined}
+        description={cert ? description : undefined}
         back={
           <BackLink
             to="/training"
@@ -140,16 +143,12 @@ function QuizLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[] 
         </p>
       </section>
     );
+  if (certId === "linux-2") return <LinuxLibrary certId={certId} sets={sets} />;
   const combined = sets.filter((set) => isQuizCollection(set.id) && set.count > 0);
   const chapters = sets.filter((set) => !isQuizCollection(set.id));
   const years = [...new Set(chapters.map((set) => set.exam_year))].sort(
     (a, b) => (b ?? 0) - (a ?? 0),
   );
-
-  const isLinux = certId === "linux-2";
-  const concepts = linuxManifest
-    .filter((entry) => entry.title.startsWith("개념 ") || entry.kind === "ox")
-    .flatMap((entry) => chapters.filter((chapter) => chapter.id === entry.id));
 
   return (
     <div className="fade-in space-y-6">
@@ -159,7 +158,7 @@ function QuizLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[] 
             <CombinedQuizLink
               key={set.id}
               certId={certId}
-              label={isLinux ? "총문제 풀기" : "기출 전체 풀기"}
+              label="기출 전체 풀기"
               context={
                 certId === "realtor" || certId === "appraiser"
                   ? set.title.split(" · ", 1)[0]
@@ -170,26 +169,69 @@ function QuizLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[] 
           ))}
         </div>
       ) : null}
-      {isLinux
-        ? concepts.length > 0 && (
-            <QuizChapterGroup certId={certId} label="개념문제 풀기" sets={concepts} open />
-          )
-        : years.length > 0 && (
-            <section aria-labelledby="quiz-years-heading" className="space-y-2.5">
-              <h2 id="quiz-years-heading" className="px-1 text-lg font-extrabold tracking-tight">
-                연도별 문제집
-              </h2>
-              {years.map((year) => (
-                <QuizChapterGroup
-                  key={year ?? "undated"}
-                  certId={certId}
-                  label={year === null ? "기타 문제집" : `${year}년`}
-                  sets={chapters.filter((set) => set.exam_year === year)}
-                  open={years.length === 1}
-                />
-              ))}
-            </section>
-          )}
+      {years.length > 0 && (
+        <section aria-labelledby="quiz-years-heading" className="space-y-2.5">
+          <h2 id="quiz-years-heading" className="px-1 text-lg font-extrabold tracking-tight">
+            연도별 문제집
+          </h2>
+          {years.map((year) => (
+            <QuizChapterGroup
+              key={year ?? "undated"}
+              certId={certId}
+              label={year === null ? "기타 문제집" : `${year}년`}
+              sets={chapters.filter((set) => set.exam_year === year)}
+              open={years.length === 1}
+            />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** 1차와 2차를 따로 치르는 시험이라 문제집도 나눈다. 제목이 "2차 "로 시작하면 2차 문제집이다. */
+function LinuxLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[] }) {
+  const isSecond = ({ title }: CountedQuizSet) => title.startsWith("2차 ");
+  const stages = [
+    {
+      name: "1차 시험",
+      bundle: sets.find((set) => isQuizCollection(set.id) && !isSecond(set)),
+      label: "개념문제 풀기",
+      chapters: linuxManifest
+        .filter((entry) => entry.title.startsWith("개념 ") || entry.kind === "ox")
+        .flatMap((entry) => sets.filter((set) => set.id === entry.id)),
+    },
+    {
+      name: "2차 시험",
+      bundle: sets.find((set) => isQuizCollection(set.id) && isSecond(set)),
+      label: "회차별 문제 풀기",
+      chapters: sets
+        .filter((set) => !isQuizCollection(set.id) && isSecond(set))
+        .map((set) => ({ ...set, title: set.title.replace(/^2차 /, "") })),
+    },
+  ].filter(({ bundle, chapters }) => bundle || chapters.length > 0);
+
+  return (
+    <div className="fade-in space-y-8">
+      {stages.map(({ name, bundle, label, chapters }) => (
+        <section key={name} aria-label={name} className="space-y-2.5">
+          <div className="px-1">
+            <h2 className="text-lg font-extrabold tracking-tight">{name}</h2>
+            {bundle ? (
+              <p className="mt-0.5 text-sm text-muted-foreground">{bundle.source_label}</p>
+            ) : null}
+          </div>
+          {bundle ? <CombinedQuizLink certId={certId} label="총문제 풀기" set={bundle} /> : null}
+          {chapters.length > 0 ? (
+            <QuizChapterGroup
+              certId={certId}
+              label={label}
+              sets={chapters}
+              open={stages.length === 1}
+            />
+          ) : null}
+        </section>
+      ))}
     </div>
   );
 }

@@ -239,7 +239,7 @@ function StudyPage() {
                     preloadDelay={0}
                     className={ROW}
                   >
-                    <StudyRow name={id === "linux-2" ? `${name} · 1차` : name} count={count} />
+                    <StudyRow name={name} count={count} />
                   </Link>
                 </li>
               ))}
