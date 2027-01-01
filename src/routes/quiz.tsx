@@ -21,6 +21,7 @@ import {
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { prefetchStudySession } from "@/lib/study-prefetch";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/quiz")({
   validateSearch: z.object({
@@ -61,7 +62,7 @@ function QuizPage() {
             back={<BackLink {...list} replace label="문제집 목록으로" />}
           />
         )}
-        <div className="px-4">
+        <div className={cn("px-4", play && "pc:pt-4")}>
           <QuizSession
             key={selected.id}
             set={selected}
@@ -100,9 +101,9 @@ function QuizPage() {
       />
       <div className="space-y-6 px-4">
         {!cert ? (
-          <section className="rounded-2xl bg-card p-5">
+          <section className="rounded-2xl bg-card p-5 pc:flex pc:items-center pc:justify-between pc:gap-6">
             <p className="text-15 text-muted-foreground">공부할 자격증을 먼저 골라 주세요.</p>
-            <Button asChild size="touch" className="mt-4 w-full">
+            <Button asChild size="touch" className="mt-4 w-full pc:mt-0 pc:w-auto">
               <Link to="/training">공부할 자격증 보기</Link>
             </Button>
           </section>
@@ -154,7 +155,7 @@ function QuizLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[] 
   return (
     <div className="fade-in space-y-6">
       {combined.length ? (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 pc:grid pc:grid-cols-2 pc:gap-3 pc:space-y-0 pc:*:only:col-span-2">
           {combined.map((set) => (
             <CombinedQuizLink
               key={set.id}
@@ -171,8 +172,14 @@ function QuizLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[] 
         </div>
       ) : null}
       {years.length > 0 && (
-        <section aria-labelledby="quiz-years-heading" className="space-y-2.5">
-          <h2 id="quiz-years-heading" className="px-1 text-lg font-extrabold tracking-tight">
+        <section
+          aria-labelledby="quiz-years-heading"
+          className="space-y-2.5 pc:grid pc:grid-cols-2 pc:items-start pc:gap-3 pc:space-y-0"
+        >
+          <h2
+            id="quiz-years-heading"
+            className="px-1 text-lg font-extrabold tracking-tight pc:col-span-2"
+          >
             연도별 문제집
           </h2>
           {years.map((year) => (
@@ -214,7 +221,12 @@ function LinuxLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[]
   ].filter(({ bundle, chapters }) => bundle || chapters.length > 0);
 
   return (
-    <div className="fade-in space-y-8">
+    <div
+      className={cn(
+        "fade-in space-y-8",
+        stages.length > 1 && "pc:grid pc:grid-cols-2 pc:items-start pc:gap-6 pc:space-y-0",
+      )}
+    >
       {stages.map(({ name, bundle, label, chapters, guide }) => (
         <section key={name} aria-label={name} className="space-y-2.5">
           <div className="px-1">

@@ -62,7 +62,7 @@ function CatalogSearchBar({
 }) {
   // 목록을 내리는 동안 검색과 점수만 위에 남긴다. 분야와 담은 자격은 목록과 함께 올라간다(화면을 덜 가린다).
   return (
-    <div className="bar-material sticky top-0 z-20 -mt-1 px-4 [--bar:var(--background)] pt-[calc(env(safe-area-inset-top,0px)+4px)] pb-2">
+    <div className="bar-material sticky top-0 z-20 -mt-1 px-4 [--bar:var(--background)] pt-[calc(env(safe-area-inset-top,0px)+4px)] pb-2 pc:static pc:mt-0 pc:bg-transparent pc:p-0 pc:backdrop-blur-none">
       <SearchField
         label="자격 검색"
         placeholder="자격 이름 검색"
@@ -100,8 +100,9 @@ function CertificateRow({
   const hasCalendar = CALENDAR_CERT_IDS.has(cert.id);
 
   return (
-    <li className="px-4 py-3">
-      <div className="flex items-start justify-between gap-2">
+    // 넓은 목록에서는 설명 옆에 점수와 링크를 놓아 한 자격이 두 줄에 들어간다
+    <li className="px-4 py-3 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center @2xl:gap-x-8 @2xl:px-5">
+      <div className="flex items-start justify-between gap-2 @2xl:contents">
         <div className="min-w-0">
           <h3 className="text-base leading-snug font-bold wrap-anywhere">{cert.name}</h3>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -115,13 +116,13 @@ function CertificateRow({
         </div>
         {owned ? (
           <span
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground @2xl:justify-self-end"
             aria-hidden="true"
           >
             <Check className="size-4" />
           </span>
         ) : (
-          <div className="-mt-1.5 -mr-2 flex shrink-0 items-center">
+          <div className="-mt-1.5 -mr-2 flex shrink-0 items-center @2xl:mt-0 @2xl:justify-self-end">
             <Button
               type="button"
               variant="ghost"
@@ -151,7 +152,7 @@ function CertificateRow({
 
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{describeCert(cert)}</p>
 
-      <div className="-mb-1 flex min-h-11 flex-wrap items-center gap-x-4">
+      <div className="-mb-1 flex min-h-11 flex-wrap items-center gap-x-4 @2xl:mb-0 @2xl:w-84">
         <GainBadge gain={gain} className="mr-auto px-2 py-0.5 text-xs" />
         {canStudy ? (
           <Link
@@ -220,71 +221,81 @@ function LevelsPage() {
   }
 
   return (
-    <main>
-      <PageHeader title="레벨표" description={LEVELS_NOTE} />
-      <ScoringRules />
-      <CatalogSearchBar search={filters} onChange={updateFilters} />
-
-      <div className="flex gap-2 px-4 pt-1">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">분야</span>
-          <select
-            value={search.cat}
-            onChange={(event) => updateFilters({ cat: event.currentTarget.value })}
-            className="min-h-11 w-full appearance-none rounded-xl bg-card py-1 pr-9 pl-4 text-base font-semibold"
-          >
-            <option value="">모든 분야</option>
-            {CATEGORIES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-faint"
-            aria-hidden="true"
-          />
-        </label>
-        <Button
-          type="button"
-          variant="ghost"
-          aria-pressed={search.saved}
-          className={cn(
-            "bg-card font-bold hover:bg-card",
-            search.saved && "bg-brand-gold-soft text-brand-gold-ink hover:bg-brand-gold-soft",
-          )}
-          onClick={() => updateFilters({ saved: !search.saved })}
-        >
-          <Star aria-hidden="true" className={cn(search.saved && "fill-brand-gold")} />
-          담은 자격
-        </Button>
+    // PC: 왼쪽에 거르는 칸을 붙여 두고 오른쪽에서 목록만 내린다
+    <main className="pc:grid pc:grid-cols-[304px_minmax(0,1fr)] pc:grid-rows-[auto_auto_1fr] pc:items-start pc:gap-x-2">
+      <div className="pc:col-span-2">
+        <PageHeader title="레벨표" description={LEVELS_NOTE} />
       </div>
+      <ScoringRules />
+      {/* 휴대폰에서는 상자를 없앤다(contents). 상자가 있으면 검색 줄이 상자 끝에서 떨어져 나가 위에 붙어 있지 못한다 */}
+      <div className="contents pc:sticky pc:top-[calc(var(--topbar)+24px)] pc:col-start-1 pc:row-span-2 pc:row-start-2 pc:block pc:pl-4">
+        <CatalogSearchBar search={filters} onChange={updateFilters} />
 
-      <div className="mx-5 flex min-h-13 items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="result-count">
-          {waitingForWishlist ? (
-            "담은 자격을 불러오는 중"
-          ) : (
-            <>
-              <strong className="font-bold text-foreground">{results.length}개</strong> / 전체{" "}
-              {CATALOG.length}개
-            </>
-          )}
-        </p>
-        {hasFilters ? (
+        <div className="flex gap-2 px-4 pt-1 pc:flex-wrap pc:px-0 pc:pt-2">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">분야</span>
+            <select
+              value={search.cat}
+              onChange={(event) => updateFilters({ cat: event.currentTarget.value })}
+              className="min-h-11 w-full appearance-none rounded-xl bg-card py-1 pr-9 pl-4 text-base font-semibold"
+            >
+              <option value="">모든 분야</option>
+              {CATEGORIES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-faint"
+              aria-hidden="true"
+            />
+          </label>
           <Button
             type="button"
             variant="ghost"
-            className="-mr-3 shrink-0 px-3 text-primary"
-            onClick={resetFilters}
+            aria-pressed={search.saved}
+            className={cn(
+              "bg-card font-bold hover:bg-card",
+              search.saved && "bg-brand-gold-soft text-brand-gold-ink hover:bg-brand-gold-soft",
+            )}
+            onClick={() => updateFilters({ saved: !search.saved })}
           >
-            <RotateCcw aria-hidden="true" />
-            필터 초기화
+            <Star aria-hidden="true" className={cn(search.saved && "fill-brand-gold")} />
+            담은 자격
           </Button>
-        ) : null}
+        </div>
+
+        <div className="mx-5 flex min-h-13 items-center justify-between gap-2 pc:mx-1">
+          <p
+            className="text-sm text-muted-foreground"
+            aria-live="polite"
+            data-testid="result-count"
+          >
+            {waitingForWishlist ? (
+              "담은 자격을 불러오는 중"
+            ) : (
+              <>
+                <strong className="font-bold text-foreground">{results.length}개</strong> / 전체{" "}
+                {CATALOG.length}개
+              </>
+            )}
+          </p>
+          {hasFilters ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="-mr-3 shrink-0 px-3 text-primary"
+              onClick={resetFilters}
+            >
+              <RotateCcw aria-hidden="true" />
+              필터 초기화
+            </Button>
+          ) : null}
+        </div>
       </div>
 
-      <div className="px-4">
+      <div className="@container px-4 pc:col-start-2">
         {waitingForWishlist ? (
           <Loading label="담은 자격">
             <RowBones rows={3} />
@@ -377,7 +388,7 @@ function LevelsPage() {
 
 function ScoringRules() {
   return (
-    <details className="group mx-4 mb-3 rounded-2xl bg-card">
+    <details className="group mx-4 mb-3 rounded-2xl bg-card pc:col-start-2 pc:mb-5">
       <summary className="press-row flex min-h-12 list-none items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-15 font-bold [&::-webkit-details-marker]:hidden">
         직원 자격가점 계산 기준 · 최대 10점
         <ChevronDown

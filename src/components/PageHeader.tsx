@@ -22,6 +22,7 @@ export const HEADER_ACTION =
 /**
  * 화면 제목. 탭의 첫 화면은 큰 제목만, 안으로 들어간 화면은 back에 BackLink를 준다.
  * 뒤로 가기 줄은 아래로 내려도 위에 남아서 언제든 나갈 수 있고, 내용은 그 밑으로 옅어지며 지나간다(.nav-row).
+ * PC에서는 뒤로 가기, 제목, 설명을 한 줄에 모은다. 메뉴가 늘 위에 있어서 뒤로 가기 줄을 붙여 두지 않는다.
  * 뼈대 화면(Skeletons.tsx)도 이걸 그대로 써서 내용이 들어올 때 제목이 흔들리지 않는다.
  */
 export function PageHeader({
@@ -39,35 +40,41 @@ export function PageHeader({
   brand?: boolean;
 }) {
   const detail = description ? (
-    <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">{description}</p>
+    <p className="mt-1 text-sm text-muted-foreground wrap-anywhere pc:mt-0 pc:text-15">
+      {description}
+    </p>
   ) : null;
 
   if (back)
     return (
-      <>
-        <div className="nav-row sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-3">
+      <div className="contents pc:flex pc:items-center pc:gap-4 pc:px-4 pc:pt-8 pc:pb-5">
+        <div className="nav-row sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-3 pc:static pc:bg-none pc:p-0">
           {back}
           {action}
         </div>
-        <header className="px-5 pb-4">
-          <h1 className="text-2xl font-extrabold tracking-tight wrap-anywhere">{title}</h1>
+        <header className="px-5 pb-4 pc:flex pc:min-w-0 pc:flex-wrap pc:items-baseline pc:gap-x-4 pc:p-0">
+          <h1 className="text-2xl font-extrabold tracking-tight wrap-anywhere pc:text-title">
+            {title}
+          </h1>
           {detail}
         </header>
-      </>
+      </div>
     );
 
   return (
-    <header className="px-5 pt-[calc(env(safe-area-inset-top,0px)+20px)] pb-4">
+    <header className="px-5 pt-[calc(env(safe-area-inset-top,0px)+20px)] pb-4 pc:flex pc:flex-wrap pc:items-baseline pc:gap-x-4 pc:pt-8 pc:pb-5">
       {brand ? (
-        <p className="mb-2 flex items-center gap-2 text-sm font-bold tracking-tight text-brand-green-ink">
+        <p className="mb-2 flex items-center gap-2 text-sm font-bold tracking-tight text-brand-green-ink pc:hidden">
           <BrandMark className="size-6 shrink-0" />
           승진퀘스트
         </p>
       ) : null}
       {/* 글자를 크게 키우면 오른쪽 버튼이 제목 아래로 내려간다 (제목도 버튼도 잘리지 않는다) */}
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 pc:contents">
         <h1 className="min-w-0 text-title font-extrabold tracking-tight">{title}</h1>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? (
+          <div className="shrink-0 pc:order-last pc:-mr-1 pc:ml-auto pc:self-center">{action}</div>
+        ) : null}
       </div>
       {detail}
     </header>

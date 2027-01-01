@@ -26,6 +26,7 @@ type Props = {
   onRetry: () => void;
   /** 퀘스트에 담거나(true) 뺀다(false) */
   onWish: (certId: string, on: boolean) => void;
+  className?: string;
 };
 
 const TIER_OPTIONS = [
@@ -109,6 +110,7 @@ export function NextCertifications({
   error,
   onRetry,
   onWish,
+  className,
 }: Props) {
   const [tier, setTier] = useState<0 | 0.5 | 1>(0);
   const [includeConditional, setIncludeConditional] = useState(false);
@@ -123,7 +125,11 @@ export function NextCertifications({
   const unranked = UNRANKED_CERTIFICATIONS.filter(({ cert }) => !tier || cert.points === tier);
 
   return (
-    <section aria-labelledby="next-cert-heading" aria-busy={loading} className="pt-3">
+    <section
+      aria-labelledby="next-cert-heading"
+      aria-busy={loading}
+      className={cn("pt-3", className)}
+    >
       <div className="px-1 pb-2">
         <h2 id="next-cert-heading" className="text-lg font-extrabold tracking-tight">
           다음에 따면 좋은 자격증

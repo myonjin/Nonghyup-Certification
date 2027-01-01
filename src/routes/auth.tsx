@@ -172,7 +172,7 @@ function AuthPage() {
   const waiting = busy || signedIn || (returning && !ready);
 
   return (
-    <main>
+    <main className="pc:mx-auto pc:max-w-md pc:pt-6">
       <PageHeader
         title={mode === "forgot" ? "비밀번호 찾기" : mode === "signup" ? "회원가입" : "로그인"}
         description={

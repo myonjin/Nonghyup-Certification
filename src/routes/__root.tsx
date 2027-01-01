@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import fontCss from "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css?url";
 import appCss from "../styles.css?url";
-import { BottomNav } from "../components/BottomNav";
+import { BottomNav, TopNav } from "../components/AppNav";
 import { MessageScreen } from "../components/MessageScreen";
 import { RefreshOnReturn } from "../components/RefreshOnReturn";
 import { Toaster } from "../components/ui/sonner";
@@ -124,10 +124,11 @@ function RootComponent() {
         >
           본문으로 바로가기
         </a>
+        <TopNav />
         <div
           id="page-content"
           tabIndex={-1}
-          className="mx-auto min-h-dvh max-w-md pb-tabbar outline-none"
+          className="mx-auto min-h-[calc(100dvh-var(--topbar))] max-w-md pb-tabbar outline-none pc:max-w-pc pc:px-4 pc:pb-16"
         >
           <Outlet />
         </div>
@@ -148,7 +149,10 @@ function NavigationProgress() {
   if (!loading) return null;
 
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto max-w-md">
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto max-w-md pc:max-w-none"
+    >
       <span className="sr-only">화면을 불러오는 중</span>
       <span
         aria-hidden="true"

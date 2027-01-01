@@ -279,7 +279,7 @@ export function QuizPlayer({
       );
       const percent = Math.round((result.correct / result.total) * 100);
       return (
-        <div className="space-y-3 pt-[calc(env(safe-area-inset-top,0px)+16px)]">
+        <div className="space-y-3 pt-[calc(env(safe-area-inset-top,0px)+16px)] pc:mx-auto pc:max-w-lg pc:pt-10">
           {savingProblem}
           <section aria-label="퀴즈 결과" className="rounded-2xl bg-card p-5">
             <p className="text-sm font-bold text-brand-green-ink">이번 회차 완료</p>
@@ -333,14 +333,14 @@ export function QuizPlayer({
       <section
         ref={practice}
         className={cn(
-          "min-h-[calc(100dvh-var(--tabbar))] space-y-4 pb-4",
+          "min-h-[calc(100dvh-var(--tabbar)-var(--topbar))] space-y-4 pb-4 pc:mx-auto pc:max-w-3xl",
           readingSizes[readingSize],
         )}
         aria-label="퀴즈 풀기"
       >
         <div
           ref={toolbar}
-          className="sticky top-0 z-10 -mx-4 bg-background px-4 pt-[calc(env(safe-area-inset-top,0px)+4px)]"
+          className="sticky top-(--topbar) z-10 -mx-4 bg-background px-4 pt-[calc(env(safe-area-inset-top,0px)+4px)] pc:pt-3"
         >
           <div className="flex items-center gap-1 pb-1">
             <Button
@@ -505,7 +505,7 @@ export function QuizPlayer({
               ref={answerPanel}
               className="shrink-0 rounded-2xl bg-card px-4 pb-2 [&[tabindex]>div:first-child]:top-0"
             >
-              <div className="sticky top-[calc(env(safe-area-inset-top,0px)+56px)] z-10 flex flex-wrap items-center justify-between gap-x-2 bg-card py-1">
+              <div className="sticky top-[calc(env(safe-area-inset-top,0px)+56px)] z-10 flex pc:top-[calc(var(--topbar)+64px)] flex-wrap items-center justify-between gap-x-2 bg-card py-1">
                 <div role="status" className="flex flex-wrap items-baseline gap-x-2">
                   <p
                     className={cn(
@@ -590,7 +590,8 @@ export function QuizPlayer({
     );
   });
   return (
-    <div className="fade-in space-y-6">
+    // PC: 왼쪽에 현황과 풀기, 오른쪽에 복습 노트
+    <div className="fade-in space-y-6 pc:grid pc:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] pc:grid-rows-[auto_auto_1fr] pc:items-start pc:gap-x-6 pc:*:col-start-1">
       <section
         ref={dashboard}
         tabIndex={-1}
@@ -717,7 +718,10 @@ export function QuizPlayer({
           남아요.
         </p>
       </section>
-      <section aria-labelledby="review-heading" className="rounded-2xl bg-card p-4">
+      <section
+        aria-labelledby="review-heading"
+        className="rounded-2xl bg-card p-4 pc:col-start-2! pc:row-span-3 pc:row-start-1 pc:mt-0! pc:p-5"
+      >
         <h2 id="review-heading" className="px-1 text-lg font-extrabold tracking-tight">
           나의 복습 노트
         </h2>
