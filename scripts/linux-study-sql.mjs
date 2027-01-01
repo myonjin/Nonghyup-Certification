@@ -1,13 +1,12 @@
 // Generates a reviewable, idempotent draft import. Apply with a trusted admin connection.
 import { readFileSync } from "node:fs";
-const sets = JSON.parse(
-  readFileSync(new URL("../content/linux-master/questions.json", import.meta.url)),
-);
+const file = process.argv.includes("--second") ? "second.json" : "questions.json";
+const sets = JSON.parse(readFileSync(new URL("../content/linux-master/" + file, import.meta.url)));
 const literal = (value) => "'" + String(value).replaceAll("'", "''") + "'";
 const statements = ["begin;"];
 for (const set of sets) {
   statements.push(
-    `insert into public.quiz_sets(id,cert_id,area,title,exam_year,source_label,status) values (${literal(set.id)},'linux-2','certification',${literal(set.title)},null,${literal(set.source_label)},'draft') on conflict(id) do update set title=excluded.title,source_label=excluded.source_label,status='draft';`,
+    `insert into public.quiz_sets(id,cert_id,area,title,exam_year,source_label,status) values (${literal(set.id)},'linux-2','certification',${literal(set.title)},${set.exam_year ?? "null"},${literal(set.source_label)},'draft') on conflict(id) do update set title=excluded.title,exam_year=excluded.exam_year,source_label=excluded.source_label,status='draft';`,
   );
   for (const q of set.questions) {
     if (

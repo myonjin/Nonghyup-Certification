@@ -1,3 +1,4 @@
+import past from "../../content/linux-master/second.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -36,13 +37,9 @@ const firstStage = [
   ...manifest.map(({ id, title, count }) => row(id, title, count)),
 ];
 const secondStage = [
-  row(
-    SECOND_ALL,
-    "2차 총문제 풀기 · 320문항",
-    0,
-    "출제기준에 맞춰 새로 만든 문제 (공식 기출 아님)",
-  ),
-  ...rounds.map((id, index) => row(id, `2차 예상문제 ${index + 1}회 · 80문제`, 80)),
+  ...past.map((s) => row(s.id, s.title, s.questions.length)),
+  row(SECOND_ALL, "2차 총문제 풀기 · 1040문항", 0, "기출 9회 · 예상문제 4회"),
+  ...rounds.slice(0, 4).map((id, index) => row(id, `2차 예상문제 ${index + 1}회 · 80문제`, 80)),
 ];
 
 function open() {
@@ -79,10 +76,11 @@ describe("리눅스마스터 2급 문제집", () => {
     expect(first.getByText("개념 1 · 리눅스 이해")).not.toBeVisible();
 
     const second = within(screen.getByRole("region", { name: "2차 시험" }));
-    expect(second.getByRole("link", { name: /총문제 풀기.*320문항/ })).toBeVisible();
-    expect(second.getByText(/공식 기출 아님/)).toBeVisible();
+    expect(second.getByRole("link", { name: /총문제 풀기.*1,040문항/ })).toBeVisible();
+    expect(second.getByText(/기출 9회/)).toBeVisible();
     expect(screen.queryByText("기출과 해설로 공부해요")).not.toBeInTheDocument();
     fireEvent.click(second.getByText("회차별 문제 풀기"));
+    expect(second.getAllByRole("link", { name: /^기출 / })).toHaveLength(9);
     for (const round of [1, 2, 3, 4]) {
       expect(
         second.getByRole("link", { name: new RegExp(`^예상문제 ${round}회.*80문항`) }),
