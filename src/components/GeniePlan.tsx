@@ -1,5 +1,5 @@
 import { ChevronDown, Star } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import hiker from "@/assets/trail/hiker.svg";
 import hut from "@/assets/trail/hut.svg";
 import tentNow from "@/assets/trail/tent-now.svg";
@@ -44,28 +44,35 @@ type Props = {
 export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onWish }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
   return (
-    <div className="mb-3">
-      <h3>
+    <div className="mb-3 pc:contents">
+      <h3 className="pc:col-span-full pc:row-start-1 pc:ml-[42%] pc:self-stretch">
         <button
           type="button"
+          ref={toggle}
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
           className={cn(
-            "press relative grid w-full grid-cols-1 overflow-hidden rounded-2xl bg-trail-sky text-left [--press:0.985]",
+            "press relative grid w-full grid-cols-1 overflow-hidden rounded-2xl bg-trail-sky text-left [--press:0.985] pc:h-full pc:rounded-r-3xl pc:bg-accent pc:[--trail-far:var(--trail-4)] pc:[--trail-mid:var(--trail-2)] pc:[--trail-1:var(--trail-shade)] pc:dark:[--trail-1:var(--brand-green-ink)] pc:dark:[--trail-mid:var(--trail-3)]",
             open && "rounded-b-none",
           )}
         >
           <BannerScene />
+          <img
+            src={hiker}
+            alt=""
+            className="absolute bottom-[5%] left-[34%] hidden w-[9%] pc:block"
+          />
           {/* 평소에는 그림 비율대로, 글자를 키우면 글자만큼 높아진다 */}
-          <span aria-hidden="true" className="col-start-1 row-start-1 aspect-[358/132]" />
-          <span className="relative col-start-1 row-start-1 pt-4 pr-16 pb-6 pl-5">
+          <span aria-hidden="true" className="col-start-1 row-start-1 aspect-[358/132] pc:hidden" />
+          <span className="relative col-start-1 row-start-1 pt-4 pr-16 pb-6 pl-5 pc:pt-8 pc:pl-[18%] pc:pr-0">
             {/* 글자를 크게 키우면 제목이 해와 겹친다. 하늘색 그림자가 그때도 읽히게 한다 */}
-            <span className="block font-title text-3xl font-normal text-hero-foreground [text-shadow:0_0_2px_var(--trail-sky),0_0_7px_var(--trail-sky)]">
+            <span className="block font-title text-3xl font-normal text-hero-foreground pc:text-foreground pc:[text-shadow:none] [text-shadow:0_0_2px_var(--trail-sky),0_0_7px_var(--trail-sky)]">
               지니's plan
             </span>
-            <span className="block text-sm font-semibold text-hero-sub">
+            <span className="block text-sm font-semibold text-hero-sub pc:text-foreground">
               지니가 추천하는 10점 코스
             </span>
           </span>
@@ -78,7 +85,11 @@ export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onWi
           </span>
         </button>
       </h3>
-      <div id={panelId} hidden={!open}>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="pc:col-start-2 pc:row-start-2 pc:mx-auto pc:w-full pc:max-w-lg"
+      >
         {!open ? null : loading ? (
           <Loading label="지니's plan" className="rounded-b-2xl bg-trail-1 p-3">
             <SoftBone className="h-36 rounded-xl" />
@@ -96,7 +107,22 @@ export function GeniePlan({ ownedIds, wishlistIds, loading, error, onRetry, onWi
             </div>
           </div>
         ) : (
-          <Trail route={genieRoute(ownedIds)} wishlistIds={wishlistIds} onWish={onWish} />
+          <>
+            <Trail route={genieRoute(ownedIds)} wishlistIds={wishlistIds} onWish={onWish} />
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3 hidden w-full pc:flex"
+              aria-controls={panelId}
+              onClick={() => {
+                setOpen(false);
+                toggle.current?.focus({ preventScroll: true });
+                toggle.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              등산로 접기 <ChevronDown aria-hidden="true" className="rotate-180" />
+            </Button>
+          </>
         )}
       </div>
     </div>
@@ -473,7 +499,7 @@ function Crest({ className }: { className: string }) {
 
 function Pine({ className }: { className: string }) {
   return (
-    <svg viewBox="-20 -47 40 54" className={cn("absolute", className)}>
+    <svg aria-hidden="true" viewBox="-20 -47 40 54" className={cn("absolute", className)}>
       <path d="M-2.5 -4h5v10h-5Z" className="fill-trail-shade/45" />
       <path
         d="M0 -44L11 -27H6.5L14.5 -14H9L18 0H-18L-9 -14H-14.5L-6.5 -27H-11Z"
@@ -490,7 +516,7 @@ function BannerScene() {
       viewBox="0 0 358 132"
       preserveAspectRatio="xMaxYMax slice"
       aria-hidden="true"
-      className="absolute inset-0 size-full"
+      className="absolute inset-0 size-full pc:inset-auto pc:bottom-0 pc:right-0 pc:h-auto pc:[mask-image:linear-gradient(to_right,transparent,currentColor_24%)]"
     >
       <circle cx="262" cy="46" r="24" className="fill-brand-gold" />
       <path

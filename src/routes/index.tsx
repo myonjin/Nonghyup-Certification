@@ -167,6 +167,7 @@ function MyLevelPage() {
   const hasDatedQuest = questIds.some((id) => CALENDAR_CERT_IDS.has(id));
   // 퀘스트를 다 받은 뒤에 일정을 부르면 그만큼 더 기다린다. 로그인했으면 동시에 받는다.
   const schedule = useQuery({ ...approvedScheduleQuery(defaultScheduleYear()), enabled: !!user });
+  const scheduleFailed = hasDatedQuest && (schedule.isError || schedule.data?.failed);
   const registrations = findRegistrations(schedule.data?.rows ?? [], questIds, kstTodayIso());
   const nextRegistration = [...registrations.values()].sort(compareRegistrations)[0];
   const displayName = profile.data?.display_name;
@@ -184,12 +185,12 @@ function MyLevelPage() {
   };
 
   return (
-    <main>
+    <main className="pc:grid pc:grid-cols-[minmax(0,1fr)_16rem] pc:items-center">
       <PageHeader title="내 레벨" description={HOME_GOAL} brand />
 
-      <div className="px-4">
+      <div className="px-4 pc:contents">
         <Segmented
-          className="pc:w-80"
+          className="pc:mt-3 pc:mr-4"
           label="승진 목표"
           value={section}
           options={SECTIONS}
@@ -199,235 +200,282 @@ function MyLevelPage() {
         />
 
         {section === "training" ? (
-          <div className="mt-3 pc:mt-5">
+          <div className="mt-3 pc:col-span-full pc:mx-4 pc:mt-1">
             <TrainingProgress />
           </div>
         ) : (
-          // PC: 왼쪽에 내 점수와 경로, 오른쪽에 추천. 추천이 길어도 왼쪽 카드 사이가 벌어지지 않게 마지막 줄(1fr)이 받는다
-          <div className="mt-3 space-y-3 pc:mt-5 pc:grid pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:grid-rows-[auto_auto_auto_1fr] pc:items-start pc:gap-x-6 pc:*:col-start-1">
-            <section
-              aria-label="현재 레벨"
-              aria-busy={credentialsLoading}
-              className="rounded-2xl bg-linear-to-br from-card via-accent to-brand-green/15 p-5 pc:p-7"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-accent-foreground">
-                  {displayName ? `${displayName}님의 승진 점수` : "승진 점수"}
-                </h2>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold text-brand-gold-ink">
-                  <Star className="size-3.5 fill-brand-gold" aria-hidden="true" />
-                  Lv.{MAX_LEVEL} 목표
-                </span>
-              </div>
-
-              {credentialsLoading ? (
-                <Loading label="승진 점수">
-                  <LevelCardBones />
-                </Loading>
-              ) : credentialsError ? (
-                <div className="mt-3 space-y-3" role="status">
-                  <p className="text-sm text-muted-foreground">승진 점수를 불러오지 못했어요.</p>
-                  <Button
-                    size="touch"
-                    variant="outline"
-                    onClick={() => void credentials.refetch()}
-                    pending={credentials.isFetching}
-                  >
-                    다시 시도
-                  </Button>
-                </div>
-              ) : (
-                <div className="mt-3">
-                  <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-                    <p className="flex items-baseline gap-1.5 leading-none text-brand-green-ink">
-                      <span className="text-xl font-bold">Lv.</span>
-                      <span
-                        data-testid="level-value"
-                        className="text-level font-extrabold tracking-tight tabular-nums"
-                      >
-                        {standing.level}
-                      </span>
-                    </p>
-                    <p className="pb-1 text-sm font-medium text-muted-foreground">
-                      <strong
-                        data-testid="points-value"
-                        className="text-xl font-extrabold text-foreground tabular-nums"
-                      >
-                        {formatPoints(standing.points)}
-                      </strong>
-                      <span> / {MAX_POINTS}점</span>
-                    </p>
-                  </div>
-                  <div className="mt-4">
-                    <LevelTrack level={standing.level} preview={target} />
-                  </div>
-                  <p className="mt-3 text-sm font-semibold text-accent-foreground">
-                    {standing.level === MAX_LEVEL
-                      ? "목표를 달성했어요!"
-                      : `목표까지 ${formatPoints(MAX_POINTS - standing.points)}점 남았어요`}
-                  </p>
-                  {standing.rawPoints > MAX_POINTS ? (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      보유 점수 {formatPoints(standing.rawPoints)}점 중 {MAX_POINTS}점 반영
-                    </p>
-                  ) : null}
-                </div>
-              )}
-              {ready && !configured ? (
-                <p className="mt-4 text-sm text-muted-foreground">계정 서버에 연결할 수 없어요.</p>
-              ) : null}
-            </section>
-
-            {/* 지금 할 일 하나. 무엇을 보일지는 달라도 자리는 늘 같아서, 데이터가 와도 아래가 밀리지 않는다. */}
-            {credentialsLoading ||
-            questsLoading ||
-            (hasDatedQuest && schedule.isPending && !!user) ? (
-              <Loading label="다음 할 일">
-                <RowBones rows={1} />
-              </Loading>
-            ) : !user ? (
-              configured ? (
-                <SignInLink className={NEXT_STEP}>
-                  <NextStep
-                    icon={<LogIn />}
-                    title="로그인하고 내 레벨 만들기"
-                    detail="가진 자격을 등록하면 점수가 바로 계산돼요"
-                  />
-                </SignInLink>
-              ) : null
-            ) : !credentialsError && ownedIds.length === 0 ? (
-              <button
-                type="button"
-                onClick={() => setDialog({ mode: "add" })}
-                className={NEXT_STEP}
+          // PC에서는 첫 줄을 점수와 등산로가 공유하고, 둘째 줄부터 경로와 추천을 나란히 둔다.
+          <div className="mt-3 flex flex-col gap-3 pc:col-span-full pc:mx-4 pc:mt-1 pc:grid pc:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] pc:grid-rows-[auto_auto_auto_1fr] pc:items-start pc:gap-x-6 pc:gap-y-0">
+            <div className="contents pc:col-span-full pc:row-start-1 pc:flex pc:min-h-68 pc:flex-col pc:justify-center pc:gap-4 pc:rounded-3xl pc:bg-accent pc:py-6 pc:pr-[59%] pc:pl-8">
+              <section
+                aria-label="현재 레벨"
+                aria-busy={credentialsLoading}
+                className="rounded-2xl bg-linear-to-br from-card via-accent to-brand-green/15 p-5 pc:bg-none pc:p-0"
               >
-                <NextStep
-                  icon={<Plus />}
-                  title="보유 자격 등록하기"
-                  detail="가진 자격을 넣으면 점수와 레벨이 바로 올라요"
-                />
-              </button>
-            ) : questsError ? null : nextRegistration ? (
-              <Link
-                to="/calendar"
-                search={registrationSearch(nextRegistration)}
-                className={NEXT_STEP}
-              >
-                <NextStep
-                  icon={<CalendarDays />}
-                  title={getCert(nextRegistration.row.cert_id)?.name ?? "가장 가까운 접수"}
-                  detail={`가장 가까운 접수 · ${registrationLabel(nextRegistration)}`}
-                  exam={examLabel(nextRegistration.row)}
-                  badge={nextRegistration.state === "open" ? "접수 중" : undefined}
-                />
-              </Link>
-            ) : questIds.length === 0 ? (
-              <Link to="/levels" className={NEXT_STEP}>
-                <NextStep
-                  icon={<Star />}
-                  title="다음에 딸 자격 담기"
-                  detail="담아 두면 접수 날짜를 여기서 알려 드려요"
-                />
-              </Link>
-            ) : (
-              <Link to="/calendar" className={NEXT_STEP}>
-                <NextStep
-                  icon={<CalendarDays />}
-                  title="접수 일정 보기"
-                  detail={
-                    hasDatedQuest
-                      ? "담은 퀘스트에 다가오는 접수가 아직 없어요"
-                      : "담은 퀘스트는 달력에 일정이 없어요"
-                  }
-                />
-              </Link>
-            )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-accent-foreground">
+                    {displayName ? `${displayName}님의 승진 점수` : "승진 점수"}
+                  </h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold text-brand-gold-ink">
+                    <Star className="size-3.5 fill-brand-gold" aria-hidden="true" />
+                    Lv.{MAX_LEVEL} 목표
+                  </span>
+                </div>
 
-            <section aria-labelledby="quest-heading" className="pt-3 pc:pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
-                <h2 id="quest-heading" className="text-lg font-extrabold tracking-tight">
-                  승진 경로
-                </h2>
-                <Link
-                  to="/levels"
-                  className="press inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary"
-                >
-                  자격 찾기 <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="@container rounded-2xl bg-card p-5">
-                <ol className="ml-2 space-y-5">
-                  <PathStep tone="bg-brand-green">
-                    <p className="text-sm font-semibold text-muted-foreground">현재</p>
-                    <p className="font-bold">
-                      {credentialsLoading || credentialsError
-                        ? "내 자격 확인"
-                        : `Lv.${standing.level}`}
-                    </p>
-                  </PathStep>
-                  <PathStep tone="bg-brand-blue">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <h3 className="font-bold">내 퀘스트</h3>
-                      {target > standing.level && !credentialsLoading && !credentialsError ? (
-                        <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
-                          모두 취득 시 Lv.{target}
+                {credentialsLoading ? (
+                  <Loading label="승진 점수">
+                    <LevelCardBones />
+                  </Loading>
+                ) : credentialsError ? (
+                  <div className="mt-3 space-y-3" role="status">
+                    <p className="text-sm text-muted-foreground">승진 점수를 불러오지 못했어요.</p>
+                    <Button
+                      size="touch"
+                      variant="outline"
+                      onClick={() => void credentials.refetch()}
+                      pending={credentials.isFetching}
+                    >
+                      다시 시도
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="mt-3 pc:mt-1">
+                    <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 pc:justify-start pc:gap-x-6">
+                      <p className="flex items-baseline gap-1.5 leading-none text-brand-green-ink">
+                        <span className="text-xl font-bold">Lv.</span>
+                        <span
+                          data-testid="level-value"
+                          className="text-level font-extrabold tracking-tight tabular-nums"
+                        >
+                          {standing.level}
                         </span>
-                      ) : null}
+                      </p>
+                      <p className="pb-1 text-sm font-medium text-muted-foreground pc:mb-2 pc:border-l pc:border-brand-green/40 pc:pl-6">
+                        <strong
+                          data-testid="points-value"
+                          className="text-xl font-extrabold text-foreground tabular-nums"
+                        >
+                          {formatPoints(standing.points)}
+                        </strong>
+                        <span> / {MAX_POINTS}점</span>
+                      </p>
                     </div>
-                    {questsLoading || credentialsLoading ? (
-                      <Loading label="퀘스트">
-                        <RowBones rows={2} className="-mx-4" />
-                      </Loading>
-                    ) : questsError ? (
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2" role="status">
-                        <p className="text-sm text-muted-foreground">퀘스트를 불러오지 못했어요.</p>
+                    <div className="mt-4 pc:[mask-image:repeating-linear-gradient(to_right,currentColor_0_calc(5%_-_3px),transparent_calc(5%_-_3px)_5%)]">
+                      <LevelTrack level={standing.level} preview={target} />
+                    </div>
+                    <p className="mt-3 text-sm font-semibold text-accent-foreground">
+                      {standing.level === MAX_LEVEL
+                        ? "목표를 달성했어요!"
+                        : `목표까지 ${formatPoints(MAX_POINTS - standing.points)}점 남았어요`}
+                    </p>
+                    {standing.rawPoints > MAX_POINTS ? (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        보유 점수 {formatPoints(standing.rawPoints)}점 중 {MAX_POINTS}점 반영
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+                {ready && !configured ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    계정 서버에 연결할 수 없어요.
+                  </p>
+                ) : null}
+              </section>
+
+              <div className="min-w-0">
+                {/* 지금 할 일 하나. 무엇을 보일지는 달라도 자리는 늘 같아서, 데이터가 와도 아래가 밀리지 않는다. */}
+                {credentialsLoading ||
+                questsLoading ||
+                (hasDatedQuest && schedule.isPending && !!user) ? (
+                  <Loading label="다음 할 일">
+                    <RowBones rows={1} />
+                  </Loading>
+                ) : !user ? (
+                  configured ? (
+                    <SignInLink
+                      className={cn(
+                        NEXT_STEP,
+                        "pc:min-h-12 pc:w-fit pc:rounded-xl pc:bg-primary-fill pc:py-1 pc:text-on-fill",
+                      )}
+                    >
+                      <NextStep
+                        compactOnPC
+                        icon={<LogIn />}
+                        title="로그인하고 내 레벨 만들기"
+                        detail="가진 자격을 등록하면 점수가 바로 계산돼요"
+                      />
+                    </SignInLink>
+                  ) : null
+                ) : !credentialsError && ownedIds.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setDialog({ mode: "add" })}
+                    className={NEXT_STEP}
+                  >
+                    <NextStep
+                      icon={<Plus />}
+                      title="보유 자격 등록하기"
+                      detail="가진 자격을 넣으면 점수와 레벨이 바로 올라요"
+                    />
+                  </button>
+                ) : questsError ? null : (
+                  <>
+                    {scheduleFailed && (
+                      <div className="hidden pc:flex pc:flex-wrap pc:items-center pc:justify-between pc:gap-2 pc:rounded-2xl pc:bg-card pc:p-4">
+                        <p role="status" className="text-sm font-semibold">
+                          {schedule.isFetching
+                            ? "접수 일정을 다시 확인하고 있어요."
+                            : "접수 일정을 불러오지 못했어요."}
+                        </p>
                         <Button
-                          variant="ghost"
-                          className="text-primary"
-                          onClick={() => void wishlist.refetch()}
-                          pending={wishlist.isFetching}
+                          type="button"
+                          variant="outline"
+                          disabled={schedule.isFetching}
+                          onClick={() => void schedule.refetch()}
                         >
                           다시 시도
                         </Button>
                       </div>
-                    ) : questIds.length === 0 ? (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        준비할 자격을 담으면 여기에 모여요. <span className="pc:hidden">아래 </span>
-                        추천에서 바로 담을 수 있어요.
-                      </p>
-                    ) : (
-                      <ul className="mt-1 divide-y">
-                        {questIds.map((id) => (
-                          <Quest
-                            key={id}
-                            certId={id}
-                            ownedIds={credentialsError ? null : ownedIds}
-                            registration={registrations.get(id)}
-                            onRemove={() => setWish(id, false)}
-                            onAcquire={() => setDialog({ mode: "add", certId: id })}
-                          />
-                        ))}
-                      </ul>
                     )}
-                  </PathStep>
-                  <PathStep tone="bg-brand-gold">
-                    <p className="flex flex-wrap items-center gap-1.5 font-bold">
-                      <Flag className="size-4 text-brand-gold-ink" aria-hidden="true" />
-                      Lv.{MAX_LEVEL} · 승진 목표
-                    </p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                      {standing.level === MAX_LEVEL
-                        ? `${MAX_POINTS}점 달성 완료`
-                        : `인정 점수 ${MAX_POINTS}점`}
-                    </p>
-                  </PathStep>
-                </ol>
+                    <div className={scheduleFailed ? "pc:hidden" : "contents"}>
+                      {nextRegistration ? (
+                        <Link
+                          to="/calendar"
+                          search={registrationSearch(nextRegistration)}
+                          className={NEXT_STEP}
+                        >
+                          <NextStep
+                            icon={<CalendarDays />}
+                            title={
+                              getCert(nextRegistration.row.cert_id)?.name ?? "가장 가까운 접수"
+                            }
+                            detail={`가장 가까운 접수 · ${registrationLabel(nextRegistration)}`}
+                            exam={examLabel(nextRegistration.row)}
+                            badge={nextRegistration.state === "open" ? "접수 중" : undefined}
+                          />
+                        </Link>
+                      ) : questIds.length === 0 ? (
+                        <Link to="/levels" className={NEXT_STEP}>
+                          <NextStep
+                            icon={<Star />}
+                            title="다음에 딸 자격 담기"
+                            detail="담아 두면 접수 날짜를 여기서 알려 드려요"
+                          />
+                        </Link>
+                      ) : (
+                        <Link to="/calendar" className={NEXT_STEP}>
+                          <NextStep
+                            icon={<CalendarDays />}
+                            title="접수 일정 보기"
+                            detail={
+                              hasDatedQuest
+                                ? "담은 퀘스트에 다가오는 접수가 아직 없어요"
+                                : "담은 퀘스트는 달력에 일정이 없어요"
+                            }
+                          />
+                        </Link>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
-            </section>
+            </div>
+            <div className="contents pc:col-start-1 pc:row-start-2 pc:row-span-3 pc:mt-6 pc:block pc:space-y-4">
+              <section
+                aria-labelledby="quest-heading"
+                className="pt-3 pc:rounded-3xl pc:bg-card pc:p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
+                  <h2 id="quest-heading" className="text-lg font-extrabold tracking-tight">
+                    승진 경로
+                  </h2>
+                  <Link
+                    to="/levels"
+                    className="press inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary"
+                  >
+                    자격 찾기 <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </div>
 
+                <div className="@container rounded-2xl bg-card p-5 pc:bg-transparent pc:px-2">
+                  <ol className="ml-2 space-y-5 pc:space-y-10">
+                    <PathStep tone="bg-brand-green">
+                      <p className="text-sm font-semibold text-muted-foreground">현재</p>
+                      <p className="font-bold">
+                        {credentialsLoading || credentialsError
+                          ? "내 자격 확인"
+                          : `Lv.${standing.level}`}
+                      </p>
+                    </PathStep>
+                    <PathStep tone="bg-brand-blue">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h3 className="font-bold">내 퀘스트</h3>
+                        {target > standing.level && !credentialsLoading && !credentialsError ? (
+                          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
+                            모두 취득 시 Lv.{target}
+                          </span>
+                        ) : null}
+                      </div>
+                      {questsLoading || credentialsLoading ? (
+                        <Loading label="퀘스트">
+                          <RowBones rows={2} className="-mx-4" />
+                        </Loading>
+                      ) : questsError ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2" role="status">
+                          <p className="text-sm text-muted-foreground">
+                            퀘스트를 불러오지 못했어요.
+                          </p>
+                          <Button
+                            variant="ghost"
+                            className="text-primary"
+                            onClick={() => void wishlist.refetch()}
+                            pending={wishlist.isFetching}
+                          >
+                            다시 시도
+                          </Button>
+                        </div>
+                      ) : questIds.length === 0 ? (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          준비할 자격을 담으면 여기에 모여요.{" "}
+                          <span className="pc:hidden">아래 </span>
+                          추천에서 바로 담을 수 있어요.
+                        </p>
+                      ) : (
+                        <ul className="mt-1 divide-y">
+                          {questIds.map((id) => (
+                            <Quest
+                              key={id}
+                              certId={id}
+                              ownedIds={credentialsError ? null : ownedIds}
+                              registration={registrations.get(id)}
+                              onRemove={() => setWish(id, false)}
+                              onAcquire={() => setDialog({ mode: "add", certId: id })}
+                            />
+                          ))}
+                        </ul>
+                      )}
+                    </PathStep>
+                    <PathStep tone="bg-brand-gold">
+                      <p className="flex flex-wrap items-center gap-1.5 font-bold">
+                        <Flag className="size-4 text-brand-gold-ink" aria-hidden="true" />
+                        Lv.{MAX_LEVEL} · 승진 목표
+                      </p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {standing.level === MAX_LEVEL
+                          ? `${MAX_POINTS}점 달성 완료`
+                          : `인정 점수 ${MAX_POINTS}점`}
+                      </p>
+                    </PathStep>
+                  </ol>
+                </div>
+              </section>
+
+              {!credentialsLoading && !credentialsError ? (
+                <CountedCredentials standing={standing} />
+              ) : null}
+            </div>
             <NextCertifications
-              className="pc:col-start-2! pc:row-span-4 pc:row-start-1 pc:mt-0! pc:pt-0"
+              className="pc:contents"
               key={user?.id ?? "guest"}
               ownedIds={ownedIds}
               wishlistIds={questIds}
@@ -440,10 +488,6 @@ function MyLevelPage() {
               }}
               onWish={setWish}
             />
-
-            {!credentialsLoading && !credentialsError ? (
-              <CountedCredentials standing={standing} />
-            ) : null}
           </div>
         )}
       </div>
@@ -457,12 +501,14 @@ const NEXT_STEP =
   "press flex min-h-18 w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left [--press:0.985]";
 
 function NextStep({
+  compactOnPC = false,
   icon,
   title,
   detail,
   exam,
   badge,
 }: {
+  compactOnPC?: boolean;
   icon: ReactNode;
   title: string;
   detail: string;
@@ -473,13 +519,20 @@ function NextStep({
     <>
       <span
         aria-hidden="true"
-        className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary [&_svg]:size-5"
+        className={cn(
+          "grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary [&_svg]:size-5",
+          compactOnPC && "pc:size-6 pc:bg-transparent pc:text-inherit",
+        )}
       >
         {icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-base leading-snug font-bold">{title}</span>
-        <span className="mt-0.5 block text-sm text-muted-foreground">{detail}</span>
+        <span
+          className={cn("mt-0.5 block text-sm text-muted-foreground", compactOnPC && "pc:sr-only")}
+        >
+          {detail}
+        </span>
         {exam ? <span className="block text-sm font-semibold text-destructive">{exam}</span> : null}
       </span>
       {badge ? (
@@ -487,7 +540,10 @@ function NextStep({
           {badge}
         </span>
       ) : null}
-      <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden="true" />
+      <ChevronRight
+        className={cn("size-5 shrink-0 text-faint", compactOnPC && "pc:hidden")}
+        aria-hidden="true"
+      />
     </>
   );
 }
@@ -495,7 +551,7 @@ function NextStep({
 function PathStep({ tone, children }: { tone: string; children: ReactNode }) {
   return (
     // 점과 점 사이만 선으로 잇는다 (마지막 점 아래로는 긋지 않는다)
-    <li className="relative pl-5 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-6 not-last:before:-left-px not-last:before:w-0.5 not-last:before:bg-brand-green/25">
+    <li className="relative pl-5 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-6 pc:not-last:before:-bottom-11 not-last:before:-left-px not-last:before:w-0.5 not-last:before:bg-brand-green/25">
       <span
         aria-hidden="true"
         className={cn("absolute top-1.5 -left-[7px] size-3.5 rounded-full ring-4 ring-card", tone)}
@@ -573,7 +629,7 @@ function CountedCredentials({ standing }: { standing: Standing }) {
   const count = standing.counted.length + standing.shadowed.length;
   if (!count) return null;
   return (
-    <details className="group rounded-2xl bg-card">
+    <details className="group order-last rounded-2xl bg-card">
       <summary className="press-row flex min-h-14 list-none items-center gap-2 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="font-bold">등록한 자격</span>
         <span className="text-sm font-medium text-muted-foreground">{count}개</span>

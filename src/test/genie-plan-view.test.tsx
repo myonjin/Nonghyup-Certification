@@ -48,6 +48,17 @@ describe("지니's plan 버튼", () => {
     expect(screen.queryByText("등산완료")).not.toBeInTheDocument();
   });
 
+  it("등산로 아래에서 접으면 상단 펼치기 버튼으로 초점이 돌아간다", () => {
+    show();
+    const toggle = banner();
+    toggle.scrollIntoView = vi.fn();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "등산로 접기" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+    expect(toggle.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
   it("정상이 맨 위, 지금 오를 1캠프가 맨 아래에 있다", () => {
     show();
     fireEvent.click(banner());

@@ -110,20 +110,21 @@ export function LevelCardBones() {
 export function HomeSkeleton() {
   return (
     <Screen title="내 레벨" description={HOME_GOAL} brand>
-      <Bone className="h-[50px] w-full rounded-xl pc:w-80" />
-      <div className="pc:mt-5 pc:grid pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:items-start pc:gap-x-6">
-        <div>
-          <div className="mt-3 rounded-2xl bg-accent p-5 pc:mt-0 pc:p-7">
+      <Bone className="h-[50px] w-full rounded-xl pc:hidden" />
+      <div className="pc:mt-1 pc:grid pc:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] pc:items-start pc:gap-x-6">
+        <div className="contents pc:col-span-full pc:block pc:min-h-68 pc:rounded-3xl pc:bg-accent pc:py-6 pc:pr-[59%] pc:pl-8">
+          <div className="mt-3 rounded-2xl bg-accent p-5 pc:mt-0 pc:p-0">
             <SoftBone className="h-5 w-24 bg-brand-green/20" />
             <LevelCardBones />
           </div>
           <RowBones rows={1} className="mt-3" />
+        </div>
+        <div>
           <Bone className="mt-6 h-6 w-28" />
           <RowBones rows={2} className="mt-3" />
         </div>
         <div className="hidden pc:block">
-          <Bone className="mt-1 h-6 w-44" />
-          <Bone className="mt-5 h-40 w-full rounded-2xl" />
+          <Bone className="mt-6 h-6 w-44" />
           <RowBones rows={4} className="mt-3" />
         </div>
       </div>

@@ -46,7 +46,7 @@ function RecommendationCard({
 }) {
   const { cert, profile, gain } = item;
   return (
-    <li className="py-4">
+    <li className="py-4 pc:grid pc:grid-cols-[minmax(0,1fr)_auto_auto] pc:items-center pc:gap-x-3 pc:py-3">
       <div className="flex items-start gap-3">
         <span
           className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-accent-foreground"
@@ -61,14 +61,19 @@ function RecommendationCard({
           </p>
         </div>
       </div>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{profile.reason}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground pc:col-span-full pc:row-start-2 pc:mt-1 pc:pl-10">
+        {profile.reason}
+      </p>
       {profile.condition ? (
-        <p className="mt-2 rounded-xl bg-brand-gold-soft p-3 text-xs leading-relaxed text-brand-gold-ink">
+        <p className="mt-2 rounded-xl pc:col-span-full pc:row-start-3 bg-brand-gold-soft p-3 text-xs leading-relaxed text-brand-gold-ink">
           <strong>조건 확인 필요</strong> · {profile.condition}
         </p>
       ) : null}
-      <GainBadge gain={gain} className="mt-2.5 text-xs" />
-      <div className="mt-1 flex flex-wrap items-center gap-x-4">
+      <GainBadge
+        gain={gain}
+        className="mt-2.5 text-xs pc:col-start-2 pc:row-start-1 pc:mt-0 pc:max-w-32"
+      />
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 pc:col-start-3 pc:row-start-1 pc:mt-0 pc:gap-x-3 pc:max-lg:col-span-full pc:max-lg:row-start-4 pc:max-lg:pl-10">
         <a
           href={profile.source.url}
           target="_blank"
@@ -130,7 +135,7 @@ export function NextCertifications({
       aria-busy={loading}
       className={cn("pt-3", className)}
     >
-      <div className="px-1 pb-2">
+      <div className="px-1 pb-2 pc:col-start-2 pc:row-start-3 pc:mt-6 pc:rounded-t-3xl pc:bg-card pc:px-6 pc:pt-5">
         <h2 id="next-cert-heading" className="text-lg font-extrabold tracking-tight">
           다음에 따면 좋은 자격증
         </h2>
@@ -146,7 +151,7 @@ export function NextCertifications({
         onRetry={onRetry}
         onWish={onWish}
       />
-      <div className="rounded-2xl bg-card px-5 pt-5 pb-2">
+      <div className="rounded-2xl bg-card px-5 pt-5 pb-2 pc:col-start-2 pc:row-start-4 pc:rounded-t-none pc:rounded-b-3xl pc:px-6 pc:pt-2">
         {loading ? (
           <Loading label="보유 자격에 맞는 추천">
             <RowBones rows={3} className="-mx-4 -mt-3" />
@@ -166,27 +171,30 @@ export function NextCertifications({
           </p>
         ) : (
           <>
-            <Segmented
-              label="추천 자격 점수"
-              value={tier}
-              options={TIER_OPTIONS}
-              onChange={(points) => {
-                setTier(points);
-                setExpanded(false);
-              }}
-            />
-            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={includeConditional}
-                onChange={(event) => {
-                  setIncludeConditional(event.target.checked);
+            <div className="pc:flex pc:flex-wrap pc:items-center pc:justify-between pc:gap-2 pc:pb-2">
+              <Segmented
+                className="pc:w-60"
+                label="추천 자격 점수"
+                value={tier}
+                options={TIER_OPTIONS}
+                onChange={(points) => {
+                  setTier(points);
                   setExpanded(false);
                 }}
-                className="size-5 shrink-0 accent-primary-fill"
               />
-              교육·응시 조건이 있는 자격도 보기
-            </label>
+              <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={includeConditional}
+                  onChange={(event) => {
+                    setIncludeConditional(event.target.checked);
+                    setExpanded(false);
+                  }}
+                  className="size-5 shrink-0 accent-primary-fill"
+                />
+                교육·응시 조건이 있는 자격도 보기
+              </label>
+            </div>
             <p className="text-xs leading-relaxed text-muted-foreground" aria-live="polite">
               {signedIn
                 ? `내 보유 자격과 퀘스트를 뺀 ${recommendations.length}개`
