@@ -98,6 +98,7 @@ const PAIRS: [string, string][] = [
   ...on("destructive", ["background", "card", "muted", "destructive-weak"]),
   ...on("brand-gold-ink", ["brand-gold-soft", "card"]),
   ...on("on-gold", ["brand-gold"]),
+  ...on("on-kakao", ["kakao"]),
   ...on("hero-foreground", ["hero", "hero-fill", "trail-sky"]),
   ...on("hero-sub", ["hero", "hero-fill", "trail-sky", "trail-far"]),
   ...on("on-fill", ["primary-fill", "destructive-fill"]),

@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, LogIn, LogOut, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { CredentialDialog, type CredentialDialogState } from "@/components/CredentialDialog";
 import { LeaderboardDialog } from "@/components/LeaderboardDialog";
+import { LinkedAccounts } from "@/components/LinkedAccounts";
 import { PageHeader } from "@/components/PageHeader";
 import { SignInLink } from "@/components/SignInLink";
 import { Loading, MeSkeleton, RowBones } from "@/components/Skeletons";
@@ -16,6 +17,7 @@ import { getCert, type Cert } from "@/lib/catalog";
 import { friendlyError } from "@/lib/friendly-error";
 import { maskLeaderboardName } from "@/lib/leaderboard-name";
 import { computeStanding, formatPoints, isEligible } from "@/lib/level";
+import { takeOAuthReturn, type OAuthReturn } from "@/lib/oauth";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
 import { getSupabase } from "@/lib/supabase";
@@ -30,6 +32,16 @@ export const Route = createFileRoute("/me")({
 
 function MePage() {
   const { user, ready, configured } = useAuth();
+  const navigate = useNavigate();
+  // 카카오·구글 계정을 연결하고 돌아온 결과
+  const [linkResult, setLinkResult] = useState<OAuthReturn | null>(null);
+  useEffect(() => {
+    const result = takeOAuthReturn("/me");
+    if (!result) return;
+    setLinkResult(result);
+    // 실패한 이유가 주소에 남으면 새로고침할 때 다시 나온다.
+    if (!result.ok) void navigate({ to: "/me", replace: true });
+  }, [navigate]);
 
   return (
     <main>
@@ -43,6 +55,7 @@ function MePage() {
         ) : user ? (
           <SignedIn
             key={user.id}
+            linkResult={linkResult}
             accountName={
               typeof user.app_metadata["username"] === "string"
                 ? user.app_metadata["username"]
@@ -74,7 +87,13 @@ function MePage() {
   );
 }
 
-function SignedIn({ accountName }: { accountName?: string | undefined }) {
+function SignedIn({
+  accountName,
+  linkResult,
+}: {
+  accountName?: string | undefined;
+  linkResult: OAuthReturn | null;
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const credentials = useCredentials();
@@ -280,6 +299,8 @@ function SignedIn({ accountName }: { accountName?: string | undefined }) {
           )}
         </form>
       </section>
+
+      <LinkedAccounts result={linkResult} />
 
       {isAdmin ? (
         <Link

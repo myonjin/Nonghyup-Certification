@@ -14,7 +14,15 @@ the tables and turn on the schedule pipeline.
 4. Authentication → URL Configuration: set **Site URL** to your Vercel URL and add every
    origin people sign up from to **Redirect URLs** (the Vercel URL, the Lovable preview URL),
    each as `https://<origin>/**`.
-5. Make yourself an admin after signing up in the app once (SQL editor):
+5. 카카오·구글 로그인 (켜기 전에는 앱에 버튼이 나오지 않고, 켜면 재배포 없이 나온다):
+   - 카카오 개발자 콘솔과 구글 클라우드 콘솔의 리디렉션 주소에
+     `https://<project-ref>.supabase.co/auth/v1/callback`을 넣는다.
+   - Authentication → Sign In / Providers에서 **Kakao**와 **Google**을 켜고 키를 넣는다. 카카오에서
+     이메일을 필수로 받지 않으면 **Allow users without an email**도 켠다.
+   - 같은 화면의 **Allow manual linking**을 켠다. 아이디로 가입한 사람은 이메일이 없어서 자동으로
+     이어지지 않고, 로그인한 뒤 내 정보의 "간편 로그인"에서 직접 연결한다. 이메일로 가입한 사람은
+     확인된 이메일이 같으면 Supabase가 자동으로 잇는다.
+6. Make yourself an admin after signing up in the app once (SQL editor):
 
    ```sql
    insert into public.user_roles (user_id, role)

@@ -6,10 +6,12 @@ import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
 import { PageHeader } from "@/components/PageHeader";
 import { Segmented } from "@/components/Segmented";
+import { SocialSignIn } from "@/components/SocialSignIn";
 import { Button } from "@/components/ui/button";
 import { leaveTo } from "@/lib/app-history";
 import { useAuth } from "@/lib/auth";
 import { OFFLINE } from "@/lib/friendly-error";
+import { oauthErrorMessage, takeOAuthReturn } from "@/lib/oauth";
 import { safeNext } from "@/lib/safe-next";
 import { pageHead } from "@/lib/seo";
 import { sharedHtml } from "@/lib/shared-html";
@@ -65,6 +67,19 @@ function AuthPage() {
     left.current = true;
     leaveTo(router, safeNext(next));
   }, [signedIn, next, router]);
+
+  // 카카오·구글에서 돌아온 직후. 성공이면 세션을 저장하는 동안 입력칸을 잠그고, 실패면 이유를 보이고 주소를 정리한다.
+  const [returning, setReturning] = useState(false);
+  useEffect(() => {
+    const result = takeOAuthReturn("/auth");
+    if (!result) return;
+    if (result.ok) {
+      setReturning(true);
+      return;
+    }
+    setError(oauthErrorMessage(result.code));
+    void router.navigate({ to: "/auth", search: { next }, replace: true });
+  }, [next, router]);
 
   const back = <BackLink to="/" replace label="이전 화면으로" />;
 
@@ -154,7 +169,7 @@ function AuthPage() {
     setError("");
     setNotice("");
   };
-  const waiting = busy || signedIn;
+  const waiting = busy || signedIn || (returning && !ready);
 
   return (
     <main>
@@ -266,6 +281,18 @@ function AuthPage() {
             {mode === "signin" ? "로그인" : mode === "signup" ? "가입하기" : "재설정 메일 받기"}
           </Button>
         </form>
+
+        {mode !== "forgot" ? (
+          <SocialSignIn
+            next={next}
+            disabled={waiting}
+            onStart={() => {
+              setError("");
+              setNotice("");
+            }}
+            onError={setError}
+          />
+        ) : null}
 
         {mode !== "signup" ? (
           <Button
