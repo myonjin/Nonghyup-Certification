@@ -39,7 +39,7 @@ function ResetPasswordPage() {
   };
 
   return (
-    <main>
+    <main className="pc:mx-auto pc:max-w-md pc:pt-6">
       <PageHeader
         title="비밀번호 재설정"
         back={<BackLink to="/auth" replace label="로그인 화면으로" />}

@@ -9,7 +9,7 @@ import { LeaderboardDialog } from "@/components/LeaderboardDialog";
 import { LinkedAccounts } from "@/components/LinkedAccounts";
 import { PageHeader } from "@/components/PageHeader";
 import { SignInLink } from "@/components/SignInLink";
-import { Loading, MeSkeleton, RowBones } from "@/components/Skeletons";
+import { Loading, MeBones, MeSkeleton, RowBones } from "@/components/Skeletons";
 import { Button } from "@/components/ui/button";
 import { useLast } from "@/hooks/use-last";
 import { useAuth } from "@/lib/auth";
@@ -49,8 +49,7 @@ function MePage() {
       <div className="px-4">
         {!ready ? (
           <Loading label="내 정보">
-            <RowBones rows={4} />
-            <RowBones rows={3} className="mt-3" />
+            <MeBones />
           </Loading>
         ) : user ? (
           <SignedIn
@@ -63,17 +62,19 @@ function MePage() {
             }
           />
         ) : (
-          <section className="rounded-2xl bg-card p-5">
-            <h2 className="text-xl font-extrabold tracking-tight">
-              {configured ? "내 자격을 한곳에" : "계정 서버 연결 대기 중"}
-            </h2>
-            <p className="mt-1.5 text-15 text-muted-foreground">
-              {configured
-                ? "로그인하고 보유 자격을 등록하면 승진 점수를 바로 확인할 수 있어요."
-                : "레벨표와 접수 일정은 이용할 수 있어요."}
-            </p>
+          <section className="rounded-2xl bg-card p-5 pc:flex pc:items-center pc:justify-between pc:gap-6 pc:p-7">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight">
+                {configured ? "내 자격을 한곳에" : "계정 서버 연결 대기 중"}
+              </h2>
+              <p className="mt-1.5 text-15 text-muted-foreground">
+                {configured
+                  ? "로그인하고 보유 자격을 등록하면 승진 점수를 바로 확인할 수 있어요."
+                  : "레벨표와 접수 일정은 이용할 수 있어요."}
+              </p>
+            </div>
             {configured ? (
-              <Button asChild size="touch" className="mt-5 w-full">
+              <Button asChild size="touch" className="mt-5 w-full pc:mt-0 pc:w-auto pc:shrink-0">
                 <SignInLink>
                   <LogIn aria-hidden="true" />
                   로그인 / 회원가입
@@ -132,8 +133,12 @@ function SignedIn({
   });
 
   return (
-    <div className="space-y-3">
-      <section className="rounded-2xl bg-card" aria-labelledby="creds-heading">
+    // PC: 왼쪽에 취득한 자격, 오른쪽에 프로필과 계정
+    <div className="space-y-3 pc:grid pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:grid-rows-[repeat(4,auto)_1fr] pc:items-start pc:gap-x-6 pc:*:col-start-2">
+      <section
+        className="rounded-2xl bg-card pc:col-start-1! pc:row-span-5 pc:row-start-1"
+        aria-labelledby="creds-heading"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
           <div className="min-w-0">
             <h2 id="creds-heading" className="text-lg font-extrabold tracking-tight">
@@ -215,7 +220,7 @@ function SignedIn({
         )}
       </section>
 
-      <section className="rounded-2xl bg-card p-4" aria-labelledby="profile-heading">
+      <section className="rounded-2xl bg-card p-4 pc:mt-0!" aria-labelledby="profile-heading">
         <h2 id="profile-heading" className="text-lg font-extrabold tracking-tight">
           프로필
         </h2>

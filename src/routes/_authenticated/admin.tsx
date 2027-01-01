@@ -80,9 +80,14 @@ function AdminPage() {
   return (
     <main>
       <PageHeader title="일정 관리" description="승인한 일정만 달력에 공개돼요" back={back} />
-      <ReviewQueue />
-      <ManualForm userId={user.id} />
-      <Runs />
+      {/* PC: 왼쪽에 검토할 일정, 오른쪽에 직접 등록과 수집 기록 */}
+      <div className="pc:grid pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:items-start pc:*:first:mt-0">
+        <ReviewQueue />
+        <div className="pc:*:first:mt-0">
+          <ManualForm userId={user.id} />
+          <Runs />
+        </div>
+      </div>
     </main>
   );
 }

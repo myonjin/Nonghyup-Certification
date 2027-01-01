@@ -163,51 +163,54 @@ function StudyPage() {
     <main>
       <PageHeader title="학습" description={STUDY_NOTE} />
       <div className="px-4">
-        <Segmented
-          label="학습 종류"
-          value={area}
-          options={AREAS}
-          onChange={(value) => {
-            setSearch("");
-            void navigate({ search: { area: value, mode }, replace: true, resetScroll: false });
-          }}
-        />
-        {area === "training" ? (
+        <div className="pc:mb-5 pc:flex pc:flex-wrap pc:gap-3">
           <Segmented
-            label="과목"
-            className="my-3"
-            value={subject}
-            options={TRAINING_SUBJECTS}
-            onChange={(value) =>
-              void navigate({
-                search: (previous) => ({ ...previous, subject: value }),
-                replace: true,
-                resetScroll: false,
-              })
-            }
+            className="pc:w-80"
+            label="학습 종류"
+            value={area}
+            options={AREAS}
+            onChange={(value) => {
+              setSearch("");
+              void navigate({ search: { area: value, mode }, replace: true, resetScroll: false });
+            }}
           />
-        ) : (
-          <label className="relative my-3 block">
-            <span className="sr-only">학습 자료 검색</span>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
+          {area === "training" ? (
+            <Segmented
+              label="과목"
+              className="my-3 pc:my-0 pc:w-96"
+              value={subject}
+              options={TRAINING_SUBJECTS}
+              onChange={(value) =>
+                void navigate({
+                  search: (previous) => ({ ...previous, subject: value }),
+                  replace: true,
+                  resetScroll: false,
+                })
+              }
             />
-            <input
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing)
-                  event.currentTarget.blur();
-              }}
-              placeholder="공부할 자격증 검색"
-              className="min-h-12 w-full rounded-xl bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
-            />
-          </label>
-        )}
+          ) : (
+            <label className="relative my-3 block pc:my-0 pc:w-96">
+              <span className="sr-only">학습 자료 검색</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                    event.currentTarget.blur();
+                }}
+                placeholder="공부할 자격증 검색"
+                className="min-h-12 w-full rounded-xl bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring pc:min-h-12.5"
+              />
+            </label>
+          )}
+        </div>
 
         {query.isPending ? (
           area === "training" ? (
@@ -229,9 +232,9 @@ function StudyPage() {
           </div>
         ) : area === "certification" ? (
           certs.length ? (
-            <ul className="fade-in divide-y rounded-2xl bg-card">
+            <ul className="fade-in divide-y rounded-2xl bg-card pc:grid pc:grid-cols-2 pc:gap-3 pc:divide-y-0 pc:rounded-none pc:bg-transparent">
               {certs.map(({ id, name, count }) => (
-                <li key={id}>
+                <li key={id} className="pc:rounded-2xl pc:bg-card">
                   <Link
                     to="/quiz"
                     search={{ cert: id }}
@@ -251,7 +254,8 @@ function StudyPage() {
             />
           )
         ) : (
-          <div className="space-y-3">
+          // PC: 왼쪽에 문제, 오른쪽에 유형 고르기와 내 기록
+          <div className="space-y-3 pc:grid pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:grid-rows-[auto_1fr] pc:items-start pc:gap-x-6 pc:*:col-start-1">
             {!ready.has(subject) ? (
               <EmptyStudy
                 title={`${subjectName} 문제를 준비하고 있어요`}
@@ -308,7 +312,7 @@ function StudyPage() {
                     ))}
                   </ul>
                 ) : null}
-                <div className="space-y-2 pt-2 pb-1">
+                <div className="space-y-2 pt-2 pb-1 pc:col-start-2! pc:row-start-1 pc:mt-0! pc:pt-0">
                   <h2 className="px-1 text-sm font-semibold text-muted-foreground">문제 유형</h2>
                   <Segmented
                     label="문제 유형"
@@ -328,7 +332,7 @@ function StudyPage() {
             <Link
               to="/"
               search={{ section: "training" }}
-              className="press flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-15 font-bold [--press:0.985]"
+              className="press flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-15 font-bold [--press:0.985] pc:col-start-2! pc:row-start-2"
             >
               내 통신연수 통과 기록 보기
               <ChevronRight className="ml-auto size-5 text-faint" aria-hidden="true" />
@@ -372,7 +376,7 @@ function IssuerGuide() {
           aria-hidden="true"
         />
       </summary>
-      <ul className="divide-y border-t px-4">
+      <ul className="divide-y border-t px-4 pc:grid pc:grid-cols-3 pc:gap-x-8 pc:divide-y-0 pc:py-2">
         {studyIssuers.map(({ id, issuer, url, note, syllabus, application }) => (
           <li key={id} className="py-3">
             <h3 className="text-15 font-bold">{getCert(id)!.name}</h3>

@@ -1,14 +1,25 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { whenIdle } from "@/lib/when-idle";
+import { BrandMark } from "./PageHeader";
 import { cn } from "@/lib/utils";
 
 /** on이면(지금 탭) 속을 채운 그림, 아니면 선으로만 그린 그림. 색만이 아니라 모양으로도 지금 어디인지 보인다. */
-function Icon({ on, line, solid }: { on: boolean; line: ReactNode; solid: ReactNode }) {
+function Icon({
+  on,
+  line,
+  solid,
+  className = "size-[26px]",
+}: {
+  on: boolean;
+  line: ReactNode;
+  solid: ReactNode;
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="size-[26px]"
+      className={className}
       fill={on ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth="1.9"
@@ -21,8 +32,8 @@ function Icon({ on, line, solid }: { on: boolean; line: ReactNode; solid: ReactN
   );
 }
 
-// 채운 그림 안쪽의 선은 탭 바 바탕색으로 비워 낸다
-const CUT = { fill: "none", stroke: "var(--card)" } as const;
+// 채운 그림 안쪽의 선은 메뉴 바탕색으로 비워 낸다 (PC에서는 고른 메뉴에 바탕이 깔린다)
+const CUT = { fill: "none", className: "stroke-card pc:stroke-secondary" } as const;
 
 const TABS = [
   {
@@ -121,9 +132,76 @@ function tabOf(pathname: string): string {
   return pathname;
 }
 
+const useActiveTab = () => useRouterState({ select: (state) => tabOf(state.location.pathname) });
+
+/** 이미 그 탭의 첫 화면이면 맨 위로 올라간다 (아이폰 탭 바와 같다) */
+function useScrollToTop() {
+  const router = useRouter();
+  return (to: string) => (event: MouseEvent) => {
+    if (router.state.location.pathname !== to || router.state.location.search["set"]) return;
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+}
+
+// PC에서는 왼쪽부터 읽으므로 첫 화면(내 레벨)을 맨 앞에 둔다. 휴대폰은 엄지가 닿기 쉬운 가운데다
+const TOP_ORDER = ["/", "/calendar", "/levels", "/training", "/me"];
+const TOP_TABS = TOP_ORDER.flatMap((to) => TABS.filter((tab) => tab.to === to));
+
+/** PC의 상단 메뉴. 휴대폰의 하단 탭과 같은 다섯 화면이고, 둘 중 하나만 보인다. */
+export function TopNav() {
+  const active = useActiveTab();
+  const toTop = useScrollToTop();
+  return (
+    <nav
+      aria-label="주요 메뉴"
+      className="top-tabs bar-material sticky top-0 z-40 hidden border-b pc:block"
+    >
+      <div className="mx-auto flex h-(--topbar) max-w-pc items-center gap-8 pr-8 pl-9">
+        <Link
+          to="/"
+          onClick={toTop("/")}
+          className="press flex min-h-11 shrink-0 items-center gap-2 text-17 font-extrabold tracking-tight text-brand-green-ink"
+        >
+          <BrandMark className="size-7 shrink-0" />
+          승진퀘스트
+        </Link>
+        <ul className="flex flex-1 items-center gap-1">
+          {TOP_TABS.map(({ to, label, line, solid }) => {
+            const on = active === to;
+            return (
+              <li key={to} className="last:ml-auto">
+                <Link
+                  to={to}
+                  preload="intent"
+                  preloadDelay={0}
+                  activeOptions={{ exact: true, includeSearch: false }}
+                  aria-current={on ? "page" : undefined}
+                  onClick={toTop(to)}
+                  className={cn(
+                    "press flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-15 whitespace-nowrap",
+                    on
+                      ? "bg-secondary font-bold text-secondary-foreground"
+                      : "font-semibold text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Icon on={on} line={line} solid={solid} className="size-5" />
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </nav>
+  );
+}
+
+/** 휴대폰의 하단 탭 */
 export function BottomNav() {
   const router = useRouter();
-  const active = useRouterState({ select: (state) => tabOf(state.location.pathname) });
+  const active = useActiveTab();
+  const toTop = useScrollToTop();
 
   // 첫 화면이 뜬 뒤 한가할 때 다른 탭의 코드와 데이터를 미리 받아 둔다. 탭을 누르면 기다리지 않고 바로 보인다.
   useEffect(() => {
@@ -140,7 +218,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="주요 메뉴"
-      className="bottom-tabs bar-material fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md border-t border-border pb-[env(safe-area-inset-bottom,0px)]"
+      className="bottom-tabs bar-material fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md pc:hidden border-t border-border pb-[env(safe-area-inset-bottom,0px)]"
     >
       <ul className="grid grid-cols-5">
         {TABS.map(({ to, label, line, solid }) => {
@@ -153,13 +231,7 @@ export function BottomNav() {
                 preloadDelay={0}
                 activeOptions={{ exact: true, includeSearch: false }}
                 aria-current={on ? "page" : undefined}
-                // 이미 그 탭의 첫 화면이면 맨 위로 올라간다 (아이폰 탭 바와 같다)
-                onClick={(event) => {
-                  if (router.state.location.pathname !== to || router.state.location.search["set"])
-                    return;
-                  event.preventDefault();
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
+                onClick={toTop(to)}
                 className={cn(
                   "group flex h-16 flex-col items-center justify-center text-tab transition-colors -outline-offset-4",
                   on ? "font-bold text-primary" : "font-semibold text-muted-foreground",

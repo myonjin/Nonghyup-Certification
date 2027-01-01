@@ -38,12 +38,14 @@ export function TrainingProgress() {
     );
   if (!user)
     return (
-      <section className="rounded-2xl bg-card p-5">
-        <h2 className="text-xl font-extrabold tracking-tight">통신연수 5과목 목표</h2>
-        <p className="mt-1.5 text-15 text-muted-foreground">
-          로그인하면 준비 중인 과목과 통과한 과목을 저장할 수 있어요.
-        </p>
-        <Button asChild size="touch" className="mt-5 w-full">
+      <section className="rounded-2xl bg-card p-5 pc:flex pc:items-center pc:justify-between pc:gap-6 pc:p-7">
+        <div>
+          <h2 className="text-xl font-extrabold tracking-tight">통신연수 5과목 목표</h2>
+          <p className="mt-1.5 text-15 text-muted-foreground">
+            로그인하면 준비 중인 과목과 통과한 과목을 저장할 수 있어요.
+          </p>
+        </div>
+        <Button asChild size="touch" className="mt-5 w-full pc:mt-0 pc:w-auto pc:shrink-0">
           <SignInLink>
             <LogIn aria-hidden="true" /> 로그인 / 회원가입
           </SignInLink>
@@ -63,7 +65,7 @@ export function TrainingProgress() {
   const courses = query.data ?? [];
   const adding = mutation.isPending && mutation.variables.kind === "add";
   return (
-    <div className="fade-in space-y-3">
+    <div className="fade-in space-y-3 pc:grid pc:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] pc:grid-rows-[auto_1fr] pc:items-start pc:gap-x-6">
       <section className="rounded-2xl bg-linear-to-br from-card via-accent to-brand-green/15 p-5">
         <h2 className="text-sm font-bold text-accent-foreground">통과한 통신연수</h2>
         <p className="mt-2 flex items-baseline gap-1.5">
@@ -85,7 +87,10 @@ export function TrainingProgress() {
         </p>
       </section>
 
-      <section className="rounded-2xl bg-card p-5" aria-labelledby="training-courses-heading">
+      <section
+        className="rounded-2xl bg-card p-5 pc:col-start-2 pc:row-span-2 pc:row-start-1 pc:mt-0!"
+        aria-labelledby="training-courses-heading"
+      >
         <h2 id="training-courses-heading" className="text-lg font-extrabold tracking-tight">
           내 연수 과목
         </h2>
@@ -173,7 +178,7 @@ export function TrainingProgress() {
       <Link
         to="/training"
         search={{ area: "training" }}
-        className="press flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-15 font-bold [--press:0.985]"
+        className="press flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-3 text-15 font-bold [--press:0.985] pc:col-start-1"
       >
         <BookOpen className="size-5 text-primary" aria-hidden="true" />
         통신연수 학습 자료 보기

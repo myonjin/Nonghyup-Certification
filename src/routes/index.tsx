@@ -189,6 +189,7 @@ function MyLevelPage() {
 
       <div className="px-4">
         <Segmented
+          className="pc:w-80"
           label="승진 목표"
           value={section}
           options={SECTIONS}
@@ -198,15 +199,16 @@ function MyLevelPage() {
         />
 
         {section === "training" ? (
-          <div className="mt-3">
+          <div className="mt-3 pc:mt-5">
             <TrainingProgress />
           </div>
         ) : (
-          <div className="mt-3 space-y-3">
+          // PC: 왼쪽에 내 점수와 경로, 오른쪽에 추천. 추천이 길어도 왼쪽 카드 사이가 벌어지지 않게 마지막 줄(1fr)이 받는다
+          <div className="mt-3 space-y-3 pc:mt-5 pc:grid pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:grid-rows-[auto_auto_auto_1fr] pc:items-start pc:gap-x-6 pc:*:col-start-1">
             <section
               aria-label="현재 레벨"
               aria-busy={credentialsLoading}
-              className="rounded-2xl bg-linear-to-br from-card via-accent to-brand-green/15 p-5"
+              className="rounded-2xl bg-linear-to-br from-card via-accent to-brand-green/15 p-5 pc:p-7"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-accent-foreground">
@@ -341,7 +343,7 @@ function MyLevelPage() {
               </Link>
             )}
 
-            <section aria-labelledby="quest-heading" className="pt-3">
+            <section aria-labelledby="quest-heading" className="pt-3 pc:pt-4">
               <div className="flex flex-wrap items-center justify-between gap-x-2 px-1">
                 <h2 id="quest-heading" className="text-lg font-extrabold tracking-tight">
                   승진 경로
@@ -354,7 +356,7 @@ function MyLevelPage() {
                 </Link>
               </div>
 
-              <div className="rounded-2xl bg-card p-5">
+              <div className="@container rounded-2xl bg-card p-5">
                 <ol className="ml-2 space-y-5">
                   <PathStep tone="bg-brand-green">
                     <p className="text-sm font-semibold text-muted-foreground">현재</p>
@@ -391,7 +393,8 @@ function MyLevelPage() {
                       </div>
                     ) : questIds.length === 0 ? (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        준비할 자격을 담으면 여기에 모여요. 아래 추천에서 바로 담을 수 있어요.
+                        준비할 자격을 담으면 여기에 모여요. <span className="pc:hidden">아래 </span>
+                        추천에서 바로 담을 수 있어요.
                       </p>
                     ) : (
                       <ul className="mt-1 divide-y">
@@ -424,6 +427,7 @@ function MyLevelPage() {
             </section>
 
             <NextCertifications
+              className="pc:col-start-2! pc:row-span-4 pc:row-start-1 pc:mt-0! pc:pt-0"
               key={user?.id ?? "guest"}
               ownedIds={ownedIds}
               wishlistIds={questIds}
@@ -519,31 +523,22 @@ function Quest({
   if (!cert) return null;
   const exam = registration ? examLabel(registration.row) : null;
   return (
-    <li className="py-2">
-      <div className="flex items-start justify-between gap-1">
-        <div className="min-w-0 pt-2.5">
+    // 넓은 카드에서는 이름, 접수일, 버튼이 한 줄에 놓인다
+    <li className="relative py-2 @lg:flex @lg:items-center @lg:gap-3 @lg:py-3">
+      <div className="min-h-11 pr-9 @lg:min-h-0 @lg:flex-1 @lg:pr-0">
+        <div className="min-w-0 pt-2.5 @lg:pt-0">
           <p className="text-15 font-bold wrap-anywhere">{cert.name}</p>
           {ownedIds ? (
             <GainBadge gain={computeGain(ownedIds, certId)} className="mt-1 text-xs" />
           ) : null}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="touch-icon"
-          className="-mr-3 text-muted-foreground"
-          aria-label={`${cert.name} 퀘스트에서 빼기`}
-          onClick={onRemove}
-        >
-          <X aria-hidden="true" />
-        </Button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 @lg:contents">
         {registration ? (
           <Link
             to="/calendar"
             search={registrationSearch(registration)}
-            className="press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
+            className="press inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary @lg:w-46 @lg:shrink-0"
           >
             <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
             <span>
@@ -554,12 +549,22 @@ function Quest({
         ) : null}
         <Button
           variant="ghost"
-          className="-mr-3 ml-auto px-3 font-bold text-primary"
+          className="-mr-3 ml-auto px-3 font-bold text-primary @lg:mx-0"
           onClick={onAcquire}
         >
           <Check aria-hidden="true" /> 취득 등록
         </Button>
       </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch-icon"
+        className="absolute top-2 -right-3 text-muted-foreground @lg:static @lg:-mr-3"
+        aria-label={`${cert.name} 퀘스트에서 빼기`}
+        onClick={onRemove}
+      >
+        <X aria-hidden="true" />
+      </Button>
     </li>
   );
 }
