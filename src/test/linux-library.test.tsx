@@ -89,6 +89,29 @@ describe("리눅스마스터 2급 문제집", () => {
     expect(second.queryByText(/개념/)).not.toBeInTheDocument();
   });
 
+  it("1차에서만 가이드북을 열고 명령어와 설명을 검색한다", async () => {
+    server.sets = [...secondStage, ...firstStage];
+    open();
+    const first = within(await screen.findByRole("region", { name: "1차 시험" }));
+    fireEvent.click(first.getByText("핵심 개념 읽기"));
+    expect(first.getByRole("link", { name: /원본 PDF 열기/ })).toHaveAttribute(
+      "href",
+      "/quiz/linux-2/first-guide.pdf",
+    );
+    expect(
+      within(screen.getByRole("region", { name: "2차 시험" })).queryByText("핵심 개념 읽기"),
+    ).toBeNull();
+    const field = first.getByRole("searchbox");
+    fireEvent.change(field, { target: { value: "SYSTEMCTL" } });
+    expect(first.getByText("systemctl enable 서비스명")).toBeVisible();
+    expect(first.queryByText("리눅스의 이해")).toBeNull();
+    fireEvent.change(field, { target: { value: "없는검색어" } });
+    expect(first.getByText(/검색 결과가 없어요/)).toBeVisible();
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(first.getByText("사용자·그룹 및 기본 환경"));
+    expect(first.getByText("/etc/passwd")).toBeVisible();
+  });
+
   it("2차 문제가 공개되지 않았으면 2차 칸 없이 1차 목록을 펼쳐 둔다", async () => {
     server.sets = firstStage;
     open();
