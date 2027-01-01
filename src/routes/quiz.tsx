@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
 import { PageHeader } from "@/components/PageHeader";
 import { CombinedQuizLink, QuizChapterGroup } from "@/components/QuizLibraryControls";
+import { LinuxFirstGuide } from "@/components/LinuxFirstGuide";
 import { QuizSession } from "@/components/QuizSession";
 import { QuizLibraryBones, QuizPracticeBones, QuizSkeleton } from "@/components/Skeletons";
 import { Button } from "@/components/ui/button";
@@ -195,6 +196,7 @@ function LinuxLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[]
   const stages = [
     {
       name: "1차 시험",
+      guide: true,
       bundle: sets.find((set) => isQuizCollection(set.id) && !isSecond(set)),
       label: "개념문제 풀기",
       chapters: linuxManifest
@@ -213,7 +215,7 @@ function LinuxLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[]
 
   return (
     <div className="fade-in space-y-8">
-      {stages.map(({ name, bundle, label, chapters }) => (
+      {stages.map(({ name, bundle, label, chapters, guide }) => (
         <section key={name} aria-label={name} className="space-y-2.5">
           <div className="px-1">
             <h2 className="text-lg font-extrabold tracking-tight">{name}</h2>
@@ -222,6 +224,7 @@ function LinuxLibrary({ certId, sets }: { certId: string; sets: CountedQuizSet[]
             ) : null}
           </div>
           {bundle ? <CombinedQuizLink certId={certId} label="총문제 풀기" set={bundle} /> : null}
+          {guide && <LinuxFirstGuide />}
           {chapters.length > 0 ? (
             <QuizChapterGroup
               certId={certId}
