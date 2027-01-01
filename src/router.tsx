@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { movedByDevice, trackHistory } from "./lib/app-history";
 import { transitionTypes } from "./lib/nav-transition";
+import { captureOAuthReturn } from "./lib/oauth";
 import { primeAccount } from "./lib/user-data";
 import { routeTree } from "./routeTree.gen";
 
@@ -49,6 +50,7 @@ export const getRouter = () => {
 
   if (typeof window !== "undefined") {
     trackHistory(router);
+    captureOAuthReturn();
     primeAccount(queryClient);
   }
 

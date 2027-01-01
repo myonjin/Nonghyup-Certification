@@ -32,6 +32,15 @@ export function supabaseOrigin(): string | null {
   return readConfig()?.url ?? null;
 }
 
+/** 로그인 서버가 공개하는 설정을 읽는다 (어떤 로그인 방법이 켜져 있는지). */
+export async function fetchAuthSettings(): Promise<unknown> {
+  const config = readConfig();
+  if (!config) return null;
+  const response = await fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.key } });
+  if (!response.ok) throw new Error(`auth settings ${response.status}`);
+  return response.json();
+}
+
 export function isSupabaseConfigured(): boolean {
   return readConfig() !== null;
 }

@@ -78,6 +78,10 @@
   --destructive-fill: oklch(0.539 0.194 26.7); /* #C62828 */
   --destructive-weak: oklch(0.956 0.019 21.6); /* #FDECEB */
 
+  /* 카카오 로그인 버튼. 카카오가 정한 색이라 라이트와 다크가 같다 */
+  --kakao: oklch(0.914 0.191 101.4); /* #FEE500 */
+  --on-kakao: oklch(0.213 0 0); /* #191919 */
+
   /* 농협 브랜드 색. 글자에는 쓰지 않는다 (글자는 primary, brand-green-ink, brand-gold-ink) */
   --brand-green: rgb(52 179 91);
   --brand-blue: rgb(0 117 187);
@@ -176,6 +180,10 @@
     --destructive-fill: oklch(0.549 0.189 27.2); /* #C8302C */
     --destructive-weak: oklch(0.279 0.042 24.7); /* #3B201E */
 
+    /* 카카오 로그인 버튼. 카카오가 정한 색이라 라이트와 다크가 같다 */
+    --kakao: oklch(0.914 0.191 101.4); /* #FEE500 */
+    --on-kakao: oklch(0.213 0 0); /* #191919 */
+
     /* 지니's plan 등산로 그림: 밤 산 */
     --trail-sky: oklch(0.294 0.062 244.4); /* #0B2F49 */
     --trail-far: oklch(0.352 0.054 187.6); /* #0F4440 */
@@ -254,6 +262,8 @@
   --color-faint: var(--faint);
   --color-raised: var(--raised);
   --color-track: var(--track);
+  --color-kakao: var(--kakao);
+  --color-on-kakao: var(--on-kakao);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
