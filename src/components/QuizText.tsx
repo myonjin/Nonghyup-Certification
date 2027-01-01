@@ -46,6 +46,32 @@ export function QuizText({
             </span>
           );
         }
+        // 원본 시험지의 그림과 해설집만 허용한다. DB에서 받은 임의 주소는 열지 않는다.
+        const figure = /^\[자료:(20\d{6}-(\d{2})\.(?:png|jpeg))\]$/.exec(block.text);
+        if (figure) {
+          return (
+            <img
+              key={index}
+              src={`/quiz/linux-2/${figure[1]}`}
+              alt={`리눅스마스터 2급 2차 원문 ${Number(figure[2])}번 지문`}
+              className="mx-auto block h-auto w-full max-w-md rounded-md"
+            />
+          );
+        }
+        const guide = /^\[해설집:20231209-(1[0-6]|[1-9])\]$/.exec(block.text);
+        if (guide) {
+          return (
+            <a
+              key={index}
+              href={`/quiz/linux-2/20231209.pdf#page=${guide[1]}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="press inline-flex min-h-11 items-center font-semibold text-primary underline"
+            >
+              원본 해설집 {guide[1]}쪽 열기 (PDF · 새 창)
+            </a>
+          );
+        }
         if (block.kind === "code") {
           return (
             <code
